@@ -284,5 +284,304 @@
   "animQ": 1,
   "nf": 4,
   "done": 1
+ },
+ "pk_chick_s1": {
+  "id": "63a0e9f8-23e6-4752-993a-f9c7cbc179d9",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_chick_s2": {
+  "id": "da96119c-537e-4fe8-a1b1-d707549e8480",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_chick_s3": {
+  "id": "1fed910e-4a08-4daa-8aed-1fb21f762da5",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_cat_s1": {
+  "id": "2c78c4e4-f5f2-49de-8564-2209e207c0e4",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_cat_s2": {
+  "id": "8446fc56-6e79-4493-a53e-228a764cec39",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_cat_s3": {
+  "id": "207f7c57-dff4-4dc4-a31a-9fd06d668ada",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_dog_s1": {
+  "id": "f17ab848-920f-4335-8839-f313d8626f35",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_dog_s2": {
+  "id": "02beb6b7-9b99-4e2d-95d2-afd197261588",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_dog_s3": {
+  "id": "cd44044e-73d7-4f56-9983-99d5dc751fcd",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_s1": {
+  "id": "4d043f4e-c064-440e-a15a-d872949f0495",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_s2": {
+  "id": "4033fb85-3c5d-4e66-bffc-d85a979d2547",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_s3": {
+  "id": "daad104a-e24f-4e8b-8afb-ba87d02bbd56",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_rabbit_s1": {
+  "id": "f6d20d1b-f382-450d-a826-79bddaeaf560",
+  "anim": "hopping",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_rabbit_s2": {
+  "id": "789d2024-61cc-4946-bf49-1312bdd541a9",
+  "anim": "hopping",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_rabbit_s3": {
+  "id": "cda34468-0c6a-495d-a613-595f42dfa191",
+  "anim": "hopping",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_chick_g_s4": {
+  "id": "7c0eb574-6727-4afe-beb2-ff6557d9a2b0",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_cat_bk_s1": {
+  "id": "9413dad7-4b5f-4df4-bd8b-72af5d6fe9fa",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_cat_bk_s2": {
+  "id": "f207271b-20d3-4db9-bb6c-7015442d23d4",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_cat_bk_s3": {
+  "id": "950f363a-cd2d-4058-ac08-020d457d1659",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_p_s1": {
+  "id": "2aac4599-0a40-41eb-969a-a437350a5308",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_p_s2": {
+  "id": "705858af-321f-4311-a7ee-f375430b99c0",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_p_s3": {
+  "id": "dc395e31-aca9-42b8-b0de-3427ef8c5c94",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_r_s1": {
+  "id": "52dfffb6-dd83-4394-a559-ba5a73826e83",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_r_s2": {
+  "id": "66ab3dc9-9ebd-43f4-9a6d-54719f616e62",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_slime_r_s3": {
+  "id": "d1717f00-04ac-4547-a596-1cd35d34316e",
+  "anim": "bouncing",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_chick_g_s1": {
+  "id": "337434d1-0b7c-4fd4-9163-29cb58c0eb10",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_chick_g_s2": {
+  "id": "45de0434-7f68-4c57-9720-1be41689b36c",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_chick_g_s3": {
+  "id": "107eb1a9-d386-4e37-a799-c131412ee00a",
+  "anim": "walking",
+  "kind": "pets",
+  "animQ": 1,
+  "nf": 4,
+  "done": 1
+ },
+ "pk_w_sword": {
+  "id": "ff8da2ef-1e68-433f-9493-fdee4848c9a2",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_dagger": {
+  "id": "e4273207-8e27-4f52-8ce5-c13dad879edf",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_axe": {
+  "id": "5d628ca7-97b1-4586-8f23-0db88db68c10",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_mace": {
+  "id": "3d9aa288-2fe2-403a-8aac-90555e39b57d",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_spear": {
+  "id": "490437b8-5fc3-4742-b2b6-49803391b171",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_staff": {
+  "id": "a1ffd602-385b-4603-9442-197c39300c9a",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_crystal": {
+  "id": "7fd6e39a-8e7e-4bcc-b586-9f6d1f97bfb3",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_sword_flame": {
+  "id": "159d9943-d91e-4897-8d4e-5bc1db9baec4",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_sword_frost": {
+  "id": "d3524bfa-02de-47d3-bd74-4854d4d8cef6",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_staff_arcane": {
+  "id": "27c9942b-cfaf-492a-8542-3e86c6ad6d27",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_axe_gold": {
+  "id": "5519ea24-41eb-4423-a449-edc74a6d6007",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_crystal_rose": {
+  "id": "883117c7-3460-40c4-ab10-7f0985beafea",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_spear_storm": {
+  "id": "73e5a131-5add-4bf9-8459-2c8f3c8549bf",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_staff_wisdom": {
+  "id": "41128d04-3b35-4807-a8e5-9a176f7fc354",
+  "kind": "icons",
+  "done": 1
+ },
+ "pk_w_sword_brave": {
+  "id": "9e307bcd-0285-4799-bcce-9fb4a1ca2eff",
+  "kind": "icons",
+  "done": 1
  }
 }
