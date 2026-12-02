@@ -289,9 +289,9 @@ html,body{min-height:100vh;font-family:'Pretendard','Geist',sans-serif;
 .notif-empty{font-size:12px;color:var(--hint);text-align:center;padding:8px 0;}
 
 /* ── 탭 바 ── */
-/* 메뉴를 같은 크기 칸으로 놓고, 한 줄에 다 안 들어가면 다음 줄로 넘긴다 (예전엔 62px 칸에 끼워 넣어 글자가 옆 칸까지 넘쳤다) */
+/* 한 줄에 최대 6칸(메뉴 5개 + 더보기), 같은 크기 칸. 나머지 메뉴는 더보기에 있다 */
 .tab-bar{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;
   background:var(--card);
   border-radius:var(--radius);
   padding:8px;
@@ -315,6 +315,8 @@ html,body{min-height:100vh;font-family:'Pretendard','Geist',sans-serif;
 }
 .tab-btn:not(.active):hover{background:var(--bg);}
 .tab-btn.locked,.tab-btn.wlocked{opacity:.45;filter:grayscale(.4);}
+/* 760~959px: 오른쪽 칸이 좁아(약 420px) 6칸이 빠듯하니 간격·여백을 줄인다 */
+@media (max-width:959px){ .tab-bar{gap:4px;padding:6px;} .tab-btn{padding:10px 2px;min-width:0;} }
 
 .bottom-tabbar{
   position:fixed;left:50%;bottom:10px;transform:translateX(-50%);
@@ -2097,18 +2099,14 @@ function renderDashboard(){
     + '</div>'
     + '<div class="main-content">'
 
-    // ── 탭 바 ──
+    // ── 탭 바 ── 한 줄 6칸: 휴대폰 하단 바와 같은 메뉴(오늘·모험·보스·매점·글쓰기) + 더보기.
+    // 아르카·마이룸·상담·학급은행·체크리스트·챌린지는 더보기 메뉴(bottom-more-menu)에 있다. 더보기 버튼은 아래에서 붙인다.
     + '<div class="tab-bar">'
     + '<button class="tab-btn active" id="tab-home" onclick="showTab(\'home\')">🏠 오늘</button>'
     + (window.RPG ? '<button class="tab-btn" id="tab-adventure" onclick="openAdventure()">⚔️ 모험</button>' : '')
     + (window.RPG ? '<button class="tab-btn" id="tab-boss" onclick="openAdventure(\'boss\')">🗿 보스</button>' : '')
-    + '<button class="tab-btn" id="tab-arca" style="display:none" onclick="openArca()" title="아르카 연대기 체험판">🧪 아르카<sup style="font-size:9px;margin-left:2px;">베타</sup></button>'
     + '<button class="tab-btn" id="tab-shop" onclick="showTab(\'shop\')">🏪 매점</button>'
-    + '<button class="tab-btn" id="tab-myroom" onclick="showTab(\'myroom\')">🧍 마이룸</button>'
     + '<button class="tab-btn" id="tab-writing" onclick="showTab(\'writing\')">✍️ 글쓰기</button>'
-    + '<button class="tab-btn" id="tab-counsel" onclick="showTab(\'counsel\')">💬 상담</button>'
-    + '<button class="tab-btn" id="tab-stock" onclick="showTab(\'stock\')">🏦 학급은행</button>'
-    + '<button class="tab-btn ' + (checklistAllowed?'':'locked') + '" id="tab-checklist" onclick="showTab(\'checklist\')" title="' + (checklistAllowed?'명렬표 체크리스트':'체크 권한이 있는 직업 학생만 사용할 수 있어요') + '">✅ 체크리스트</button>'
     + '</div>'
 
     // ── 패널들 ──
@@ -5464,9 +5462,9 @@ function setBottomMore(open){
   const menu=document.getElementById('bottom-more-menu');
   const btn=document.getElementById('bottom-tab-more');
   if(menu) menu.classList.toggle('open', !!open);
-  if(btn) btn.classList.toggle('active', !!open || ['stock','checklist','challenge'].some(t=>document.getElementById('panel-'+t)?.style.display !== 'none'));
+  if(btn) btn.classList.toggle('active', !!open || ['myroom','counsel','stock','checklist','challenge'].some(t=>document.getElementById('panel-'+t)?.style.display !== 'none'));
   const topMore=document.getElementById('tab-more');
-  if(topMore) topMore.classList.toggle('active', !!open || ['stock','checklist','challenge'].some(t=>document.getElementById('panel-'+t)?.style.display !== 'none'));
+  if(topMore) topMore.classList.toggle('active', !!open || ['myroom','counsel','stock','checklist','challenge'].some(t=>document.getElementById('panel-'+t)?.style.display !== 'none'));
 }
 
 function toggleBottomMore(){
@@ -8876,7 +8874,7 @@ function showTab(tab){
   const bottomMore=document.getElementById('bottom-tab-more');
   if(bottomMore) bottomMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge'].includes(tab));
   const topMore=document.getElementById('tab-more');
-  if(topMore) topMore.classList.toggle('active', ['stock','checklist','challenge'].includes(tab));
+  if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge'].includes(tab));
   if(tab==='myroom' && !['me','store','class','dex'].includes(avRoomTab)) avRoomTab = 'me';
   if(tab==='myroom' || tab==='adventure' || tab==='boss'){ avRefresh(); pullQuizProgress(); }
   if(tab==='home') refreshTodayPanel(true);

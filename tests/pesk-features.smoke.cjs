@@ -55,7 +55,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.screenshot({path:path.join('output','pesk-features-off.png')});
   // 선생님이 다시 켜면 바로 보인다
   await page.evaluate(()=>__featSnap({exists:()=>true,data:()=>({value:{}})}));
-  for(const id of ['tab-shop','bottom-tab-shop','tab-myroom','more-tab-stock','bottom-tab-more'])assert.equal(await shown(id),true,id+' 다시 보임');
+  for(const id of ['tab-shop','bottom-tab-shop','more-tab-myroom','more-tab-stock','bottom-tab-more'])assert.equal(await shown(id),true,id+' 다시 보임');
   // 보고 있던 화면을 끄면 오늘 화면으로 돌아간다
   await page.evaluate(()=>showTab('shop'));assert.equal(await panel(),'shop');
   await page.evaluate(()=>__featSnap({exists:()=>true,data:()=>({value:{shop:false}})}));
