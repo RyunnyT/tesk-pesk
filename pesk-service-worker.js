@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v70-ops';
+const PESK_CACHE = 'pesk-shell-v71-links';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -18,6 +18,7 @@ const PESK_ASSETS = [
   './shared/version.js?v=20261117a',
   './shared/error-report.js?v=20261117a',
   './shared/site-notice.js?v=20261117a',
+  './shared/class-links.js?v=20261202links1',
   './shared/econ-guard.js?v=20261117a',
   './shared/usage-meter.js?v=20261117a',
   './shared/econ-core.js?v=20261112auc',

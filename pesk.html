@@ -31,6 +31,7 @@
 <script src="shared/version.js?v=20261117a"></script>
 <script src="shared/error-report.js?v=20261117a"></script>
 <script src="shared/site-notice.js?v=20261117a"></script>
+<script src="shared/class-links.js?v=20261202links1"></script>
 <script src="shared/econ-guard.js?v=20261117a"></script>
 <script src="shared/usage-meter.js?v=20261117a"></script>
 <script src="shared/econ-core.js?v=20261112auc"></script>
@@ -908,6 +909,7 @@ let classChallenges = {manual:[]};
 let challengeSubmissions = {};
 let challengeAwards = {};
 let economyRestrictions = {};
+let classLinks = [];   // 🔗 선생님이 올린 링크 (tesk-links, 교사만 씀)
 
 /* ── 선생님이 끈 메뉴 ── pesk-features {value:{adventure:false, ..., writeFirst:true}}. 없는 항목은 켜진 것으로 본다.
    오늘·글쓰기는 언제나 켜져 있다. 꺼진 메뉴는 탭에서 사라지고 바로가기로도 열리지 않는다.
@@ -1300,7 +1302,7 @@ async function loadData(){
                 'tesk-checklist-items','pesk-checklists','tesk-challenges','pesk-challenge-submissions','tesk-challenge-awards','pesk-class-fund','tesk-economy-restrictions',
                 'pesk-avatars','pesk-avatar-prices','pesk-quiz-config','pesk-quiz-summary',
                 'pesk-writing-topic','pesk-writing-duty','pesk-class-boss','pesk-todo-schedule','pesk-literacy','pesk-quest-config',
-                'tesk-bank-settings','tesk-wealth-tax','pesk-auctions','pesk-features'];
+                'tesk-bank-settings','tesk-wealth-tax','pesk-auctions','pesk-features','tesk-links'];
     // 거래 로그(pesk-purchase-log)는 큰 문서라 시작할 때 읽지 않는다 — 상점을 열 때 가져온다 (pullShopEconomy)
     // 화면에서 쓰지 않는 문서는 읽지 않는다 (무료 한도): 미션·배지(기능 없음), 배지 이율(제거됨), 공동 기금(꺼 둔 동안)
     const SKIP = new Set(['tesk-missions','tesk-student-badges','tesk-bank-badge-bonus']);
@@ -1371,6 +1373,7 @@ async function loadData(){
     _applyLiteracy((snaps[29] && snaps[29].exists()) ? snaps[29].data().value : null);
     _applyQuestCfg((snaps[30] && snaps[30].exists()) ? snaps[30].data().value : null);
     _applyFeatures((snaps[34] && snaps[34].exists()) ? snaps[34].data().value : null);
+    classLinks = window.ClassLinks ? window.ClassLinks.normalize((snaps[35] && snaps[35].exists()) ? snaps[35].data().value : []) : [];
 
     // 아주 옛 버전이 기기에 남긴 예금 목록은 서버로 올리지 않고 지운다.
     // 기기 저장값은 학생이 마음대로 고칠 수 있어서, 올리면 없는 예금을 만들어 해지할 수 있었다.
@@ -2119,6 +2122,7 @@ function renderDashboard(){
     + '<div id="panel-counsel" style="display:none">' + counselHtml + '</div>'
     + '<div id="panel-stock" style="display:none">' + bankHtml + '</div>'
     + '<div id="panel-checklist" style="display:none">' + checklistHtml + '</div>'
+    + '<div id="panel-links" style="display:none">' + classLinksPanelHtml() + '</div>'
 
     + '<div style="text-align:center;margin-top:16px;">'
     + '<button onclick="logout()" style="font-size:11px;color:var(--hint);background:none;border:none;cursor:pointer;font-family:inherit;">🚪 로그아웃</button>'
@@ -2130,6 +2134,7 @@ function renderDashboard(){
     + '<button class="bottom-more-item" id="more-tab-counsel" onclick="showTab(\'counsel\')"><span class="mi">💬</span><span>상담</span></button>'
     + '<button class="bottom-more-item" id="more-tab-stock" onclick="showTab(\'stock\')"><span class="mi">🏦</span><span>학급은행</span></button>'
     + '<button class="bottom-more-item ' + (checklistAllowed?'':'locked') + '" id="more-tab-checklist" onclick="showTab(\'checklist\')"><span class="mi">✅</span><span>체크리스트</span></button>'
+    + '<button class="bottom-more-item" id="more-tab-links" onclick="showTab(\'links\')"><span class="mi">🔗</span><span>링크</span></button>'
     + '</div>'
     + '<nav class="bottom-tabbar" aria-label="Pesk 하단 메뉴">'
     + '<button class="bottom-tab-btn active" id="bottom-tab-home" onclick="showTab(\'home\')"><span class="bt-icon">🏠</span><span>오늘</span></button>'
@@ -2516,7 +2521,7 @@ function buildTodayPanel(me){
     + '<div class="today-quote-foot"><span id="quote-author">— ' + escHtml(q.author) + '</span>'
     + '<button type="button" onclick="refreshQuote()">🔄 다른 명언</button></div>'
     + '</div>';
-  return '<div class="today-panel">' + head + '<div class="today-list">' + cards + '</div>' + quote + '</div>';
+  return '<div class="today-panel">' + head + '<div class="today-list">' + cards + '</div>' + '<div id="class-links-home">' + classLinksHomeHtml() + '</div>' + quote + '</div>';
 }
 
 /* 할 일 카드와 머리말만 다시 그린다 (명언은 그대로 둔다). 홈을 보고 있을 때만 */
@@ -8848,6 +8853,16 @@ async function qzCommit(q, right, battleInput){
 /* ─────────────────────────────────────────
    탭 전환
 ───────────────────────────────────────── */
+/* 🔗 우리 반 링크판 (shared/class-links.js) — 더보기의 「링크」 메뉴와 오늘 화면 카드 */
+function classLinksPanelHtml(){ return window.ClassLinks ? window.ClassLinks.panelHtml(classLinks) : ''; }
+function classLinksHomeHtml(){ return window.ClassLinks ? window.ClassLinks.homeCardHtml(classLinks, "showTab('links')") : ''; }
+function applyClassLinks(raw){
+  classLinks = window.ClassLinks ? window.ClassLinks.normalize(raw) : [];
+  const panel = document.getElementById('panel-links');
+  if(panel) panel.innerHTML = classLinksPanelHtml();
+  const home = document.getElementById('class-links-home');
+  if(home) home.innerHTML = classLinksHomeHtml();
+}
 function showTab(tab){
   rpgStopShooter();
   rpgCancelCharge();
@@ -8861,7 +8876,7 @@ function showTab(tab){
   if(!featOn(tab)){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
   if(featLocked(tab)){ showFeedbackNotice('✍️ 오늘 글을 먼저 내면 다른 메뉴가 열려요.'); tab = 'writing'; }
   if(tab==='adventure' && !_litOpening) advMode = 'rpg';
-  ['home','adventure','boss','shop','myroom','writing','counsel','stock','checklist','challenge'].forEach(t=>{
+  ['home','adventure','boss','shop','myroom','writing','counsel','stock','checklist','challenge','links'].forEach(t=>{
     const panel = document.getElementById('panel-'+t);
     const btn = document.getElementById('tab-'+t);
     const bottomBtn = document.getElementById('bottom-tab-'+t);
@@ -8872,9 +8887,9 @@ function showTab(tab){
     if(moreBtn) moreBtn.classList.toggle('active', t===tab);
   });
   const bottomMore=document.getElementById('bottom-tab-more');
-  if(bottomMore) bottomMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge'].includes(tab));
+  if(bottomMore) bottomMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
   const topMore=document.getElementById('tab-more');
-  if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge'].includes(tab));
+  if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
   if(tab==='myroom' && !['me','store','class','dex'].includes(avRoomTab)) avRoomTab = 'me';
   if(tab==='myroom' || tab==='adventure' || tab==='boss'){ avRefresh(); pullQuizProgress(); }
   if(tab==='home') refreshTodayPanel(true);
@@ -9640,6 +9655,13 @@ function subscribeToUpdates(){
       refreshChallengePanel();
       maybeAutoPayAutoChallenge('checklist'); // 내 체크 조건 충족 시 자동 지급
     }, ()=>panelOpen('checklist','challenge'), 180000));
+
+  // 🔗 링크판 — 선생님만 바꾸므로 드물게 바뀐다. 실시간으로 받아도 읽기가 거의 늘지 않는다
+  _unsubs.push(window._fsOnSnapshot(
+    window._fsDoc(window._db,'classrooms',roomId,'data','tesk-links'),
+    snap=>applyClassLinks(snap.exists() ? snap.data().value : []),
+    error=>console.warn('링크판 동기화 실패',error)
+  ));
 
   _unsubs.push(window._fsOnSnapshot(
     window._fsDoc(window._db,'classrooms',roomId,'data','tesk-challenges'),

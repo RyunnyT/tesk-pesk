@@ -4,6 +4,7 @@
 <script src="shared/clinical-terms.js?v=20261117a"></script>
 <script src="shared/teaching-core.js?v=20261117a"></script>
 <script src="shared/todo-schedule.js?v=20261004todo2"></script>
+<script src="shared/class-links.js?v=20261202links1"></script>
 <script src="shared/literacy-core.js?v=20261117b"></script>
 <script src="shared/pesk-progression.js?v=20261004grow1"></script>
 <link rel="stylesheet" href="shared/tesk-teaching.css?v=20261001counsel3">
@@ -1051,6 +1052,7 @@ window.addEventListener('error', function(e){
     <button type="button" class="nav-item active" onclick="goPage('home')" data-page="home"><span class="ni" data-icon="home" aria-hidden="true"></span><span>오늘의 학급</span></button>
     <button type="button" class="nav-item" onclick="goPage('students')" data-page="students"><span class="ni" data-icon="users" aria-hidden="true"></span><span>학생 관리</span></button>
     <button type="button" class="nav-item" onclick="goPage('checklist')" data-page="checklist"><span class="ni" data-icon="check" aria-hidden="true"></span><span>생활 체크리스트</span></button>
+    <button type="button" class="nav-item" onclick="goPage('links')" data-page="links"><span class="ni" data-icon="link" aria-hidden="true"></span><span>링크판</span></button>
     <button type="button" class="nav-item" onclick="goPage('points')" data-page="points"><span class="ni" data-icon="coin" aria-hidden="true"></span><span>포인트 지급</span></button>
     <button type="button" class="nav-item" onclick="goPage('economy')" data-page="economy"><span class="ni" data-icon="bank" aria-hidden="true"></span><span>학급 경제</span></button>
     <button type="button" class="nav-item" onclick="goPage('myroom')" data-page="myroom"><span class="ni" data-icon="room" aria-hidden="true"></span><span>마이룸 관리</span></button>
@@ -1137,6 +1139,7 @@ window.addEventListener('error', function(e){
       </div>
     </div>
 
+<section class="page" id="page-links" aria-label="링크판"><div class="page-header"><div class="page-title">링크판</div><div class="page-desc">여기에 올린 링크는 학생 Pesk의 「더보기 → 🔗 링크」와 오늘 화면에 계속 보여요. 지우면 학생 화면에서도 바로 사라져요.</div></div><div class="card"><div id="class-links-teacher"></div></div></section>
 <section class="page" id="page-checklist" aria-label="생활 체크리스트"><div class="page-header"><div class="page-title">생활 체크리스트</div><div class="page-desc">매일의 생활 습관과 활동을 확인하고, 학생별 달성 현황을 살펴보세요.</div></div><div id="econ-panel-checklist" style="display:block;">
         <div class="card">
           <div class="card-header">
@@ -2410,7 +2413,7 @@ function _resetClassLocalStateOnTeacherSwitch(roomId){
       'tesk-challenge-awards','tesk-writing-rubric-reports','tesk-writing-phrases',
       'tesk-economy-restrictions','pesk-deposits','pesk-checklists',
       'pesk-challenge-submissions','pesk-purchase-log','pesk-purchases',
-      'pesk-avatars','pesk-avatar-prices','pesk-quiz-config','pesk-quiz-progress','pesk-quiz-config','pesk-quiz-progress','tesk-record-history','tesk-ai-drafts','pesk-features'
+      'pesk-avatars','pesk-avatar-prices','pesk-quiz-config','pesk-quiz-progress','pesk-quiz-config','pesk-quiz-progress','tesk-record-history','tesk-ai-drafts','pesk-features','tesk-links'
     ].forEach(k=>localStorage.removeItem(k));
     sessionStorage.removeItem('tesk-initial-synced');
   }
@@ -3037,7 +3040,7 @@ const SYNC_KEYS=['tesk-settings','tesk-students','tesk-missions','tesk-shop','te
   'tesk-counsel-requests','tesk-friends','tesk-observations','tesk-seats','tesk-activities','tesk-accounts',
   'tesk-stock-prices','tesk-portfolios','tesk-taxes','tesk-salary-tax-enabled','tesk-badge-discount','tesk-bank-plans','tesk-bank-badge-bonus',
   'tesk-student-badges','tesk-cal-events','tesk-quick-points','tesk-checklist-items','tesk-challenges','tesk-challenge-awards','tesk-writing-rubric-reports','tesk-economy-restrictions','pesk-deposits','pesk-checklists','pesk-challenge-submissions','pesk-writing-topic','pesk-writing-duty','pesk-class-boss','tesk-writing-phrases','pesk-todo-schedule','pesk-literacy','pesk-quest-config','pesk-features',
-  'tesk-bank-settings','tesk-wealth-tax','tesk-stock-index','tesk-econ-snapshots','tesk-safety-acks','tesk-literacy-review','tesk-econ-audit-acks'];
+  'tesk-bank-settings','tesk-wealth-tax','tesk-stock-index','tesk-econ-snapshots','tesk-safety-acks','tesk-literacy-review','tesk-econ-audit-acks','tesk-links'];
 
 // ── 학급 데이터 백업/복원 ──
 const BACKUP_DOC_KEYS = [...new Set([
@@ -4820,7 +4823,7 @@ function addActivity(msg){
 const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험지 분석기',literacy:'오늘의 지문',writing:'글쓰기 지도',
   counsel:'상담 기록',friends:'친구관계 분석',report:'종합 보고서',
   points:'포인트 지급',economy:'학급 경제',missions:'미션 & 배지','ai-assist':'교사 도우미',records:'생활기록부',stats:'학급 통계',
-  checklist:'생활 체크리스트',adventure:'모험 학습',myroom:'마이룸 관리',workspace:'설정 · 연동'};
+  checklist:'생활 체크리스트',links:'링크판',adventure:'모험 학습',myroom:'마이룸 관리',workspace:'설정 · 연동'};
 
 function goPage(id){
   if(!document.getElementById('page-'+id)) return;
@@ -4841,7 +4844,7 @@ function renderPage(id){
   const r={home:renderHome,students:renderStudents,points:renderPoints,economy:renderEconomy,
     missions:renderMissions,'ai-assist':renderAiAssist,records:renderRecords,stats:renderStats,
     exam:renderExam,writing:renderWriting,counsel:renderCounsel,friends:renderFriends,report:renderReport,
-    checklist:renderTeacherChecklistPanel,adventure:loadQuiz,literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
+    checklist:renderTeacherChecklistPanel,links:renderClassLinksT,adventure:loadQuiz,literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
   if(r[id]) r[id]();
   // 보고서·생활기록부·통계는 학년 전체 글이 필요하다 — 이번 학기만 받은 상태면 전체를 받은 뒤 다시 그린다
   if(['report','records','stats'].includes(id) && writingsScope !== 'all'){
@@ -5604,6 +5607,13 @@ async function arcaEraseT(){
     addActivity('🧪 아르카 기록 지우기 (' + n + '개)');
     const box = document.getElementById('arca-records-t'); if(box) box.innerHTML = '';
   } catch(e){ showToast('지우지 못했어요: ' + (e.message || e)); }
+}
+/* 🔗 링크판 — 올린 링크는 tesk-links 문서 하나에 담겨 학생 Pesk가 읽는다 (shared/class-links.js) */
+function renderClassLinksT(){
+  if(!window.ClassLinks) return;
+  window.ClassLinks.mountTeacher(document.getElementById('class-links-teacher'), {
+    load, save, toast: showToast, activity: m => { try{ addActivity(m); }catch(_e){} }
+  });
 }
 function savePeskFeaturesT(input){
   const box = document.getElementById('pesk-features-panel');
@@ -16951,7 +16961,7 @@ function saveApiSettings(){
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
 <link rel="stylesheet" href="shared/tesk-workspace.css?v=20261117safe1">
-<script src="shared/tesk-workspace.js?v=20261117safe1"></script>
+<script src="shared/tesk-workspace.js?v=20261202links1"></script>
 <script src="shared/tesk-hwpx.js?v=20260914f2"></script>
 <script src="shared/tesk-form-editor.js?v=20260927ref"></script>
 <script src="shared/tesk-student-insights.js?v=20261117b"></script>
