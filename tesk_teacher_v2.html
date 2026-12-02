@@ -54,7 +54,7 @@
 <script src="shared/usage-meter.js?v=20261117a"></script>
 <script src="shared/econ-audit.js?v=20261117a"></script>
 <script src="shared/econ-core.js?v=20261112auc"></script>
-<script src="shared/tesk-econ-ui.js?v=20261117a"></script>
+<script src="shared/tesk-econ-ui.js?v=20261202a"></script>
 <script src="shared/pesk-subjects.js"></script>
 <script src="shared/economy-ownership.js?v=20260930bank1"></script>
 <title>Tesk — 교사 대시보드</title>
@@ -2781,6 +2781,9 @@ async function saveShopChange(op){
   try{
     const list = await economyTxn(['tesk-shop'], docs=>{
       let cur = Array.isArray(docs['tesk-shop']) ? docs['tesk-shop'].slice() : [];
+      // id 없는 옛 상품은 학생 앱과 같은 규칙(shop_legacy_순번)으로 id를 붙여 저장한다.
+      // (안 붙이면 학생 구매가 상품을 못 찾아 실패하고, 여기서 수정하면 같은 상품이 하나 더 생겼다)
+      cur = cur.map((x,i)=>x && !x.id ? {...x, id:'shop_legacy_'+i} : x);
       if(op.type==='put'){ const i = cur.findIndex(x=>x && x.id===op.item.id); if(i>=0) cur[i] = op.item; else cur.push(op.item); }
       else if(op.type==='delete'){ cur = cur.filter(x=>x && x.id!==op.id); }
       docs['tesk-shop'] = cur; return cur;
@@ -3860,9 +3863,9 @@ let missions=load('tesk-missions',[
   {id:4,icon:'📚',name:'독서 완료',desc:'이번 달 도서 1권',reward:50,active:false},
 ]);
 let shopItems=load('tesk-shop',[
-  {icon:'🪑',name:'자리 선택권',price:200,stock:5},{icon:'📝',name:'숙제 면제권',price:500,stock:2},
-  {icon:'🍬',name:'사탕 1개',price:50,stock:30},{icon:'⏰',name:'쉬는시간 +5분',price:300,stock:3},
-  {icon:'🎮',name:'게임 시간',price:400,stock:2},{icon:'📸',name:'칭찬 사진',price:100,stock:10},
+  {id:'shop_legacy_0',icon:'🪑',name:'자리 선택권',price:200,stock:5},{id:'shop_legacy_1',icon:'📝',name:'숙제 면제권',price:500,stock:2},
+  {id:'shop_legacy_2',icon:'🍬',name:'사탕 1개',price:50,stock:30},{id:'shop_legacy_3',icon:'⏰',name:'쉬는시간 +5분',price:300,stock:3},
+  {id:'shop_legacy_4',icon:'🎮',name:'게임 시간',price:400,stock:2},{id:'shop_legacy_5',icon:'📸',name:'칭찬 사진',price:100,stock:10},
 ]);
 let lessons=load('tesk-lessons',[
   {week:1,title:'1단원: 자연과 환경',goal:'환경의 중요성 이해',status:'complete'},
@@ -7084,13 +7087,16 @@ function _forceStudentStockHoldings(num){
   });
   return merged.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));
 }
+// 학생 앱(pesk.html shopPurchaseQty/UsedQty)과 같은 규칙: '사용함/모두 사용' 상태면 다 쓴 것으로 본다.
+// (예전엔 숫자만 봐서 학생 화면에선 사라진 물건이 교사 보유 현황·강제 회수 목록에 계속 남았다)
 function shopPurchaseQtyForTeacher(p){
   const q = Number(p?.qty);
-  return Number.isFinite(q) ? q : 1;
+  return Number.isInteger(q) && q >= 1 ? q : 1;
 }
 function shopPurchaseUsedQtyForTeacher(p){
+  if(['used','used_all'].includes(p?.status)) return shopPurchaseQtyForTeacher(p);
   const q = Number(p?.usedQty);
-  return Number.isFinite(q) ? q : 0;
+  return Number.isInteger(q) && q >= 0 ? Math.min(q, shopPurchaseQtyForTeacher(p)) : 0;
 }
 function shopPurchaseRemainingForTeacher(p){
   return Math.max(0, shopPurchaseQtyForTeacher(p) - shopPurchaseUsedQtyForTeacher(p));
@@ -8048,17 +8054,35 @@ function renderEconLog(){
 }
 
 // Firestore 문서 1MB 한도 보호: 로그 배열을 바이트 크기 기준으로 오래된 것부터 정리
+// 오래된 줄부터 n줄 지우되 승인 대기 요청(학생이 아직 처리받지 못한 것)은 남긴다
+function _isPendingShopUseLog(l){
+  return !!l && l.type==='shop_use_request' && String(l.approval?.status||l.status||'pending')==='pending';
+}
+function _dropOldLogs(logs, n){
+  for(let i=0; n>0 && i<logs.length;){
+    if(_isPendingShopUseLog(logs[i])){ i++; continue; }
+    logs.splice(i,1); n--;
+  }
+  return logs;
+}
+function _capLogs(logs, max){
+  max = max || 2000;
+  if(logs.length > max) _dropOldLogs(logs, logs.length - max);
+  return logs;
+}
 function _trimLogsToByteLimit(logs, maxBytes){
   maxBytes = maxBytes || 850000;
   try{
     const enc = new TextEncoder();
     let size = enc.encode(JSON.stringify(logs)).length;
     while(size > maxBytes && logs.length > 20){
-      logs.splice(0, Math.max(1, Math.ceil(logs.length * 0.1)));
+      const before = logs.length;
+      _dropOldLogs(logs, Math.max(1, Math.ceil(logs.length * 0.1)));
+      if(logs.length === before) break;   // 남은 게 모두 승인 대기면 더 지우지 않는다
       size = enc.encode(JSON.stringify(logs)).length;
     }
   }catch(_e){
-    if(logs.length > 500) logs.splice(0, logs.length - 500);
+    _capLogs(logs, 500);
   }
   return logs;
 }
@@ -8083,7 +8107,7 @@ async function pushTeacherEconLog(entry){
         const snap = await txn.get(ref);
         const logs = snap.exists() ? (snap.data().value||[]) : [];
         logs.push(payload);
-        if(logs.length > 2000) logs.splice(0, logs.length - 2000);
+        _capLogs(logs, 2000);
         _trimLogsToByteLimit(logs);
         txn.set(ref,{value:logs,updatedAt:new Date().toISOString()});
       });
@@ -8091,7 +8115,7 @@ async function pushTeacherEconLog(entry){
       const snap = await window._fsGetDoc(ref);
       const logs = snap.exists() ? (snap.data().value||[]) : [];
       logs.push(payload);
-      if(logs.length > 2000) logs.splice(0, logs.length - 2000);
+      _capLogs(logs, 2000);
       _trimLogsToByteLimit(logs);
       await window._fsSetDoc(ref,{value:logs,updatedAt:new Date().toISOString()});
     }

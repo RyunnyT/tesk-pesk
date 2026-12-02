@@ -23,7 +23,7 @@ async function pushTeacherEconLogs(entries){
       const snap = await txn.get(econRef('pesk-purchase-log'));
       const logs = snap.exists() ? (snap.data().value || []) : [];
       logs.push(...payloads);
-      if(logs.length > 2000) logs.splice(0, logs.length - 2000);
+      _capLogs(logs, 2000);
       _trimLogsToByteLimit(logs);
       txn.set(econRef('pesk-purchase-log'), {value: logs, updatedAt: new Date().toISOString()});
     });
