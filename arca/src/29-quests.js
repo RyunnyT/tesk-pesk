@@ -651,17 +651,37 @@ function qxEscSpawn(q) {
   npcs.push(f);
   QX.esc = f;
 }
+/* 도착 자리는 출구 칸이 아니라 출구에서 3칸 안쪽이다.
+   출구 칸을 가리키면 그 칸을 밟는 순간 옆 맵으로 넘어가 버려(호위는 뒤처져 있으니) 끝나지 않고,
+   넘어간 맵에서는 화살표가 다시 되돌아오라고 가리켜 오락가락했다(2026-11-30, 12부 모모 호위). */
 function qxEscTarget(q) {
   const m = MAPS[q.where],
     e = m && (m.exits || []).find((e) => e.to === q.exitTo);
   if (!e) return null;
-  return { x: ((e.x0 + e.x1) / 2) * T + 8, y: ((e.y0 + e.y1) / 2) * T + 8 };
+  let cx = (e.x0 + e.x1) / 2,
+    cy = (e.y0 + e.y1) / 2;
+  if (e.x0 === 0) cx += 3;
+  else if (e.x0 >= m.w - 1) cx -= 3;
+  else if (e.y0 === 0) cy += 3;
+  else if (e.y0 >= m.h - 1) cy -= 3;
+  return { x: cx * T + 8, y: cy * T + 8 };
 }
 const qxLm0 = loadMap;
-loadMap = function () {
+loadMap = function (id) {
+  // 호위하던 사람을 데리고 목적지 쪽 출구로 나갔다면 그대로 끝낸 것으로 본다(서둘러 걸어도 오락가락하지 않게)
+  const f0 = QX.esc,
+    q0 = f0 && QS.find((x) => x.id === f0.qxEsc),
+    arrived = !!(q0 && M && M.id === q0.where && id === q0.exitTo && save.q[q0.id] && !save.q[q0.id].k && Math.hypot(f0.x - pl.x, f0.y - pl.y) < 160);
   const r = qxLm0.apply(this, arguments);
   QX.esc = null;
   QX.trail = [];
+  if (arrived) {
+    save.q[q0.id].k = 1;
+    store();
+    hud();
+    setTimeout(() => qxFinish(typeof storyWho === "function" ? storyWho(q0.npc) : { ...D[q0.npc], id: q0.npc }, q0), 300);
+    return r;
+  }
   const q = save.q && qxEscQ();
   if (q) {
     npcs = npcs.filter((m) => m.id !== q.npc || m.qxEsc);
@@ -704,7 +724,8 @@ update = function () {
   }
   if (M.id === q.where) {
     const t = qxEscTarget(q);
-    if (t && Math.hypot(f.x - t.x, f.y - t.y) < 56 && Math.hypot(pl.x - t.x, pl.y - t.y) < 64) {
+    // 호위는 몇 걸음 뒤에서 따라오니, 내가 도착 자리에 닿고 호위가 가까이 따라와 있으면 끝
+    if (t && Math.hypot(pl.x - t.x, pl.y - t.y) < 64 && Math.hypot(f.x - pl.x, f.y - pl.y) < 140) {
       s0.k = 1;
       store();
       hud();
