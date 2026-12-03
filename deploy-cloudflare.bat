@@ -51,6 +51,20 @@ if exist "%~dp0arca\dist\arca-chronicles.html" (
 ) else (
     echo   [알림] 아르카 파일을 만들지 못했어요. python 을 설치하거나 arca\tools\build_single.py 를 먼저 실행하세요. 나머지는 그대로 배포합니다.
 )
+echo [4.6/6] 내가 용사일까?(베타 체험판) 파일 하나로 묶어 복사...
+REM 게임 폴더는 이 저장소 옆의 hero-game 폴더(git 밖). 배포할 때마다 새로 묶는다.
+REM 학생 앱의 「🧪 용사(베타)」 메뉴가 hero.html 을 연다. 학습 기록 모아 보기는 hero-teacher.html.
+set "HERO_DIR=%~dp0..\hero-game"
+if exist "%HERO_DIR%\tools\build_single.py" (
+    python "%HERO_DIR%\tools\build_single.py" >nul 2>nul
+    if errorlevel 1 py "%HERO_DIR%\tools\build_single.py" >nul 2>nul
+)
+if exist "%HERO_DIR%\dist\hero-game.html" (
+    copy "%HERO_DIR%\dist\hero-game.html" "%DEPLOY_DIR%\hero.html" >nul
+    copy "%HERO_DIR%\dist\teacher.html" "%DEPLOY_DIR%\hero-teacher.html" >nul
+) else (
+    echo   [알림] 내가 용사일까? 파일을 찾지 못했어요. hero-game 폴더가 이 폴더 옆에 있는지 확인하세요. 나머지는 그대로 배포합니다.
+)
 echo [5/6] 배포 대상:
 dir /b "%DEPLOY_DIR%"
 echo.
@@ -77,5 +91,6 @@ echo     /          - 학생/교사 로그인(landing)
 echo     /teacher   - 교사 대시보드
 echo     /master    - 마스터 관리자
 echo     /arca      - 아르카 연대기 체험판(베타)
+echo     /hero      - 내가 용사일까? 체험판(베타)
 echo ============================================
 pause
