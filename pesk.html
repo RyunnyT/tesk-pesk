@@ -922,7 +922,7 @@ function _applyFeatures(raw){
   peskFeatures = {};
   PESK_FEATURE_IDS.forEach(id => { if(v[id] === false) peskFeatures[id] = false; });
   if(v.writeFirst === true) peskFeatures.writeFirst = true;
-  if(v.arcaBeta === true) peskFeatures.arcaBeta = true;   // 🧪 아르카(베타) — 선생님이 켰을 때만(기본 꺼짐)
+  // 🧪 아르카(베타) 메뉴는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). 예전 설정이 켜져 있어도 열지 않는다.   // 🧪 아르카(베타) — 선생님이 켰을 때만(기본 꺼짐)
 }
 function writeFirstLocked(){
   if(!peskFeatures.writeFirst || !todoOn('writing')) return false;
@@ -1519,6 +1519,8 @@ function renderNotifSection(){
 }
 
 function buildStudentChallengePanel(){
+  // 2026-12-10 정리: 왼쪽 챌린지 카드는 더보기 → 🏁 챌린지의 「수동」 탭과 겹쳐서 보이지 않게 했다.
+  return '';
   const manual=(classChallenges?.manual||[]).filter(ch=>ch.active!==false);
   if(!manual.length) return '';
   const rows=manual.map(ch=>{
@@ -2129,7 +2131,6 @@ function renderDashboard(){
     + '</div>'
     + '</div>'
     + '<div class="bottom-more-menu" id="bottom-more-menu">'
-    + '<button class="bottom-more-item" id="more-tab-arca" style="display:none" onclick="openArca()"><span class="mi">🧪</span><span>아르카(베타)</span></button>'
     + '<button class="bottom-more-item" id="more-tab-myroom" onclick="showTab(\'myroom\')"><span class="mi">🧍</span><span>마이룸</span></button>'
     + '<button class="bottom-more-item" id="more-tab-counsel" onclick="showTab(\'counsel\')"><span class="mi">💬</span><span>상담</span></button>'
     + '<button class="bottom-more-item" id="more-tab-stock" onclick="showTab(\'stock\')"><span class="mi">🏦</span><span>학급은행</span></button>'
@@ -2140,7 +2141,7 @@ function renderDashboard(){
     + '<button class="bottom-tab-btn active" id="bottom-tab-home" onclick="showTab(\'home\')"><span class="bt-icon">🏠</span><span>오늘</span></button>'
     + (window.RPG ? '<button class="bottom-tab-btn" id="bottom-tab-adventure" onclick="openAdventure()"><span class="bt-icon">⚔️</span><span>모험</span></button>' : '')
     + (window.RPG ? '<button class="bottom-tab-btn" id="bottom-tab-boss" onclick="openAdventure(\'boss\')"><span class="bt-icon">🗿</span><span>보스</span></button>' : '')
-    + '<button class="bottom-tab-btn" id="bottom-tab-shop" onclick="showTab(\'shop\')"><span class="bt-icon">🏪</span><span>상점</span></button>'
+    + '<button class="bottom-tab-btn" id="bottom-tab-shop" onclick="showTab(\'shop\')"><span class="bt-icon">🏪</span><span>매점</span></button>'
     + '<button class="bottom-tab-btn" id="bottom-tab-writing" onclick="showTab(\'writing\')"><span class="bt-icon">✍️</span><span>글쓰기</span></button>'
     + '<button class="bottom-tab-btn" id="bottom-tab-more" onclick="toggleBottomMore()"><span class="bt-icon">⋯</span><span>더보기</span></button>'
     + '</nav>'

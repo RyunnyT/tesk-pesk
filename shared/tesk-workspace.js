@@ -31,7 +31,9 @@
     else if(el.dataset.page) menus.push({id:el.dataset.page,label:el.children[1].textContent,group,icon:el.querySelector('[data-icon]')?.dataset.icon||'file'});
   });
   menus.push({id:'workspace',label:'설정 · 연동',group:'학급 설정',icon:'settings'});
-  const keywords={adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크',myroom:'아바타 펫 꾸미기',workspace:'백업 복원 설정 동기화 위젯 exe 자료 계정',points:'메소 지급 보상 차감', 'ai-assist':'공문 문서 계획서 품의 가정통신문 AI'};
+  // 사이드바에서 뺐지만 검색으로는 찾을 수 있게 남겨 둔 화면
+  menus.push({id:'stats',label:'학급 통계',group:'학급 운영',icon:'chart'});
+  const keywords={adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지',myroom:'아바타 펫 꾸미기',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'공문 문서 계획서 품의 가정통신문 AI'};
   let dialog, searchInput, searchReturnFocus;
   function toggleSidebar(force){
     const open=typeof force==='boolean'?force:!document.body.classList.contains('sidebar-open');

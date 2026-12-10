@@ -1053,7 +1053,6 @@ window.addEventListener('error', function(e){
     <button type="button" class="nav-item" onclick="goPage('students')" data-page="students"><span class="ni" data-icon="users" aria-hidden="true"></span><span>학생 관리</span></button>
     <button type="button" class="nav-item" onclick="goPage('checklist')" data-page="checklist"><span class="ni" data-icon="check" aria-hidden="true"></span><span>생활 체크리스트</span></button>
     <button type="button" class="nav-item" onclick="goPage('links')" data-page="links"><span class="ni" data-icon="link" aria-hidden="true"></span><span>링크판</span></button>
-    <button type="button" class="nav-item" onclick="goPage('points')" data-page="points"><span class="ni" data-icon="coin" aria-hidden="true"></span><span>포인트 지급</span></button>
     <button type="button" class="nav-item" onclick="goPage('economy')" data-page="economy"><span class="ni" data-icon="bank" aria-hidden="true"></span><span>학급 경제</span></button>
     <button type="button" class="nav-item" onclick="goPage('myroom')" data-page="myroom"><span class="ni" data-icon="room" aria-hidden="true"></span><span>마이룸 관리</span></button>
     <div class="nav-section-label">수업 · 학습</div>
@@ -1068,7 +1067,6 @@ window.addEventListener('error', function(e){
     <div class="nav-section-label">기록 · 행정</div>
     <button type="button" class="nav-item" onclick="goPage('records')" data-page="records"><span class="ni" data-icon="book" aria-hidden="true"></span><span>생활기록부</span></button>
     <button type="button" class="nav-item" onclick="goPage('ai-assist')" data-page="ai-assist"><span class="ni" data-icon="spark" aria-hidden="true"></span><span>교사 도우미</span></button>
-    <button type="button" class="nav-item" onclick="goPage('stats')" data-page="stats"><span class="ni" data-icon="chart" aria-hidden="true"></span><span>학급 통계</span></button>
   </nav>
   <div class="sidebar-bottom">
     <a class="nav-item" id="sidebar-master-btn" onclick="window.open('master.html','_blank')"
@@ -1088,11 +1086,11 @@ window.addEventListener('error', function(e){
     <div class="topbar-context"><span id="topbar-section">학급 운영</span><span class="topbar-divider">/</span><div class="topbar-title" id="topbar-title">오늘의 학급</div></div>
     <button class="menu-search-trigger" onclick="TeskUI.openSearch()"><span data-icon="search" aria-hidden="true"></span><span>메뉴·학생 검색</span><kbd>Ctrl K</kbd></button>
     <div class="topbar-date" id="topbar-date"></div>
-    <button class="btn btn-sm" id="sync-toggle-btn" onclick="toggleSyncMode()" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:5px 12px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--card);">
-      <span id="sync-icon">💾</span>
-      <span id="sync-label">로컬 저장</span>
-      <span id="sync-status" style="width:7px;height:7px;border-radius:50%;background:#b0ada6;display:inline-block;margin-left:4px;"></span>
-    </button>
+    <div id="sync-toggle-btn" title="서버 연결 상태 (초록: 연결됨 · 노랑: 저장 중 · 빨강: 오류)" style="display:flex;align-items:center;gap:5px;font-size:11px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--sub);">
+      <span id="sync-icon" style="display:none;"></span>
+      <span id="sync-label">서버 저장</span>
+      <span id="sync-status" style="width:7px;height:7px;border-radius:50%;background:#b0ada6;display:inline-block;margin-left:2px;"></span>
+    </div>
     <div class="topbar-avatar" id="topbar-avatar">최</div>
   </div>
 
@@ -1128,7 +1126,6 @@ window.addEventListener('error', function(e){
               <div class="card-title" id="cal-title" style="margin:0;">달력</div>
               <button class="btn btn-sm btn-secondary" onclick="changeCalMonth(1)" style="padding:4px 10px;font-size:12px;">▶</button>
             </div>
-            <button class="btn btn-sm btn-secondary" onclick="exportCalendarToExe()">📤 exe</button>
             <button class="btn btn-sm btn-primary" onclick="openCalEventModal()">+ 일정 추가</button>
           </div>
           <button type="button" class="todo-week-btn" id="todo-week-btn" onclick="openTodoWeekModal()"></button>
@@ -1153,6 +1150,17 @@ window.addEventListener('error', function(e){
             </div>
           </div>
           <div id="teacher-checklist-panel"></div>
+        </div>
+        <div style="margin-top:16px;">
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div>
+              <div class="card-title" style="margin:0;">🏁 학급 챌린지</div>
+              <div style="font-size:11px;color:var(--sub);margin-top:4px;">자동 조건 보상과 수동 O/X 챌린지를 운영해요.</div>
+            </div>
+          </div>
+          <div id="challenge-panel"></div>
+        </div>
         </div>
       </div></section>
 <section class="page" id="page-adventure" aria-label="모험 학습"><div class="page-header"><div class="page-title">모험 학습</div><div class="page-desc">출제 범위부터 우리 반 보스까지, 수업에 맞는 학습 모험을 설계하세요.</div></div><div id="econ-panel-quiz" style="display:block;"><div class="adventure-admin-hero"><small>OUR CLASS · ADVENTURE STUDIO</small><h2>배움을 모아, 함께 떠나는 모험</h2><p>아이들은 정답으로 공격권을 모아 사냥을 떠나요. 오답에는 몬스터가 반격해 모험 체력이 줄어요. 선생님은 배울 범위와 한 번에 모을 에너지, 우리 반 보스를 정해주세요.</p><div class="adventure-admin-steps"><span>01 출제 범위 정하기</span><span>02 사냥 준비량 설정</span><span>03 우리 반 보스 선택</span></div></div>
@@ -1243,7 +1251,7 @@ window.addEventListener('error', function(e){
           <div class="card-header"><div class="card-title">🧩 주간 퀘스트 · 🔁 복수 몬스터</div></div>
           <div id="quest-panel" style="padding:12px;"></div>
         </div>
-        <details class="card" style="margin-bottom:16px;"><summary style="cursor:pointer;font-weight:700">이전 문제 수 목표 설정</summary>
+        <details class="card" hidden style="margin-bottom:16px;"><summary style="cursor:pointer;font-weight:700">이전 문제 수 목표 설정</summary>
           <div class="card-header"><div class="card-title">기존 학습 목표</div>
             <div style="display:flex;gap:6px;align-items:center;">
               
@@ -1329,43 +1337,11 @@ window.addEventListener('error', function(e){
   <div class="page-header"><div class="page-title">설정 · 연동</div><div class="page-desc">학급 기본 정보, 데이터 보관과 외부 연결을 관리하세요.</div></div>
   <div class="workspace-grid"><div class="card"><div class="card-header"><div class="card-title">학급 기본 설정</div><span data-icon="settings" aria-hidden="true"></span></div><p class="workspace-description">학급 이름과 교사 정보, AI 설정을 변경할 수 있어요.</p><button class="btn btn-primary" onclick="openSettings()">학급 설정 열기</button></div>
   <div class="card"><div class="card-header"><div class="card-title">📱 학생 Pesk 메뉴 켜기 · 끄기</div></div><p class="workspace-description">끈 메뉴는 학생 화면에서 사라지고 열 수 없어요. 기록은 지워지지 않아서 다시 켜면 그대로 이어서 써요. 🏠 오늘·✍️ 글쓰기는 항상 켜져 있어요.</p><div id="pesk-features-panel"></div></div>
-  <div class="card"><div class="card-header"><div class="card-title">연결 및 계정</div></div><p class="workspace-description">데이터를 새로고침하거나 위젯으로 자료를 보내세요.</p><div class="workspace-actions">    <button onclick="forceRefreshFromFirebase()" title="Firebase에서 새로고침"
+  <div class="card"><div class="card-header"><div class="card-title">연결 및 계정</div></div><p class="workspace-description">서버에서 학급 데이터를 다시 불러와요.</p><div class="workspace-actions">    <button onclick="forceRefreshFromFirebase()" title="Firebase에서 새로고침"
       style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;
       font-size:11px;color:var(--sub);cursor:pointer;font-family:inherit;">🔄 새로고침</button>
     <span id="school-name-badge" title="학교 설정 초기화" onclick="resetSchoolSetup()" style="cursor:pointer;"></span>
-
-    <button onclick="sendDataToExe()" title="선생님 대시보드.exe로 자료 보내기"
-      style="background:var(--tesk);border:1px solid var(--tesk);border-radius:8px;padding:5px 10px;
-      font-size:11px;color:#fff;cursor:pointer;font-family:inherit;" id="send-exe-btn">📤 자료 보내기</button>
-    <button id="master-shortcut-btn" onclick="window.open('master.html','_blank')" title="마스터 대시보드"
-      style="display:none;background:#2d1b69;border:1px solid #2d1b69;border-radius:8px;padding:5px 10px;
-      font-size:11px;color:#fff;cursor:pointer;font-family:inherit;margin-right:4px;gap:4px;align-items:center;">
-      👑 마스터
-    </button>
-    <button onclick="teacherLogout()" title="로그아웃"
-      style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;
-      font-size:11px;color:var(--sub);cursor:pointer;font-family:inherit;margin-right:4px;">
-      로그아웃
-    </button>
 </div></div><div class="card" style="margin-top:16px;">
-        <div class="card-header">
-          <div class="card-title">🖥️ 바탕화면 위젯 연동</div>
-          <div id="exe-link-status-badge" style="font-size:11px;padding:3px 10px;border-radius:99px;font-weight:700;background:#f3f4f6;color:#6b7280;">연동 안 됨</div>
-        </div>
-        <div style="font-size:12px;color:var(--sub);margin-bottom:14px;">
-          선생님 대시보드 EXE에서 아래 학급 코드를 입력하면 실시간 학급 현황을 위젯으로 볼 수 있어요.
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;background:var(--tesk-l);border-radius:12px;padding:10px 16px;">
-            <span style="font-size:11px;color:var(--sub);font-weight:600;">학급 코드</span>
-            <span id="exe-class-code-display" style="font-family:'Geist',sans-serif;font-size:24px;font-weight:900;letter-spacing:4px;color:var(--tesk);">------</span>
-          </div>
-          <button class="btn btn-sm btn-secondary" onclick="copyClassCode()">📋 코드 복사</button>
-          <div style="font-size:11px;color:var(--sub);">
-            EXE 실행 → 툴바 <strong>🔗 연동</strong> 버튼 → 위 코드 입력
-          </div>
-        </div>
-      </div><div class="card" style="margin-top:16px;">
         <div class="card-header">
           <div class="card-title">💾 학급 데이터 백업</div>
           <div id="backup-status" style="font-size:11px;color:var(--sub);"></div>
@@ -1401,7 +1377,7 @@ window.addEventListener('error', function(e){
     <!-- ── 학생 관리 ── -->
     <div class="page" id="page-students">
       <div class="page-header"><div class="page-title">학생 관리</div><div class="page-desc">학생 현황 관리 및 계정을 생성·관리해요.</div></div>
-      <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">전체 학생 목록</div><div style="display:flex;gap:8px;"><button class="btn btn-sm btn-secondary" onclick="openModal('modal-add-student')">+ 학생 추가</button><button class="btn btn-sm btn-primary" onclick="openModal('modal-bulk-add-student')">+ 일괄 추가</button><button class="btn btn-sm btn-secondary" onclick="exportStudentsToExe()">📤 exe 내보내기</button></div></div><table class="student-table" id="student-table"></table></div>
+      <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">전체 학생 목록</div><div style="display:flex;gap:8px;"><button class="btn btn-sm btn-secondary" onclick="openModal('modal-add-student')">+ 학생 추가</button><button class="btn btn-sm btn-primary" onclick="openModal('modal-bulk-add-student')">+ 일괄 추가</button></div></div><table class="student-table" id="student-table"></table></div>
       <div class="card"><div class="card-header"><div class="card-title">🔑 학생 계정 관리</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="diagnoseStudentLogin()" style="background:#dbeafe;color:#1e40af;">🔍 로그인 진단</button><button class="btn btn-sm btn-secondary" onclick="fixStudentLogin()" style="background:#fef3c7;color:#92400e;">🔧 자동 복구</button><button class="btn btn-sm btn-secondary" onclick="bulkCreateAccounts()">일괄 계정 생성</button><button class="btn btn-sm btn-coral" onclick="printAccountCards()">🖨 계정 프린트</button></div></div>
         <p style="font-size:12px;color:var(--sub);margin-bottom:12px;">계정이 생성되면 학생에게 초기 비밀번호를 전달하세요. 학생은 첫 로그인 시 비밀번호를 변경해야 합니다.</p>
         <!-- 🔒 학생 로그인 보안 전환 버튼 자리(id="student-auth-secure-box"). 2026-09-30 선생님 결정으로 숨김:
@@ -1454,44 +1430,9 @@ window.addEventListener('error', function(e){
     </div>
 
     <!-- ── 포인트 지급 ── -->
-    <div class="page" id="page-points">
-      <div class="page-header"><div class="page-title">포인트 지급 / 차감</div><div class="page-desc" id="points-desc">학생에게 메소를 지급하거나 차감해요.</div></div>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;">
-        <div class="card"><div class="card-header"><div class="card-title">학생별 포인트</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button><button class="btn btn-sm btn-gold" onclick="openModal('modal-bulk-point')">포인트 지급</button></div></div><div id="point-selection-tools" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--sub);"></div><div style="overflow-x:auto;"><table class="student-table" id="point-table"></table></div></div>
-        <div style="display:flex;flex-direction:column;gap:14px;">
-          <div class="card">
-            <div class="card-header" style="margin-bottom:8px;">
-                <div class="card-title" style="margin:0;">빠른 지급</div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button><button class="btn btn-sm btn-secondary" onclick="addQuickPointPreset()">+ 추가</button></div>
-            </div>
-            <div id="quick-point-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-          <div class="card">
-            <div class="card-title">💰 학급 화폐 설정</div>
-            <div class="form-group" style="margin-bottom:10px;"><label class="form-label">화폐 이름</label><input class="form-input" id="setting-currency-name" placeholder="예: 메소, 별사탕, 도토리" oninput="updateCurrencyPreview()"></div>
-            <div class="form-group" style="margin-bottom:10px;"><label class="form-label">화폐 아이콘 (이모지)</label><input class="form-input" id="setting-currency-icon" placeholder="예: 🪙 💎 ⭐ 🌟 🍀" oninput="updateCurrencyPreview()"></div>
-            <div style="padding:12px;background:var(--surface);border-radius:10px;margin-bottom:12px;">
-              <div style="font-size:10px;font-weight:700;color:var(--sub);margin-bottom:4px;">미리보기</div>
-              <div style="font-size:15px;font-weight:700;" id="currency-preview">100 🪙 (메소)</div>
-            </div>
-            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="saveCurrencySettings()">💰 화폐 설정 저장</button>
-          </div>
-          <div class="card">
-            <div class="card-header" style="margin-bottom:8px;">
-              <div>
-                <div class="card-title" style="margin:0;">🏁 학급 챌린지</div>
-                <div style="font-size:11px;color:var(--sub);margin-top:4px;">자동 조건 보상과 수동 O/X 챌린지를 운영해요.</div>
-              </div>
-            </div>
-            <div id="challenge-panel"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- ── 학급 경제 ── -->
     <div class="page" id="page-economy">
-      <div class="page-header"><div class="page-title">학급 경제</div><div class="page-desc">학급 화폐, 상점, 주식 투자, 국세청, 체크리스트, 학생 자산을 관리해요.</div></div>
+      <div class="page-header"><div class="page-title">학급 경제</div><div class="page-desc">포인트 지급과 화폐 설정, 상점, 직업, 주식, 은행, 세금, 경매, 학생 자산을 관리해요.</div></div>
       <div class="economy-grid">
         <div class="econ-card"><div class="econ-icon">🏦</div><div class="econ-label">총 발행 화폐</div><div class="econ-value" id="econ-total">24,000 🪙</div></div>
         <div class="econ-card"><div class="econ-icon">💰</div><div class="econ-label">시중 유통량</div><div class="econ-value" id="econ-circulating">18,420 🪙</div><div id="econ-circulating-detail" style="margin-top:6px;font-size:10px;line-height:1.5;color:var(--sub);font-weight:700;">포인트 0 · 예금 0 · 이자 0 · 주식평가 0</div></div>
@@ -1500,8 +1441,9 @@ window.addEventListener('error', function(e){
       <div id="econ-indicators"></div>
 
       <!-- 탭 네비 -->
-      <div class="economy-tabs" role="tablist" aria-label="학급 경제 메뉴">
-        <button class="btn btn-sm btn-primary" id="econ-tab-shop" role="tab" onclick="showEconTab('shop')">🏪 상점</button>
+      <div class="economy-tabs" role="tablist" style="scroll-margin-top:90px;" aria-label="학급 경제 메뉴">
+        <button class="btn btn-sm btn-primary" id="econ-tab-points" role="tab" onclick="showEconTab('points')">🪙 포인트 지급</button>
+        <button class="btn btn-sm btn-secondary" id="econ-tab-shop" role="tab" onclick="showEconTab('shop')">🏪 상점</button>
         <button class="btn btn-sm btn-secondary" id="econ-tab-job" role="tab" onclick="showEconTab('job')">👔 직업</button>
         <button class="btn btn-sm btn-secondary" id="econ-tab-stock" role="tab" onclick="showEconTab('stock')">📈 주식 투자</button>
         <button class="btn btn-sm btn-secondary" id="econ-tab-bank" role="tab" onclick="showEconTab('bank')">🏦 은행</button>
@@ -1512,8 +1454,35 @@ window.addEventListener('error', function(e){
         <button class="btn btn-sm btn-secondary" id="econ-tab-report" role="tab" onclick="showEconTab('report')">🏆 경제 리포트</button>
       </div>
 
+      <!-- 포인트 지급 / 차감 (옛 「포인트 지급」 메뉴를 학급 경제 첫 탭으로 합침) -->
+      <div id="econ-panel-points" style="display:none;">
+        <div class="page-desc" id="points-desc" style="margin:0 0 12px;">학생에게 메소를 지급하거나 차감해요.</div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;">
+          <div class="card"><div class="card-header"><div class="card-title">학생별 포인트</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button><button class="btn btn-sm btn-gold" onclick="openModal('modal-bulk-point')">포인트 지급</button></div></div><div id="point-selection-tools" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--sub);"></div><div style="overflow-x:auto;"><table class="student-table" id="point-table"></table></div></div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:8px;">
+                  <div class="card-title" style="margin:0;">빠른 지급</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button><button class="btn btn-sm btn-secondary" onclick="addQuickPointPreset()">+ 추가</button></div>
+              </div>
+              <div id="quick-point-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">💰 학급 화폐 설정</div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">화폐 이름</label><input class="form-input" id="setting-currency-name" placeholder="예: 메소, 별사탕, 도토리" oninput="updateCurrencyPreview()"></div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">화폐 아이콘 (이모지)</label><input class="form-input" id="setting-currency-icon" placeholder="예: 🪙 💎 ⭐ 🌟 🍀" oninput="updateCurrencyPreview()"></div>
+              <div style="padding:12px;background:var(--surface);border-radius:10px;margin-bottom:12px;">
+                <div style="font-size:10px;font-weight:700;color:var(--sub);margin-bottom:4px;">미리보기</div>
+                <div style="font-size:15px;font-weight:700;" id="currency-preview">100 🪙 (메소)</div>
+              </div>
+              <button class="btn btn-primary btn-sm" style="width:100%;" onclick="saveCurrencySettings()">💰 화폐 설정 저장</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 상점 -->
-      <div id="econ-panel-shop">
+      <div id="econ-panel-shop" style="display:none;">
         <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">학급 상점</div><button class="btn btn-sm btn-primary" onclick="openModal('modal-add-shop');renderEmojiPicker();fillShopGoalSelect('shop','');onShopGoalToggle('shop');">+ 상품 추가</button></div><div class="shop-grid" id="shop-grid"></div></div>
         <div class="card"><div class="card-header"><div class="card-title">🧾 학생 구매·사용 승인</div><button class="btn btn-sm btn-secondary" onclick="loadPeskPurchases()">🔄 새로고침</button></div><div id="purchase-log" style="font-size:12px;color:var(--sub);padding:10px;">로드하려면 새로고침 버튼을 누르세요.</div></div>
       </div>
@@ -3218,7 +3187,7 @@ function updateSyncUI(){
   const icon=document.getElementById('sync-icon');
   const label=document.getElementById('sync-label');
   if(!icon||!label) return;
-  if(syncMode==='firebase'){icon.textContent='☁️';label.textContent='Firebase';}
+  if(syncMode==='firebase'){icon.textContent='';label.textContent='서버 저장';}
   else{icon.textContent='💾';label.textContent='로컬 저장';}
 }
 
@@ -3561,7 +3530,7 @@ function subscribePeskDataRest(){
       if(document.getElementById('manual-challenge-review-body')){
         renderManualChallengeReviewBody();
       }
-      if(document.getElementById('page-points')?.classList.contains('active')){
+      if(document.getElementById('page-checklist')?.classList.contains('active')){
         renderChallengePanel();
       }
     }
@@ -3606,7 +3575,7 @@ function subscribePeskDataRest(){
     window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-portfolios'),
     (snap)=>{
       _peskPortfoliosCache = snap.exists() ? (snap.data().value||{}) : {};
-      if(document.getElementById('page-points')?.classList.contains('active')){
+      if(_pointsTabActive()){
         renderPoints();
       }
       if(document.getElementById('page-economy')?.classList.contains('active')) renderEconomy();
@@ -3618,7 +3587,7 @@ function subscribePeskDataRest(){
     window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-deposits'),
     (snap)=>{
       _peskDepositsCache = snap.exists() ? (snap.data().value||{}) : {};
-      if(document.getElementById('page-points')?.classList.contains('active')){
+      if(_pointsTabActive()){
         renderPoints();
       }
       if(document.getElementById('page-economy')?.classList.contains('active')) renderEconomy();
@@ -4825,7 +4794,12 @@ const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험
   points:'포인트 지급',economy:'학급 경제',missions:'미션 & 배지','ai-assist':'교사 도우미',records:'생활기록부',stats:'학급 통계',
   checklist:'생활 체크리스트',links:'링크판',adventure:'모험 학습',myroom:'마이룸 관리',workspace:'설정 · 연동'};
 
+/* 포인트 지급은 학급 경제의 첫 탭으로 합쳤다. 옛 goPage('points') 호출은 그 탭으로 보낸다 */
+function _pointsTabActive(){
+  return !!document.getElementById('page-economy')?.classList.contains('active') && currentEconTab==='points';
+}
 function goPage(id){
+  if(id==='points'){ currentEconTab='points'; goPage('economy'); document.querySelector('#page-economy .economy-tabs')?.scrollIntoView({block:'start'}); return; }
   if(!document.getElementById('page-'+id)) return;
   window.TeskHistory?.beforeNavigate(id);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -4844,7 +4818,7 @@ function renderPage(id){
   const r={home:renderHome,students:renderStudents,points:renderPoints,economy:renderEconomy,
     missions:renderMissions,'ai-assist':renderAiAssist,records:renderRecords,stats:renderStats,
     exam:renderExam,writing:renderWriting,counsel:renderCounsel,friends:renderFriends,report:renderReport,
-    checklist:renderTeacherChecklistPanel,links:renderClassLinksT,adventure:loadQuiz,literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
+    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();},links:renderClassLinksT,adventure:loadQuiz,literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
   if(r[id]) r[id]();
   // 보고서·생활기록부·통계는 학년 전체 글이 필요하다 — 이번 학기만 받은 상태면 전체를 받은 뒤 다시 그린다
   if(['report','records','stats'].includes(id) && writingsScope !== 'all'){
@@ -4857,7 +4831,7 @@ function renderPage(id){
       const needDep = !_peskDepositsCache || Object.keys(_peskDepositsCache).length===0;
       if(needPort) await loadPeskPortfolios();
       if(needDep) await loadPeskDeposits();
-      if((needPort||needDep) && document.getElementById('page-points')?.classList.contains('active')){
+      if((needPort||needDep) && _pointsTabActive()){
         renderPoints();
       }
     })();
@@ -5531,16 +5505,8 @@ function renderPeskFeaturesT(){
     + '</div>'
     + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:var(--tesk);">'
     + '<input type="checkbox" data-feat-write-first' + (cur.writeFirst === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">✍️ 글쓰기 먼저</span><br><small style="font-weight:600;color:var(--hint);">글쓰기 요일에는 오늘 글을 내야 다른 메뉴가 열려요. 글쓰기 요일은 「학생 할 일 요일표」를 따르고, 글쓰기 의무에서 뺀 학생은 잠기지 않아요.</small></span></label>'
-    // 🧪 아르카 연대기 체험판 — ⚔️ 모험과 따로인 베타. 처음엔 꺼져 있고, 켠 학급에만 학생 메뉴에 보인다.
-    + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:#7F77DD;">'
-    + '<input type="checkbox" data-feat-arca' + (cur.arcaBeta === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">🧪 아르카 연대기 (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">수학 단원 RPG 체험판이에요. ⚔️ 모험과는 따로라 코인·경험치·모험 기록에 영향이 없어요. 학년은 「📚 출제 범위」의 학년을 따르고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
-    + '<a href="arca.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a></small></span></label>'
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'
-    + '<button type="button" class="btn btn-sm" onclick="arcaRecordsT()">📊 아르카 학습 기록 보기</button>'
-    + '<button type="button" class="btn btn-sm" onclick="arcaEraseT()" style="color:var(--hint);">🗑 아르카 기록 지우기</button></div>'
-    + '<div id="arca-records-t" style="margin-top:8px;"></div>';
+    + '<span><span style="font-size:12.5px;color:var(--text);">✍️ 글쓰기 먼저</span><br><small style="font-weight:600;color:var(--hint);">글쓰기 요일에는 오늘 글을 내야 다른 메뉴가 열려요. 글쓰기 요일은 「학생 할 일 요일표」를 따르고, 글쓰기 의무에서 뺀 학생은 잠기지 않아요.</small></span></label>';
+    // 🧪 아르카 체험판 스위치는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). arcaRecordsT·arcaEraseT 함수는 남겨 둠.
 }
 /* 🧪 아르카(베타) 학습 기록 — 학생마다 arca-log 문서의 요약(sum)만 읽는다(누를 때 한 번, 학생 수만큼 읽기).
    실명은 명렬표(tesk-students)에서 붙인다. 서버에는 번호만 있다. shared/pesk-arca-store.js */
@@ -6884,17 +6850,18 @@ async function payManualChallenge(chId,stuNum){
 }
 
 /* ── 경제 ── */
-let currentEconTab='shop';
+let currentEconTab='points';
 function showEconTab(tab){
   const relocated={checklist:'checklist',quiz:'adventure',myroom:'myroom'};
   if(relocated[tab]){goPage(relocated[tab]);return;}
   currentEconTab=tab;
-  ['shop','job','checklist','stock','bank','tax','fund','auction','myroom','quiz','log','assets','report'].forEach(t=>{
+  ['points','shop','job','checklist','stock','bank','tax','fund','auction','myroom','quiz','log','assets','report'].forEach(t=>{
     const panel=document.getElementById('econ-panel-'+t);
     if(panel && !relocated[t]) panel.style.display=t===tab?'block':'none';
     const btn=document.getElementById('econ-tab-'+t);
     if(btn){btn.className=t===tab?'btn btn-sm btn-primary':'btn btn-sm btn-secondary';btn.setAttribute('aria-selected',String(t===tab));}
   });
+  if(tab==='points')renderPage('points');
   if(tab==='checklist')renderTeacherChecklistPanel();
   if(tab==='report')renderEconReport(true);
   if(tab==='assets'){
