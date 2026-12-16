@@ -14,6 +14,7 @@
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
 <script src="avatar-sprites.js"></script>
 <script src="avatar-extras.js?v=20261004grow1"></script>
+<script src="shared/pesk-av-pixel.js?v=20261210px2"></script>
 <!-- 여자 아바타 몸/머리 + 여성 의상 (LPC) -->
 <script src="avatar-female.js"></script>
 <!-- 펫 도감 (벡터 픽셀 · 3단계 진화) -->
@@ -27,6 +28,9 @@
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
 <script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
+<script src="shared/hero-analytics.js?v=20261210hero1"></script>
+<script src="shared/pesk-hero-store.js?v=20261210hero1"></script>
+<script src="shared/pesk-hero-link.js?v=20261210link2"></script>
 <script src="shared/stock-list.js?v=20261116names"></script>
 <script src="shared/version.js?v=20261117a"></script>
 <script src="shared/error-report.js?v=20261117a"></script>
@@ -914,7 +918,7 @@ let classLinks = [];   // 🔗 선생님이 올린 링크 (tesk-links, 교사만
 /* ── 선생님이 끈 메뉴 ── pesk-features {value:{adventure:false, ..., writeFirst:true}}. 없는 항목은 켜진 것으로 본다.
    오늘·글쓰기는 언제나 켜져 있다. 꺼진 메뉴는 탭에서 사라지고 바로가기로도 열리지 않는다.
    writeFirst: 글쓰기 요일에는 오늘 글을 내야 나머지 메뉴가 열린다 (탭은 보이되 잠김). */
-const PESK_FEATURE_IDS = ['adventure','boss','shop','myroom','counsel','stock','checklist','challenge'];
+const PESK_FEATURE_IDS = ['adventure','hunt','boss','shop','myroom','counsel','stock','checklist','challenge'];
 let peskFeatures = {};
 function featOn(id){ return !PESK_FEATURE_IDS.includes(id) || peskFeatures[id] !== false; }
 function _applyFeatures(raw){
@@ -923,6 +927,7 @@ function _applyFeatures(raw){
   PESK_FEATURE_IDS.forEach(id => { if(v[id] === false) peskFeatures[id] = false; });
   if(v.writeFirst === true) peskFeatures.writeFirst = true;
   // 🧪 아르카(베타) 메뉴는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). 예전 설정이 켜져 있어도 열지 않는다.   // 🧪 아르카(베타) — 선생님이 켰을 때만(기본 꺼짐)
+  if(v.heroBeta === true) peskFeatures.heroBeta = true;   // 🧪 내가 용사일까?(베타) — 선생님이 켰을 때만(기본 꺼짐)
 }
 function writeFirstLocked(){
   if(!peskFeatures.writeFirst || !todoOn('writing')) return false;
@@ -954,10 +959,27 @@ function applyFeatureUI(){
   });
   const quest = document.getElementById('quest-side');
   if(quest) quest.style.display = featOn('adventure') ? '' : 'none';
+  // ⚔️ 모험 사냥·🗿 보스 끄기(게임 통합 4단계): 모험 탭은 📖 지문만 남고, 보스 탭은 숨긴다
+  const hunt = featOn('hunt');
+  let litOk = true;
+  try { litOk = litTabOn(); } catch(e){}
+  if(!hunt) ['tab-boss','bottom-tab-boss','more-tab-boss'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+  const tAdv = document.getElementById('tab-adventure');
+  if(tAdv){ tAdv.textContent = hunt ? '⚔️ 모험' : '📖 지문'; if(!hunt && !litOk) tAdv.style.display = 'none'; }
+  const bAdv = document.getElementById('bottom-tab-adventure');
+  if(bAdv){
+    const sp = bAdv.querySelectorAll('span');
+    if(sp[0]) sp[0].textContent = hunt ? '⚔️' : '📖';
+    if(sp[1]) sp[1].textContent = hunt ? '모험' : '지문';
+    if(!hunt && !litOk) bAdv.style.display = 'none';
+  }
+  if(!hunt && document.getElementById('panel-boss')?.style.display === 'block') showTab('home');
   const chal = document.getElementById('student-challenge-wrap');
   if(chal) chal.style.display = featOn('challenge') ? '' : 'none';
   ['tab-arca','more-tab-arca'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.arcaBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.arcaBeta && writeFirstLocked()); } });
   if(!peskFeatures.arcaBeta) closeArca();
+  ['tab-hero','more-tab-hero'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.heroBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.heroBeta && writeFirstLocked()); } });
+  if(!peskFeatures.heroBeta) closeHero();
   // 더보기 안이 모두 꺼졌으면 더보기 버튼도 숨긴다
   const anyMore = !!document.querySelector('#bottom-more-menu .bottom-more-item:not([style*="display: none"])');
   ['tab-more','bottom-tab-more'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = anyMore ? '' : 'none'; });
@@ -2131,6 +2153,7 @@ function renderDashboard(){
     + '</div>'
     + '</div>'
     + '<div class="bottom-more-menu" id="bottom-more-menu">'
+    + '<button class="bottom-more-item" id="more-tab-hero" style="display:none" onclick="openHero()"><span class="mi">🗡️</span><span>용사(베타)</span></button>'
     + '<button class="bottom-more-item" id="more-tab-myroom" onclick="showTab(\'myroom\')"><span class="mi">🧍</span><span>마이룸</span></button>'
     + '<button class="bottom-more-item" id="more-tab-counsel" onclick="showTab(\'counsel\')"><span class="mi">💬</span><span>상담</span></button>'
     + '<button class="bottom-more-item" id="more-tab-stock" onclick="showTab(\'stock\')"><span class="mi">🏦</span><span>학급은행</span></button>'
@@ -2394,10 +2417,229 @@ function closeArca(){
 // 창을 숨기거나(다른 앱·화면 끄기) 닫을 때도 올린다
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') arcaPush(false); });
 window.addEventListener('pagehide', () => arcaPush(false));
+/* 🗡️ 내가 용사일까?(베타) — 아르카 체험판과 같은 방식. 같은 사이트의 hero.html(옆 폴더 hero-hunt, 5~6학년판)을 전체 화면 창으로 연다.
+   · ?p=학급-번호 : 학교 태블릿을 같이 써도 학생마다 저장이 따로 · ?g=학년
+   · ☁️ 진행·학습 기록·문제 기록은 학생마다 Pesk 서버에도 저장(shared/pesk-hero-store.js) → 어느 기기에서든 이어 하고, 선생님이 Tesk 에서 분석.
+   · 선생님이 「📱 학생 Pesk 메뉴」에서 켰을 때만 보인다(기본 꺼짐). 글쓰기 먼저가 켜져 있으면 글을 낸 뒤 열린다. */
+async function openHero(){
+  if(!peskFeatures.heroBeta) return showFeedbackNotice('🔒 선생님이 아직 「내가 용사일까?」 체험판을 켜지 않았어요.');
+  if(writeFirstLocked()){ showTab('writing'); return showFeedbackNotice('✍️ 오늘 글을 먼저 내면 「내가 용사일까?」가 열려요.'); }
+  if(document.getElementById('hero-overlay')) return;
+  const prof = (String(roomId || 'room') + '-' + String(myStudentNum || 0)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+  let g = 5;
+  try { g = Number(qzCfg().grade) || 5; } catch(e){}
+  const url = 'hero.html?p=' + encodeURIComponent(prof) + '&g=' + g;
+  const ov = document.createElement('div');
+  ov.id = 'hero-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#14112a;display:flex;flex-direction:column;';
+  ov.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:#221d44;color:#fff6d6;font-size:13px;font-weight:700;flex-wrap:wrap;">'
+    + '<span>🗡️ 내가 용사일까? <small style="opacity:.7;font-weight:600;">체험판</small></span>'
+    + '<small id="hero-sync" style="font-weight:600;opacity:.85;"></small>'
+    + '<button type="button" onclick="closeHero()" style="margin-left:auto;border:1px solid #ffd86b;background:#3d3570;color:#fff6d6;border-radius:10px;padding:5px 12px;font:inherit;cursor:pointer;">✕ Pesk 로 돌아가기</button></div>'
+    + '<div id="hero-note" style="display:none;padding:7px 12px;background:#3d3570;color:#fff6d6;font-size:12.5px;font-weight:600;"></div>'
+    + '<div id="hero-wait" style="flex:1;display:flex;align-items:center;justify-content:center;color:#c9c5d8;font-size:14px;">진행을 불러오는 중…</div>'
+    + '<iframe title="내가 용사일까?" allow="autoplay; fullscreen" style="flex:1;width:100%;border:0;background:#14112a;display:none;"></iframe>';
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const f = ov.querySelector('iframe');
+  f.addEventListener('load', () => { try { f.contentWindow.focus(); } catch(e){} });
+  // ☁️ 서버 저장. 연결이 없으면 기기 저장만으로 논다.
+  if(window.PeskHeroStore && window._db && roomId && Number(myStudentNum) > 0){
+    const st = window.PeskHeroStore.create(window, roomId, Number(myStudentNum), {prof, onState: heroSyncState, onConflict: heroConflict});
+    ov._store = st;
+    try {
+      const pick = await st.prepare();
+      if(pick && pick.note) heroNote(pick.note);
+    } catch(e){ heroSyncState('offline'); }
+    ov._timer = setInterval(() => heroPush(false), 60000);
+  } else heroSyncState('local');
+  if(!document.getElementById('hero-overlay')) return;   // 불러오는 동안 닫았으면
+  ov._prof = prof;
+  await heroTakeGear(prof);      // 지난번 용사에서 얻은 장비 → Pesk 옷장·장비함
+  heroTakeFrags(prof);           // 지난번 용사 기록 → 🧩 조각 (기다리지 않음)
+  heroWritePayload(prof);        // 지금 Pesk 옷장·펫 → 용사
+  if(!document.getElementById('hero-overlay')) return;
+  ov.querySelector('#hero-wait').remove();
+  f.style.display = '';
+  f.src = url;
+}
+/* 게임 안의 최신 진행을 기기에 저장한 뒤, 바뀐 것만 서버로 */
+function heroPush(force){
+  const ov = document.getElementById('hero-overlay');
+  if(!ov || !ov._store || ov._conflict) return;   // 어느 기기 진행으로 할지 고르는 동안은 올리지 않음
+  try { const w = ov.querySelector('iframe').contentWindow; if(w && typeof w.arcaSaveNow === 'function') w.arcaSaveNow(); } catch(e){}
+  ov._store.flush(!!force).catch(() => heroSyncState('offline'));
+}
+function heroSyncState(s){
+  const el = document.getElementById('hero-sync');
+  if(!el) return;
+  const t = new Date(), hm = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+  el.textContent = {ready: '☁️ Pesk 에 저장돼요', saving: '☁️ 저장하는 중…', saved: '☁️ 저장됨 ' + hm,
+    offline: '⚠️ 인터넷이 없어 이 기기에 저장 중 (다시 연결되면 올라가요)', error: '⚠️ 서버 저장이 안 돼서 이 기기에 저장 중',
+    local: '이 기기에 저장돼요', conflict: '⚠️ 다른 기기에서 이어 했어요'}[s] || '';
+}
+function heroNote(msg, buttons){
+  const el = document.getElementById('hero-note');
+  if(!el) return;
+  el.style.display = '';
+  el.innerHTML = '';
+  const sp = document.createElement('span');
+  sp.textContent = msg;
+  el.appendChild(sp);
+  (buttons || [['알겠어요', () => { el.style.display = 'none'; }]]).forEach(([label, fn]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'margin-left:8px;border:1px solid #ffd86b;background:#221d44;color:#fff6d6;border-radius:8px;padding:3px 10px;font:inherit;cursor:pointer;';
+    b.onclick = fn;
+    el.appendChild(b);
+  });
+}
+/* 다른 기기(태블릿)에서 더 나중에 저장했을 때 — 고르게 한다 */
+function heroConflict(c){
+  const ov = document.getElementById('hero-overlay');
+  if(!ov || !ov._store || ov._conflict) return;
+  ov._conflict = true;
+  const f = ov.querySelector('iframe'), url = f.getAttribute('src') || f.src;
+  heroNote('다른 기기에서 이 학생의 「내가 용사일까?」를 이어 했어요. 어느 진행으로 할까요?', [
+    ['다른 기기 진행으로 열기', async () => {
+      f.src = 'about:blank';                       // 지금 화면이 닫히며 저장하는 것을 먼저 끝낸 뒤
+      await new Promise(r => setTimeout(r, 300));
+      await ov._store.resolve(true, c);           // 서버 진행을 기기에 넣고
+      f.src = url;                                // 다시 연다
+      document.getElementById('hero-note').style.display = 'none';
+      ov._conflict = false;
+      heroSyncState('saved');
+    }],
+    ['이 기기 진행 유지', async () => {
+      document.getElementById('hero-note').style.display = 'none';
+      ov._conflict = false;
+      await ov._store.resolve(false, c);
+    }]
+  ]);
+}
+function closeHero(){
+  const ov = document.getElementById('hero-overlay');
+  if(!ov) return;
+  try { const w = ov.querySelector('iframe').contentWindow; if(w && typeof w.arcaSaveNow === 'function') w.arcaSaveNow(); } catch(e){}
+  if(ov._timer) clearInterval(ov._timer);
+  if(ov._store) ov._store.flush(false).catch(() => {});   // 기기 저장을 읽은 뒤 서버로(틀을 지워도 계속됨)
+  if(ov._prof) heroTakeGear(ov._prof).then(() => heroTakeFrags(ov._prof));
+  ov.remove();
+  document.body.style.overflow = '';
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') heroPush(false); });
+
+/* ── Pesk ↔ 용사 물건 이어 쓰기 (게임 통합 4단계, 짝 표는 shared/pesk-hero-link.js) ──
+   학급 화폐와는 관계없다: 코인·상점 재고를 읽거나 바꾸지 않고, 아바타 기록의 owned·heroGear 만 늘린다. */
+function heroPeskPayload(){
+  const L = window.PeskHeroLink;
+  if(!L) return null;
+  const a = avState(), eq = a.equipped || {};
+  let pet = null;
+  if(eq.pet){
+    try {
+      const p = petNow(eq.pet), stage = petStageOfCare(p.care, eq.pet);
+      pet = {id: eq.pet, n: p.name || petStageName(eq.pet, stage), tier: petTierKey(eq.pet),
+             lv: petLevelOfCare(p.care), stage};
+    } catch(e){}
+  }
+  return L.buildPayload(a, {nameOf: (c, id) => (avFind(c, id) || {}).name || id, powerOf: (c, id) => avPowerOfItem(c, id), pet});
+}
+function heroWritePayload(prof){
+  try {
+    const P = heroPeskPayload();
+    if(P) localStorage.setItem('hero-pesk@' + prof, JSON.stringify(P));
+  } catch(e){ console.warn('용사에 넘길 물건 꾸러미를 만들지 못함', e); }
+}
+let _heroGearBusy = false;
+async function heroTakeGear(prof){
+  const L = window.PeskHeroLink;
+  if(!L || _heroGearBusy || !window._fbReady || !window._db || !roomId || !window._fsRunTxn) return;
+  let list = null;
+  try { const s = JSON.parse(localStorage.getItem('hero-v1@' + prof) || 'null'); list = s && s.pkOut && s.pkOut.list; } catch(e){ return; }
+  if(!Array.isArray(list)) return;
+  const known = id => !!avCatOf(id);
+  const pre = L.fromHero(list, avState().owned, known);
+  if(!pre.add.length && L.sameGear(pre.gear, avState().heroGear)) return;
+  _heroGearBusy = true;
+  const db = window._db, avRef = window._fsDoc(db, 'classrooms', roomId, 'data', 'pesk-avatars');
+  try {
+    let out = null;
+    await window._fsRunTxn(db, async txn => {
+      const snap = await txn.get(avRef);
+      const all = snap.exists() ? (snap.data().value || {}) : {};
+      const prev = all[myStudentNum] || all[String(myStudentNum)] || {};
+      const r = L.fromHero(list, prev.owned, known);
+      if(!r.add.length && L.sameGear(r.gear, prev.heroGear)){ out = {all, add: []}; return; }
+      const a = avState(), now = new Date().toISOString();
+      all[myStudentNum] = {...prev, equipped: prev.equipped || Object.assign({}, a.equipped),
+        owned: (Array.isArray(prev.owned) ? prev.owned : []).concat(r.add), spent: Number(prev.spent || 0),
+        pets: _avMergePets(prev.pets, a.pets), pats: _avMergePats(a.pats || prev.pats), heroGear: r.gear,
+        studentName: myStudentName || '', accountUid: myAccountUid || '', updatedAt: now};
+      txn.set(avRef, {value: all, updatedAt: now});
+      out = {all, add: r.add};
+    });
+    allAvatars = out.all;
+    myAvatar = out.all[myStudentNum] || out.all[String(myStudentNum)] || myAvatar;
+    if(out.add.length)
+      showFeedbackNotice('🗡️ 용사에서 얻은 ' + out.add.map(id => '「' + ((avFind(avCatOf(id), id) || {}).name || id) + '」').join(' ') + '이(가) 옷장에 들어왔어요!');
+    if(typeof avRefresh === 'function') avRefresh();
+  } catch(e){ console.warn('용사 장비를 Pesk 로 가져오지 못함', e); }
+  finally { _heroGearBusy = false; }
+}
+/* 🗡️ 용사 기록 → 🧩 조각: 용사가 내보낸 누적값(맞힌 문제·되찾은 기억·보스)을 조각으로 바꾼다.
+   이미 준 양은 학습 기록의 heroFr 에 적어 두어 두 번 주지 않는다. 학급 화폐와는 상관없다. */
+let _heroFragBusy = false;
+async function heroTakeFrags(prof){
+  const L = window.PeskHeroLink;
+  if(!L || !L.fragsFromHero || !PG() || _heroFragBusy) return;
+  let fr = null;
+  try { const s = JSON.parse(localStorage.getItem('hero-v1@' + prof) || 'null'); fr = s && s.pkOut && s.pkOut.fr; } catch(e){ return; }
+  if(!fr || !L.fragsFromHero(fr, (qzState() || {}).heroFr).gain) return;
+  _heroFragBusy = true;
+  let got = null;
+  try {
+    await rpgMutateProgress(current => {
+      const r = L.fragsFromHero(fr, current.heroFr);
+      got = r.gain;
+      if(!r.gain) return current;
+      return {...current, frags: PG().addFrags(current.frags, r.gain), heroFr: r.seen};
+    });
+    if(got) showFeedbackNotice('🧩 용사 모험으로 조각을 모았어요! ' + PG().fragText(got));
+  } catch(e){ console.warn('용사 조각을 받지 못함', e); }
+  finally { _heroFragBusy = false; if(typeof avRefresh === 'function') avRefresh(); }
+}
+/* 마이룸 「⚔️ 용사 장비」: 짝이 없는 용사 전용 장비를 그림으로 모아 보기(입지는 못함).
+   그림은 배포할 때 hero-hunt/assets/hd 에서 hero-gear/ 로 복사한다(deploy-cloudflare.bat 4.6). */
+const HERO_GEAR_SLOT = {w: '무기', o: '옷', c: '장신구', d: '가구'};
+const HERO_GEAR_COL = ['#9aa3b2', '#3f86d6', '#9b5ee0', '#e09a1f'];
+const HERO_GEAR_GRADE = ['일반', '레어', '유니크', '레전드'];
+function buildHeroGearPanel(){
+  const g = Array.isArray(avState().heroGear) ? avState().heroGear : [];
+  if(!g.length) return '<div class="empty-state">아직 용사에서 얻은 전용 장비가 없어요.<br>🗡️ 용사(베타)에서 모험하면 여기에 모여요.</div>';
+  return '<p class="av-hint">「내가 용사일까?」에서 얻은 용사 전용 장비예요. Pesk 에 짝이 있는 장비는 👕 옷장에 바로 들어가고, 짝이 없는 것은 여기 모아 보여 줘요.</p>'
+    + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;">'
+    + g.map(r => {
+      r = r || {};
+      const id = String(r.id || ''), n = String(r.n || id), gr = Number(r.g) || 0, slot = String(r.s || ''), pic = String(r.p || '');
+      const col = HERO_GEAR_COL[gr] || HERO_GEAR_COL[0];
+      const img = /^(icons|props|misc)\/[\w-]+\.png$/.test(pic)
+        ? '<img src="hero-gear/' + pic + '" alt="" style="width:44px;height:44px;object-fit:contain;image-rendering:pixelated;" onerror="this.outerHTML=\'⚔️\'">'
+        : '⚔️';
+      return '<div title="' + escHtml(id) + '" style="border:2px solid ' + col + ';border-radius:12px;padding:8px 4px;text-align:center;background:#fff;font-size:28px;">'
+        + img + '<div style="font-size:11.5px;font-weight:700;color:#333;margin-top:4px;line-height:1.25;">' + escHtml(n) + '</div>'
+        + '<small style="font-size:10.5px;color:' + col + ';font-weight:700;">' + (HERO_GEAR_GRADE[gr] || '') + ' · ' + (HERO_GEAR_SLOT[slot] || '') + '</small></div>';
+    }).join('') + '</div>';
+}
+
+window.addEventListener('pagehide', () => heroPush(false));
+
 /* 모험·보스 탭 — 마이룸과 분리된 독립 탭을 연다 */
 let advMode = 'rpg';          // 모험 탭 안의 화면: 'rpg'(모험) | 'lit'(오늘의 지문)
 let _litOpening = false;
 function openAdventure(sub){
+  if(!featOn('hunt')) return sub === 'boss' ? showFeedbackNotice('🔒 선생님이 보스를 잠시 꺼두셨어요.') : openLiteracy();
   if(sub === 'boss') return showTab('boss');
   advMode = 'rpg';
   showTab('adventure');
@@ -2423,7 +2665,7 @@ function buildTodayTasks(me){
   const tasks = [];
   const today = todayISO();
   // 모험 학습 — 요일표에 체크된 날만 할 일로 띄운다 (탭에서는 언제든 할 수 있다)
-  if(window.RPG && qzCfg().enabled !== false && todoOn('adventure')){
+  if(window.RPG && qzCfg().enabled !== false && todoOn('adventure') && featOn('hunt')){
     const cfg = qzCfg();
     const d = qzDaily();
     const limit = Math.max(1, Number(cfg.dailyQuestionLimit) || 20);
@@ -2439,7 +2681,7 @@ function buildTodayTasks(me){
   }
   // 우리 반 보스
   try{
-    if(window.RPG && bossOn() && !bossNow().cleared && !bossNow().failed && todoOn('adventure')){
+    if(window.RPG && featOn('hunt') && bossOn() && !bossNow().cleared && !bossNow().failed && todoOn('adventure')){
       const e = bossEntry();
       if(e.usedToday) tasks.push({icon:'🤝', done:true, go:"openAdventure('boss')", title:'오늘 보스 도전 완료', desc:'보스는 하루에 한 번 도전할 수 있어요.'});
       else if(e.pending || e.ok) tasks.push({icon:'🤝', go:"openAdventure('boss')", hot:true, title:'우리 반 보스에 도전할 수 있어요!', desc:'친구들과 함께 보스를 쓰러뜨려요. 지금 ' + bossNow().pct + '% 진행됐어요.'});
@@ -5706,12 +5948,13 @@ function avOwns(cat, item){
 function avPreload(){
   const S = window.AV_SPRITES;
   if(!S || _avPreloaded) return Promise.resolve(!!S);
-  return Promise.all(Object.keys(S).map(k => new Promise(res => {
+  const px = window.PeskAvPixel ? window.PeskAvPixel.preload() : null;
+  return Promise.all((px ? [px] : []).concat(Object.keys(S).map(k => new Promise(res => {
     const im = new Image();
     im.onload = () => { AV_IMG[k] = im; res(true); };
     im.onerror = () => res(false);
     im.src = window.AV_PNG(k);
-  }))).then(() => { _avPreloaded = true; return true; });
+  })))).then(() => { _avPreloaded = true; return true; });
 }
 
 /* ── 장비 조합 → 64x64 PNG dataURL ── */
@@ -5721,6 +5964,8 @@ function avCharDataURL(eq){
   const key = (eq.gender || 'boy') + '|'
             + AV_DRAWN.map(c => c + ':' + (eq[c]||'') + ':' + (eq[c+'Color']||'')).join(',');
   if(AV_CACHE[key]) return AV_CACHE[key];
+  // 🧍 PixelLab 그림(shared/pesk-av-pixel.js)이 다 불러졌으면 그것으로 그린다
+  if(window.PeskAvPixel && window.PeskAvPixel.ready()) return AV_CACHE[key] = window.PeskAvPixel.draw(eq);
   if(!AV_IMG['base/base_body']) return AV_BLANK; // 아직 로딩 전 — 깨진 이미지 대신 투명 픽셀
   const base = window.AV_BODY ? window.AV_BODY(eq.gender)
                               : {body:'base/base_body', head:'base/base_head'};
@@ -5785,10 +6030,12 @@ function buildMyRoomPanel(me){
     + '<button class="av-subtab' + (avRoomTab==='store'?' active':'') + '" onclick="avShowRoomTab(\'store\')">🛍️ 아이템 상점</button>'
     + '<button class="av-subtab' + (avRoomTab==='class'?' active':'') + '" onclick="avShowRoomTab(\'class\')">👥 우리 반</button>'
     + '<button class="av-subtab' + (avRoomTab==='dex'?' active':'') + '" onclick="avShowRoomTab(\'dex\')">📚 도감</button>'
+    + ((avState().heroGear || []).length ? '<button class="av-subtab' + (avRoomTab==='hero'?' active':'') + '" onclick="avShowRoomTab(\'hero\')">⚔️ 용사 장비</button>' : '')
     + '</div>';
 
   // 모험·보스는 마이룸 밖의 독립 탭이다 (panel-adventure / panel-boss)
-  if(!['me','store','class','dex'].includes(avRoomTab)) avRoomTab = 'me';
+  if(!['me','store','class','dex','hero'].includes(avRoomTab)) avRoomTab = 'me';
+  if(avRoomTab === 'hero') return stage + subTabs + buildHeroGearPanel();
   if(avRoomTab === 'class') return stage + subTabs + buildAvClassGallery() + avCreditHtml();
   if(avRoomTab === 'dex') return stage + subTabs + buildDexPanel();
 
@@ -5979,6 +6226,9 @@ function petClamp(v){ return Math.max(0, Math.min(PET_MAX, Math.round(Number(v) 
 
 /* 그림 — 펫 도감(벡터)이 있으면 단계별로, 없으면 예전 16×16 그림으로 */
 function petImgURL(id, stage){
+  // 🐾 PixelLab 펫 그림(shared/pesk-av-pixel.js)이 불러졌으면 그것으로
+  const px = window.PeskAvPixel && window.PeskAvPixel.petImg ? window.PeskAvPixel.petImg(id, stage) : null;
+  if(px) return px;
   const sp = PET_SPECIES_OF[id];
   const info = window.AV_PET ? window.AV_PET(id) : null;
   if(window.PET_DATAURL && sp)
@@ -7111,6 +7361,7 @@ function _avMergeRecord(prev, mine){
     spent: Number(prev?.spent||0),
     pets: _avMergePets(prev?.pets, mine.pets),
     pats: _avMergePats(mine.pats || prev?.pats),
+    ...(Array.isArray(prev?.heroGear) ? {heroGear: prev.heroGear} : {}),   // ⚔️ 용사 장비함
     studentName: myStudentName || '',
     accountUid: myAccountUid || '',
     updatedAt: new Date().toISOString()
@@ -7213,6 +7464,7 @@ async function avBuy(buyIds, totalPrice, label){
       spent: Number(prev.spent||0) + charge,
       pets: _avMergePets(prev.pets, a.pets),   // 옷을 사도 펫 돌보기 기록은 그대로
       pats: _avMergePats(a.pats || prev.pats),
+      ...(Array.isArray(prev.heroGear) ? {heroGear: prev.heroGear} : {}),   // ⚔️ 용사 장비함
       studentName: myStudentName || '',
       accountUid: myAccountUid || '',
       updatedAt: new Date().toISOString()
@@ -8432,7 +8684,7 @@ function litTabOn(){
 }
 function rpgSubjectTabsHtml(){
   // 꺼진 과목도 회색으로 남겨 이유를 알 수 있게 한다
-  const ALL = qzSubjects().map(x=>[x.id,x.label,true]);
+  const ALL = featOn('hunt') ? qzSubjects().map(x=>[x.id,x.label,true]) : [];   // 사냥을 끄면 📖 지문만
   const on = ALL.filter(b => b[2]);
   if(on.length && !on.some(b => b[0] === qzSubject)) qzSubject = on[0][0];
   const lit = advMode === 'lit', todo = litTabOn() ? litOpenList().filter(x => !litRec(x.date)?.done).length : 0;
@@ -8874,9 +9126,9 @@ function showTab(tab){
   }
   setBottomMore(false);
   if(tab==='literacy'){ advMode = 'lit'; tab = 'adventure'; }   // 예전 링크 호환
-  if(!featOn(tab)){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
+  if(!featOn(tab) || (tab==='boss' && !featOn('hunt'))){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
   if(featLocked(tab)){ showFeedbackNotice('✍️ 오늘 글을 먼저 내면 다른 메뉴가 열려요.'); tab = 'writing'; }
-  if(tab==='adventure' && !_litOpening) advMode = 'rpg';
+  if(tab==='adventure' && !_litOpening) advMode = featOn('hunt') ? 'rpg' : 'lit';
   ['home','adventure','boss','shop','myroom','writing','counsel','stock','checklist','challenge','links'].forEach(t=>{
     const panel = document.getElementById('panel-'+t);
     const btn = document.getElementById('tab-'+t);
@@ -8891,7 +9143,7 @@ function showTab(tab){
   if(bottomMore) bottomMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
   const topMore=document.getElementById('tab-more');
   if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
-  if(tab==='myroom' && !['me','store','class','dex'].includes(avRoomTab)) avRoomTab = 'me';
+  if(tab==='myroom' && !['me','store','class','dex','hero'].includes(avRoomTab)) avRoomTab = 'me';
   if(tab==='myroom' || tab==='adventure' || tab==='boss'){ avRefresh(); pullQuizProgress(); }
   if(tab==='home') refreshTodayPanel(true);
   if(tab==='writing') markWritingFeedbackSeen();
@@ -8938,6 +9190,7 @@ function _applyLiteracy(raw){
       essay: s.essay && s.essay.on && s.essay.question ? String(s.essay.question) : ''};
   });
   litDoc = {cfg: window.LiteracyCore ? LiteracyCore.normalizeCfg(v.cfg) : null, sheets};
+  if(!featOn('hunt')) try { applyFeatureUI(); } catch(e){}   // 사냥을 끈 반: 지문이 생기면 📖 지문 탭을 보인다
 }
 function litRec(date){ return ((myQuiz && myQuiz.literacy) || {})[date] || null; }
 function litState(date){ return LiteracyCore.stateOn(date, todayISO(), litDoc.cfg ? litDoc.cfg.graceDays : 2); }
@@ -8967,7 +9220,7 @@ function openLiteracy(date){
   _litOpening = true;
   try{ showTab('adventure'); } finally{ _litOpening = false; }
 }
-function closeLiteracy(){ litView = null; advMode = 'rpg'; avRefresh(); window.scrollTo({top:0,behavior:'smooth'}); }
+function closeLiteracy(){ litView = null; advMode = featOn('hunt') ? 'rpg' : 'lit'; avRefresh(); window.scrollTo({top:0,behavior:'smooth'}); }
 function renderLiteracyPanel(){
   if(advMode !== 'lit') return;
   const panel = litEnsurePanel();
@@ -9282,6 +9535,20 @@ function dexThumb(cat, item){
   if(cat === 'room') return '<span class="dex-thumb room" style="' + (window.AV_ROOM_STYLE ? window.AV_ROOM_STYLE(item.id) : '') + '"></span>';
   return '<img class="dex-thumb" src="' + avCharDataURL(Object.assign({}, avEquipped(), {[cat]: item.id})) + '" alt="">';
 }
+/* 도감 끝의 「⚔️ 용사 장비」: Pesk 에 짝이 없는 용사 장비를 모은 만큼 보여 준다(짝이 있는 것은 위 칸에 이미 채워짐) */
+function dexHeroGearHtml(){
+  const g = avState().heroGear;
+  if(!Array.isArray(g) || !g.length) return '';
+  const by = {};
+  g.forEach(x => { (by[x.s] = by[x.s] || []).push(x); });
+  return '<div class="dex-cat"><div class="dex-cat-head">⚔️ 용사에서 모은 장비 <small>' + g.length + '개</small></div>'
+    + '<p class="av-hint">용사에만 있는 장비예요. 옷장의 물건과 짝이 있는 장비는 위 칸에 채워져요.</p>'
+    + Object.keys(HERO_GEAR_SLOT).filter(k => by[k]).map(k => '<div class="dex-grid">' + by[k].map(x =>
+        '<div class="dex-cell" title="' + escHtml(x.n) + '">'
+        + (x.p ? '<img class="dex-thumb" src="hero-gear/' + escHtml(x.p) + '" alt="" style="image-rendering:pixelated;object-fit:contain">' : '<span class="dex-thumb">⚔️</span>')
+        + '<span class="dex-name" style="color:' + (HERO_GEAR_COL[x.g] || 'inherit') + '">' + escHtml(x.n) + '</span><span class="dex-src">' + HERO_GEAR_SLOT[k] + '</span></div>').join('') + '</div>').join('')
+    + '</div>';
+}
 function buildDexPanel(){
   if(!PG() || !window.PeskCombat) return '<div class="empty-state">도감 파일을 불러오지 못했어요.</div>';
   const st = dexStats(), f = myFrags(), eq = avEquipped();
@@ -9335,12 +9602,13 @@ function buildDexPanel(){
     + '<div class="dex-bar"><i style="width:' + st.pct + '%"></i></div>'
     + '<div class="dex-steps">' + steps + '</div>'
     + '<div class="section-title" style="margin:18px 0 8px;">🔨 제작 ' + fragChipsHtml() + '</div>'
-    + '<p class="av-hint">조각은 주간 퀘스트와 복수 몬스터에서 모아요. 제작 아이템은 상점에서 팔지 않아요.</p>'
+    + '<p class="av-hint">조각은 주간 퀘스트와 복수 몬스터에서 모아요.' + (featOn('heroBeta') ? ' 🗡️ 용사에서도 모여요: 문제 10개 맞히기 📖1 · 틀린 문제 되찾기 🔁1 · 보스 이기기 🔥3.' : '') + ' 제작 아이템은 상점에서 팔지 않아요.</p>'
     + '<div class="craft-list">' + craft + '</div>'
     + '<div class="section-title" style="margin:18px 0 8px;">🧷 세트 효과</div>'
     + '<p class="av-hint">같은 세트를 3개 입으면 1단계, 전부 입으면 2단계 효과가 생겨요. 불꽃 검처럼 강화된 아이템도 같은 계열로 쳐요.</p>'
     + '<div class="set-list">' + sets + '</div>'
     + '<div class="section-title" style="margin:18px 0 8px;">🗂️ 모든 아이템</div>' + grid
+    + dexHeroGearHtml()
     + '</div>';
 }
 /* 제작: 조각(학습 기록)과 보유 목록(아바타 문서)을 한 트랜잭션으로 바꾼다 */

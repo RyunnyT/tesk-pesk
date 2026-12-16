@@ -67,6 +67,21 @@ check('legacy anonymous creates rev 1',S+'3','create',ids.anon,true,{w:legacy,ne
 check('legacy anonymous updates rev+1',L+'3','update',ids.anon,true,{w:legacy,old:ok(1),next:ok(2)});
 check('legacy rev skip denied',L+'3','update',ids.anon,false,{w:legacy,old:ok(1),next:ok(3)});
 check('legacy anonymous cannot delete',S+'3','delete',ids.anon,false,{w:legacy,old:ok(1)});
+// ── 🗡️ 내가 용사일까?(베타): 같은 규칙, 문서 세 개 (shared/pesk-hero-store.js) ──
+for(const key of ['hero-save','hero-log','hero-data']){
+ const H='classrooms/room/data/'+key+'/students/';
+ check(key+': student reads own',H+'1','get',ids.student,true);
+ check(key+': student cannot read other',H+'2','get',ids.student,false);
+ check(key+': student creates own rev 1',H+'1','create',ids.student,true,{next:ok(1)});
+ check(key+': student updates own rev+1',H+'1','update',ids.student,true,{old:ok(3),next:ok(4)});
+ check(key+': stale update denied',H+'1','update',ids.student,false,{old:ok(4),next:ok(4)});
+ check(key+': student cannot write other',H+'2','update',ids.student,false,{old:ok(3),next:ok(4)});
+ check(key+': student cannot delete',H+'1','delete',ids.student,false,{old:ok(3)});
+ check(key+': teacher reads all',H+'2','get',ids.teacher,true);
+ check(key+': teacher deletes',H+'1','delete',ids.teacher,true,{old:ok(3)});
+ check(key+': other teacher denied',H+'1','get',ids.otherTeacher,false);
+}
+check('unknown hero key denied','classrooms/room/data/hero-other/students/1','get',ids.student,false);
 // ── 모험 기록 규칙은 그대로 ──
 check('quiz progress unchanged for student','classrooms/room/data/pesk-quiz-progress/students/2','update',ids.student,true,{next:{value:{}}});
 

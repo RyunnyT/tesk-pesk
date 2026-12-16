@@ -47,6 +47,9 @@
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
 <script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
+<script src="shared/hero-analytics.js?v=20261210hero1"></script>
+<script src="shared/pesk-hero-store.js?v=20261210hero1"></script>
+<script src="shared/tesk-hero-analysis.js?v=20261210hero1"></script>
 <script src="shared/version.js?v=20261117a"></script>
 <script src="shared/class-erase.js?v=20261118a"></script>
 <script src="shared/student-auth-free-core.js?v=20260930free1"></script>
@@ -5486,6 +5489,7 @@ function renderQuestT(){
    ══════════════════════════════════════ */
 const PESK_FEATURES_T = [
   ['adventure','⚔️ 모험','학습 모험 · 📖 오늘의 지문 · 🧩 주간 퀘스트'],
+  ['hunt','⚔️ 모험 사냥 · 🗿 보스','끄면 모험의 사냥·전투와 보스만 숨겨요 (📖 오늘의 지문 · 🧩 주간 퀘스트는 그대로, 🗡️ 용사로 옮길 때)'],
   ['boss','🗿 보스','우리 반 보스 도전'],
   ['shop','🏪 매점','상품 구매 · 경매'],
   ['myroom','🧍 마이룸','아바타 꾸미기 · 펫 · 도감'],
@@ -5505,8 +5509,24 @@ function renderPeskFeaturesT(){
     + '</div>'
     + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:var(--tesk);">'
     + '<input type="checkbox" data-feat-write-first' + (cur.writeFirst === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">✍️ 글쓰기 먼저</span><br><small style="font-weight:600;color:var(--hint);">글쓰기 요일에는 오늘 글을 내야 다른 메뉴가 열려요. 글쓰기 요일은 「학생 할 일 요일표」를 따르고, 글쓰기 의무에서 뺀 학생은 잠기지 않아요.</small></span></label>';
+    + '<span><span style="font-size:12.5px;color:var(--text);">✍️ 글쓰기 먼저</span><br><small style="font-weight:600;color:var(--hint);">글쓰기 요일에는 오늘 글을 내야 다른 메뉴가 열려요. 글쓰기 요일은 「학생 할 일 요일표」를 따르고, 글쓰기 의무에서 뺀 학생은 잠기지 않아요.</small></span></label>'
     // 🧪 아르카 체험판 스위치는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). arcaRecordsT·arcaEraseT 함수는 남겨 둠.
+    // 🗡️ 내가 용사일까? 체험판 — 아르카 체험판과 같은 방식의 베타(5~6학년판, 옆 폴더 hero-hunt). 처음엔 꺼져 있다.
+    + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:#c9a24a;">'
+    + '<input type="checkbox" data-feat-hero' + (cur.heroBeta === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
+    + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~6부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). ⚔️ 모험과는 따로라 코인·경험치·모험 기록에 영향이 없어요. 학년은 「📚 출제 범위」의 학년을 따르고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
+    + '<a href="hero.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a></small></span></label>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'
+    + '<button type="button" class="btn btn-sm" onclick="TeskHeroAnalysis.open(null, TESK_ROOM)">📊 용사 학습 분석</button>'
+    + '<button type="button" class="btn btn-sm" onclick="heroEraseT()" style="color:var(--hint);">🗑 용사 기록 지우기</button></div>';
+}
+/* 🗡️ 용사(베타) 서버 기록 지우기 — 진행·학습 기록·문제 기록 문서 모두 (shared/pesk-hero-store.js). 학생 기기 저장은 남는다. */
+async function heroEraseT(){
+  if(!window.PeskHeroStore || !window._db) return showToast('서버에 연결되지 않았어요');
+  if(!confirm('우리 반 학생들의 「내가 용사일까?」 서버 기록(진행·학습 기록·문제 기록)을 모두 지울까요?\n(학생 태블릿에 남은 진행은 다음에 열 때 다시 올라올 수 있어요)')) return;
+  if(!confirm('정말 지울까요? 되돌릴 수 없어요.')) return;
+  try { const n = await window.PeskHeroStore.eraseClass(window, TESK_ROOM); showToast('🗑 용사 기록 ' + n + '개를 지웠어요'); addActivity('🗡️ 용사(베타) 서버 기록 지우기 ' + n + '개'); }
+  catch(e){ showToast('지우지 못했어요: ' + (e.message || e)); }
 }
 /* 🧪 아르카(베타) 학습 기록 — 학생마다 arca-log 문서의 요약(sum)만 읽는다(누를 때 한 번, 학생 수만큼 읽기).
    실명은 명렬표(tesk-students)에서 붙인다. 서버에는 번호만 있다. shared/pesk-arca-store.js */
@@ -5588,7 +5608,13 @@ function savePeskFeaturesT(input){
   box.querySelectorAll('[data-feat]').forEach(b => { if(!b.checked) next[b.dataset.feat] = false; });
   if(box.querySelector('[data-feat-write-first]')?.checked) next.writeFirst = true;
   if(box.querySelector('[data-feat-arca]')?.checked) next.arcaBeta = true;
+  if(box.querySelector('[data-feat-hero]')?.checked) next.heroBeta = true;
   save('pesk-features', next);
+  if(input && input.hasAttribute('data-feat-hero')){
+    showToast(input.checked ? '🗡️ 「내가 용사일까?」(베타)를 켰어요 — 학생 메뉴 더보기에 「용사」가 생겨요' : '🗡️ 「내가 용사일까?」(베타)를 껐어요');
+    addActivity('📱 Pesk 내가 용사일까?(베타) ' + (input.checked ? '켜기' : '끄기'));
+    return;
+  }
   if(input && input.hasAttribute('data-feat-arca')){
     showToast(input.checked ? '🧪 아르카(베타)를 켰어요 — 학생 메뉴에 「아르카」가 생겨요' : '🧪 아르카(베타)를 껐어요');
     addActivity('📱 Pesk 아르카(베타) ' + (input.checked ? '켜기' : '끄기'));

@@ -130,8 +130,9 @@ service cloud.firestore {
     }
     // 🧪 아르카 연대기(베타) — 학생마다 진행(arca-save)·학습 기록(arca-log) 문서 하나 (arca/docs/설계_서버저장.md).
     // 전환한 학급의 학생은 자기 번호 문서만. 저장할 때마다 rev 가 정확히 1 늘어야 한다(두 기기 동시 저장 막기).
+    // 🗡️ 「내가 용사일까?」(베타)도 같은 규칙: 진행(hero-save)·학습 기록(hero-log)·문제 기록(hero-data) (shared/pesk-hero-store.js).
     function isArcaKey(key) {
-      return key in ['arca-save', 'arca-log'];
+      return key in ['arca-save', 'arca-log', 'hero-save', 'hero-log', 'hero-data'];
     }
     function arcaUser(roomId, studentId) {
       return isMaster() || ownsRoom(roomId) || !isSecuredRoom(roomId)
