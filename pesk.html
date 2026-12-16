@@ -928,6 +928,7 @@ function _applyFeatures(raw){
   if(v.writeFirst === true) peskFeatures.writeFirst = true;
   // 🧪 아르카(베타) 메뉴는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). 예전 설정이 켜져 있어도 열지 않는다.   // 🧪 아르카(베타) — 선생님이 켰을 때만(기본 꺼짐)
   if(v.heroBeta === true) peskFeatures.heroBeta = true;   // 🧪 내가 용사일까?(베타) — 선생님이 켰을 때만(기본 꺼짐)
+  const hp = Number(v.heroPart); if(hp >= 1 && hp <= 12) peskFeatures.heroPart = hp;   // 📖 선생님이 연 부(1~12) → hero.html?part=N
 }
 function writeFirstLocked(){
   if(!peskFeatures.writeFirst || !todoOn('writing')) return false;
@@ -2428,7 +2429,7 @@ async function openHero(){
   const prof = (String(roomId || 'room') + '-' + String(myStudentNum || 0)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
   let g = 5;
   try { g = Number(qzCfg().grade) || 5; } catch(e){}
-  const url = 'hero.html?p=' + encodeURIComponent(prof) + '&g=' + g;
+  const url = 'hero.html?p=' + encodeURIComponent(prof) + '&g=' + g + (peskFeatures.heroPart ? '&part=' + peskFeatures.heroPart : '');
   const ov = document.createElement('div');
   ov.id = 'hero-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#14112a;display:flex;flex-direction:column;';

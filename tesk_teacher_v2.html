@@ -34,6 +34,8 @@
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
 <script src="avatar-sprites.js"></script>
 <script src="avatar-extras.js?v=20261004grow1"></script>
+<!-- 마이룸 캐릭터 PixelLab 그림(학생 Pesk 와 같은 파일, av-pixel/) -->
+<script src="shared/pesk-av-pixel.js?v=20261210px2"></script>
 <!-- 여자 아바타 몸/머리 + 여성 의상 (LPC) -->
 <script src="avatar-female.js"></script>
 <!-- 우리 반 보스 계산 (학생앱과 같은 규칙을 쓴다) -->
@@ -5516,7 +5518,12 @@ function renderPeskFeaturesT(){
     + '<input type="checkbox" data-feat-hero' + (cur.heroBeta === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
     + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~6부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). ⚔️ 모험과는 따로라 코인·경험치·모험 기록에 영향이 없어요. 학년은 「📚 출제 범위」의 학년을 따르고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
     + '<a href="hero.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a></small></span></label>'
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">'
+    // 📖 열린 부(2026-12-16 1년 설계): 선생님이 직접 연다. 학생은 이 부까지만 넘어갈 수 있다(레벨 문은 따로). 0 = 제한 없음
+    + '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;">📖 열린 부 '
+    + '<select data-feat-hero-part onchange="savePeskFeaturesT(this)" class="btn btn-sm" style="padding:2px 6px;">'
+    + ['<option value="0">제한 없음</option>'].concat(Array.from({length: 12}, (_, i) => '<option value="' + (i + 1) + '"' + (Number(cur.heroPart) === i + 1 ? ' selected' : '') + '>' + (i + 1) + '부까지</option>')).join('')
+    + '</select></label>'
     + '<button type="button" class="btn btn-sm" onclick="TeskHeroAnalysis.open(null, TESK_ROOM)">📊 용사 학습 분석</button>'
     + '<button type="button" class="btn btn-sm" onclick="heroEraseT()" style="color:var(--hint);">🗑 용사 기록 지우기</button></div>';
 }
@@ -5609,7 +5616,14 @@ function savePeskFeaturesT(input){
   if(box.querySelector('[data-feat-write-first]')?.checked) next.writeFirst = true;
   if(box.querySelector('[data-feat-arca]')?.checked) next.arcaBeta = true;
   if(box.querySelector('[data-feat-hero]')?.checked) next.heroBeta = true;
+  const heroPart = Number(box.querySelector('[data-feat-hero-part]')?.value) || 0;
+  if(heroPart >= 1 && heroPart <= 12) next.heroPart = heroPart;
   save('pesk-features', next);
+  if(input && input.hasAttribute('data-feat-hero-part')){
+    showToast(heroPart ? '📖 「내가 용사일까?」 ' + heroPart + '부까지 열었어요 — 레벨이 되는 학생은 넘어갈 수 있어요' : '📖 「내가 용사일까?」 부 제한을 없앴어요');
+    addActivity('📱 내가 용사일까? 열린 부 ' + (heroPart ? heroPart + '부까지' : '제한 없음'));
+    return;
+  }
   if(input && input.hasAttribute('data-feat-hero')){
     showToast(input.checked ? '🗡️ 「내가 용사일까?」(베타)를 켰어요 — 학생 메뉴 더보기에 「용사」가 생겨요' : '🗡️ 「내가 용사일까?」(베타)를 껐어요');
     addActivity('📱 Pesk 내가 용사일까?(베타) ' + (input.checked ? '켜기' : '끄기'));
@@ -10019,17 +10033,19 @@ function mrPreload(){
   if(mrLoaded) return Promise.resolve(true);
   const S = window.AV_SPRITES;
   if(!S) return Promise.resolve(false);
-  return Promise.all(Object.keys(S).map(k => new Promise(res => {
+  const px = window.PeskAvPixel ? window.PeskAvPixel.preload() : null;   // PixelLab 그림이 있으면 그것으로 그린다
+  return Promise.all((px ? [px] : []).concat(Object.keys(S).map(k => new Promise(res => {
     const im = new Image();
     im.onload = () => { MR_IMG[k] = im; res(1); };
     im.onerror = () => res(0);
     im.src = window.AV_PNG(k);
-  }))).then(() => { mrLoaded = true; return true; });
+  })))).then(() => { mrLoaded = true; return true; });
 }
 function mrCharURL(eq){
   eq = eq || {};
   const key = (eq.gender||'boy') + '|' + MR_WORN.map(c => (eq[c]||'') + ':' + (eq[c+'Color']||'')).join('|');
   if(MR_CACHE[key]) return MR_CACHE[key];
+  if(window.PeskAvPixel && window.PeskAvPixel.ready()) return MR_CACHE[key] = window.PeskAvPixel.draw(eq);   // 학생 마이룸과 같은 PixelLab 그림
   if(!MR_IMG['base/base_body']) return MR_BLANK;
   const base = window.AV_BODY ? window.AV_BODY(eq.gender)
                               : {body:'base/base_body', head:'base/base_head'};
@@ -10204,7 +10220,7 @@ async function loadMyRoom(){
         + (r.av && wearing ? '<div class="mr-wear">' + escHtml(wearing) + '</div>' : '')
         + '</div>';
     }).join('') + '</div>'
-    + '<div style="padding:8px 2px 0;font-size:10px;color:var(--hint);">캐릭터 그림: Universal LPC Spritesheet (CC-BY-SA 3.0 / GPL 3.0)</div>';
+    + '<div style="padding:8px 2px 0;font-size:10px;color:var(--hint);">캐릭터 그림: ' + (window.PeskAvPixel && window.PeskAvPixel.ready() ? 'PixelLab (학생 마이룸과 같은 그림)' : 'Universal LPC Spritesheet (CC-BY-SA 3.0 / GPL 3.0)') + '</div>';
 
     /* 구매 내역 — 학생별로 어떤 아이템을 샀는지 */
     const bought = [];
