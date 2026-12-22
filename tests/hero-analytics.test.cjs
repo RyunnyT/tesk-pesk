@@ -19,7 +19,8 @@ test('요약: 단원·종류·날짜·월·빠른 답·난이도·진행', () =>
   assert.deepEqual(s.fast, {n: 2, ok: 0});
   assert.equal(s.tiers['2'].n, 1); assert.equal(s.boss['3'].ok, 1);
   assert.equal(s.miss.length, 1, '다시 맞힌 문제는 빠짐');
-  assert.equal(s.part, 2); assert.equal(s.lv, 6); assert.equal(s.nick, '별이');
+  // 진도는 12부 기준: 장면 기록이 없으면 옛 2부 → 3부
+  assert.equal(s.part, 3); assert.equal(s.lv, 6); assert.equal(s.nick, '별이');
   assert.ok(JSON.stringify(s).length < 20000, '요약은 작게');
 });
 
@@ -78,4 +79,9 @@ test('AI: 가명만 보내고, 근거 없는 항목·진단 표현은 버린다'
   assert.equal(H.AI.named(out.students[0].text, [{num: 3, name: '김하나'}]), '김하나(3번) 과 먼저 이야기해 보세요.');
   const sp = H.AI.prompt(H.AI.studentPacket(H.studentReport(s1, null, null, NOW)));
   assert.match(sp.system, /focus 3, next 3, limits 2/);
+});
+
+test('요약: 진도는 읽은 이야기 장면의 부 번호(12부)', () => {
+  const s = H.summary({recent: [{d: '2026-12-22', p: 4, u: 'x', k: 'eng', ok: 1, t: 0}], agg: {}}, {lv: 13, sr: {'s1-1': {ok: 3}, 's8-2': {ok: 2}}}, null);
+  assert.equal(s.part, 8);
 });

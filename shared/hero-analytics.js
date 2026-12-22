@@ -77,6 +77,9 @@ function summary(log, save, data, now){
     s.nick = String(save.name || '').slice(0, 20);
     s.job = String(save.job || '').slice(0, 12);
     s.round = Number(save.round) || 1;
+    // 진도: 이야기는 12부(2026-12-16). 읽은 장면 번호 s{부}-{장면}에서 센다. 장면 기록이 없으면 게임의 옛 6부 번호 → 2k-1부
+    const np = Math.max(0, ...Object.keys(save.sr || {}).map(id => Number((/^s(\d+)-/.exec(id) || [])[1]) || 0));
+    s.part = np || (s.part ? Math.min(12, s.part * 2 - 1) : 0);
   }
   return s;
 }
