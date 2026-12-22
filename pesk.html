@@ -9202,25 +9202,26 @@ function litOpenList(){ return Object.values(litDoc.sheets).filter(s => litState
 function litLabel(d){ return Number(d.slice(5,7)) + '/' + Number(d.slice(8)) + '(' + LiteracyCore.dowName(d) + ')'; }
 
 /* 📖 오늘의 지문 배너 — 학생 「오늘」 화면 맨 위 (2026-12-17). 풀 수 있는 지문이 없으면 그리지 않는다.
-   오늘 지문이 있으면 그것을, 없으면 가장 최근의 아직 안 푼 지난 지문을 크게 보여 준다. */
+   안 푼 오늘 지문 → 안 푼 지난 지문(최근 것부터) → 다 풀었으면 완료한 지문 순서로 보여 준다. */
 function litBannerHtml(){
   if(!window.LiteracyCore || !litDoc || !litDoc.cfg) return '';
   const today = todayISO();
   const open = litOpenList();
   if(!open.length) return '';
-  const main = open.find(s => s.date === today) || open.find(s => !litRec(s.date)?.done) || open[0];
+  const todo = open.filter(s => !litRec(s.date)?.done);
+  const main = todo.find(s => s.date === today) || todo[0] || open.find(s => s.date === today) || open[0];
   const r = litRec(main.date), done = !!(r && r.done), isToday = main.date === today;
   const until = LiteracyCore.windowOf(main.date, litDoc.cfg.graceDays).until;
   const rw = LiteracyCore.reward(litDoc.cfg, 4);
-  const others = open.filter(s => s !== main && !litRec(s.date)?.done).length;
-  const tag = done ? '✅ 완료' : (isToday ? '오늘 열림' : '지난 지문');
+  const others = todo.filter(s => s !== main).length;
+  const tag = done ? '✅ 완료' : (isToday ? '오늘 열림' : '아직 풀 수 있어요');
   const sub = done
     ? '🪙 ' + Number(r.coin || 0) + ' 받았어요. 다 읽은 지문은 언제든 다시 볼 수 있어요.'
-    : (litLabel(until) + '까지 · 끝까지 풀면 🪙 ' + rw.base + (rw.bonus ? ' (처음에 다 맞히면 +' + rw.bonus + ')' : ''));
+    : (litLabel(until) + '까지 · 끝까지 풀면 🪙 ' + rw.base + (rw.bonus ? ' (처음에 ' + litDoc.cfg.bonusMin + '개 이상 맞히면 +' + rw.bonus + ')' : ''));
   return '<button type="button" class="lit-banner' + (done ? ' done' : '') + '" onclick="openLiteracy(\'' + main.date + '\')">'
     + '<span class="lit-banner-ic" aria-hidden="true">📖</span>'
     + '<span class="lit-banner-body"><span class="lit-banner-tag">' + tag + '</span>'
-    + '<span class="lit-banner-title">오늘의 지문 · 「' + escHtml(main.sheet.title || '') + '」</span>'
+    + '<span class="lit-banner-title">' + (isToday ? '오늘의 지문' : '지난 지문') + ' · 「' + escHtml(main.sheet.title || '') + '」</span>'
     + '<span class="lit-banner-sub">' + escHtml(sub) + (others ? ' · 지난 지문 ' + others + '개 남음' : '') + '</span></span>'
     + '<span class="lit-banner-go">' + (done ? '다시 보기' : '읽으러 가기') + ' ›</span></button>';
 }
