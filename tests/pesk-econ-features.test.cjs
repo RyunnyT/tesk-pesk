@@ -8,7 +8,8 @@ function setup(extra={}){
   f.c.data=structuredClone(f.docs);
   f.run('students=data["tesk-students"];myPurchases=[];stockPrices=data["tesk-stock-prices"];myPortfolio=[];myDeposits=[];shopItems=[]');
   Object.assign(f.c,{ensureActiveStudentSession:async()=>true,confirm:()=>true,prompt:()=> '1',alert:m=>messages.push(m),showFeedbackNotice:m=>messages.push(m),
-    refreshEconomyFromServer:async()=>null,switchBankTab(){},buildShopPanel:()=>'',pushEconLog:async(e,o)=>{logs.push({...e,mergeId:o&&o.mergeId});return true;}});
+    refreshEconomyFromServer:async()=>null,switchBankTab(){},buildShopPanel:()=>'',pushEconLog:async(e,o)=>{logs.push({...e,mergeId:o&&o.mergeId});return true;},
+    pushEconLogs:async es=>{es.forEach(e=>logs.push({...e,mergeId:undefined}));return true;}});
   return {...f,messages,logs};
 }
 
@@ -74,4 +75,15 @@ test('bidding on a multi-item auction keeps several bidders and refunds only the
   assert.equal(f.docs['tesk-students'][0].points,850);assert.equal(f.docs['tesk-students'][1].points,500,'먼저 부른 친구는 그대로');
   assert.equal(f.docs['tesk-students'][2].points,100,'밀려난 사람만 환불');
   assert.deepEqual(f.docs['pesk-auctions'][0].tops.map(t=>t.num),[1,2]);
+});
+
+test('auction bid and refund log rows are written with one read and one write of the log document',async()=>{
+  const f=fixture();let reads=0,writes=0;
+  f.docs['pesk-purchase-log']=[{id:'old',type:'shop_buy'}];
+  const real=f.c._fsRunTxn;
+  f.c._fsRunTxn=async(db,fn)=>real(db,async txn=>fn({get:async r=>{if(r==='pesk-purchase-log')reads++;return txn.get(r);},set:(r,d)=>{if(r==='pesk-purchase-log')writes++;return txn.set(r,d);}}));
+  assert.equal(await f.c.pushEconLogs([{type:'auction_bid',delta:-300},{type:'auction_refund',delta:200,studentNum:2}]),true);
+  assert.equal(reads,1);assert.equal(writes,1);
+  assert.deepEqual(f.docs['pesk-purchase-log'].map(l=>l.type),['shop_buy','auction_bid','auction_refund']);
+  assert.equal(f.docs['pesk-purchase-log'][2].studentNum,2);
 });

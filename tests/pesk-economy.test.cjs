@@ -139,3 +139,18 @@ test('example prices (no class prices on the server yet) never show a buy list',
   assert.match(f.c.buildTradeView({points:1000}),/시세 데이터가 없어요/);assert.doesNotMatch(f.c.buildTradeView({points:1000}),/buyStockPesk/);
   f.run('stockPrices={ABC:100}');assert.match(f.c.buildTradeView({points:1000}),/buyStockPesk/);
 });
+test('refund requests reserve quantity, block reuse of the same items, and skip XP purchases',async()=>{
+ const f=setup();f.c.prompt=()=> '3';await f.c.buyShopItem('apple');const id=f.docs['pesk-purchases'][0].id;
+
+ f.c.data2=structuredClone(f.docs['pesk-purchases']);f.run('myPurchases=data2');
+ f.c.prompt=()=> '2';await f.c.requestRefundMyItem(id);
+ const reqs=(f.docs['pesk-purchase-log']||[]).filter(x=>x.type==='shop_refund_request');
+ assert.equal(reqs.length,1);assert.equal(reqs[0].qty,2);assert.equal(reqs[0].price,20);assert.equal(reqs[0].status,'pending');
+ assert.equal(f.docs['tesk-students'][0].points,940);   // 돈은 선생님 승인 전까지 그대로
+ await f.c.useMyItem(id,2);assert.equal(f.c.shopPurchaseRemaining(f.docs['pesk-purchases'][0]),3);   // 환불 대기 2개는 못 쓴다
+ await f.c.useMyItem(id,1);assert.equal(f.c.shopPurchaseRemaining(f.docs['pesk-purchases'][0]),2);
+ f.c.prompt=()=> '1';await f.c.requestRefundMyItem(id);   // 남은 2개는 모두 환불 대기 → 더 못 한다
+ assert.equal((f.docs['pesk-purchase-log']||[]).filter(x=>x.type==='shop_refund_request').length,1);
+ assert.equal(f.c.shopPurchaseRefundable({id:'x',price:5,paidWith:'xp'}),false);
+ assert.equal(f.c.shopPurchaseRefundable({id:'x',price:0,paidWith:'reward'}),false);
+});

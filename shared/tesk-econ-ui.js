@@ -493,7 +493,7 @@ async function listClassIndex(){
   showToast('🧺 우리반 펀드를 상장했어요');
 }
 
-/* ── 자리 경매 (교사) ── 자리표는 하나다: 친구관계 분석 → 자리배치(tesk-seats)와 같은 자리표를 여기서도 고친다.
+/* ── 자리 경매 (교사) ── 자리표는 하나다: 생활 체크리스트 → 자리배치(tesk-seats)와 같은 자리표를 여기서도 고친다.
    · 🪑 경매 자리 고르기 · 🔄 자리 바꾸기(두 자리를 차례로 누르면 서로 바뀜) · ⬜ 책상 놓기/빼기(책상 없는 칸)
    · 줄·칸·짝 책상·학생 위치·책상 없는 칸을 바꾸면 자리배치에 바로 저장된다.
    학생 화면에는 자리표 모양과 금액만 보이고, 누가 어디 앉아 있는지·배치 근거는 보이지 않는다. */
@@ -515,13 +515,58 @@ function seatNameOf(n){ const s = (students || []).find(x => String(x.num) === S
 function saveSeatDraftToChart(){
   const d = seatDraft, c = seatChartNow();
   if(!d) return;
-  save('tesk-seats', {...c.raw, rows: d.rows, cols: d.cols, pairDesks: d.pairDesks, grid: d.grid, voids: [...d.voids].sort((p, q) => p - q)});
+  const sameShape = c.rows === d.rows && c.cols === d.cols;   // 줄·칸이 바뀌면 옛 칸 번호의 경매 낙찰 고정을 푼다
+  save('tesk-seats', {...c.raw, ...(sameShape ? {} : {fixed: {}, fixedFrom: ''}), rows: d.rows, cols: d.cols, pairDesks: d.pairDesks, grid: d.grid, voids: [...d.voids].sort((p, q) => p - q)});
 }
 function openSeatAuctionEditor(){
   const c = seatChartNow();
-  seatDraft = {rows: c.rows, cols: c.cols, pairDesks: c.pairDesks, grid: c.grid || Array(c.rows * c.cols).fill(null), voids: new Set(c.voids), picked: new Set(), mode: 'pick', swapFrom: null};
+  seatDraft = {rows: c.rows, cols: c.cols, pairDesks: c.pairDesks, grid: c.grid || Array(c.rows * c.cols).fill(null), voids: new Set(c.voids), picked: new Set(), mode: 'pick', swapFrom: null,
+    sex: {}, genderEdits: {}};
   renderSeatAuctionEditor();
 }
+/* ── 남/여 자리 ── 학생 성별은 학생 명단(tesk-students)의 gender('m'/'f')에 둔다.
+   자리마다 남·여·누구나를 정하고, 성별을 정한 자리는 같은 성별 학생만 입찰할 수 있다. */
+const SEAT_SEX_LABEL = {m: '👦 남', f: '👧 여'};
+const SEAT_SEX_STYLE = {m: 'background:#dbeafe;color:#1d4ed8;', f: 'background:#fce7f3;color:#be185d;'};
+function seatSexBadge(sx){ return sx ? '<span style="display:inline-block;padding:0 5px;border-radius:99px;font-size:9.5px;font-weight:800;' + SEAT_SEX_STYLE[sx] + '">' + SEAT_SEX_LABEL[sx] + '</span>' : ''; }
+function seatStudentSex(n){
+  const d = seatDraft;
+  if(d && Object.prototype.hasOwnProperty.call(d.genderEdits, String(n))) return d.genderEdits[String(n)];
+  const s = (students || []).find(x => String(x.num) === String(n));
+  return s ? EC().seatSex(s.gender) : null;
+}
+function cycleStudentSex(n){
+  const d = seatDraft; if(!d) return;
+  const cur = seatStudentSex(n), next = cur === 'm' ? 'f' : cur === 'f' ? null : 'm';
+  d.genderEdits[String(n)] = next;
+  renderSeatAuctionEditor();
+}
+/* 바꾼 학생 성별을 명단에 저장한다 (포인트 등 다른 값은 서버 것을 그대로 둔다) */
+async function saveSeatGenders(silent){
+  const d = seatDraft; if(!d) return true;
+  const edits = d.genderEdits, nums = Object.keys(edits);
+  if(!nums.length) return true;
+  try{
+    await updateStudentsAtomic(list => list.forEach(s => {
+      if(!Object.prototype.hasOwnProperty.call(edits, String(s.num))) return;
+      if(edits[String(s.num)]) s.gender = edits[String(s.num)]; else delete s.gender;
+    }));
+    d.genderEdits = {};
+    if(!silent) showToast('👦👧 학생 ' + nums.length + '명의 성별을 저장했어요');
+    renderSeatAuctionEditor();
+    return true;
+  }catch(e){ showToast('⚠️ 성별을 저장하지 못했어요: ' + e.message); return false; }
+}
+/* 지금 앉아 있는 학생의 성별로 자리 성별을 정한다 (경매로 고른 자리만, 고른 자리가 없으면 모든 자리) */
+function seatSexFromOccupants(){
+  const d = seatDraft; if(!d) return;
+  const targets = d.picked.size ? [...d.picked] : d.grid.map((_, i) => i).filter(i => !d.voids.has(i));
+  let n = 0;
+  targets.forEach(i => { const who = d.grid[i], sx = who != null ? seatStudentSex(who) : null; if(sx){ d.sex[i] = sx; n++; } });
+  showToast(n ? '앉은 학생 성별로 ' + n + '자리를 정했어요' : '성별을 아는 학생이 앉은 자리가 없어요. 아래에서 학생 성별을 먼저 정해 주세요');
+  renderSeatAuctionEditor();
+}
+function clearSeatSex(){ if(!seatDraft) return; seatDraft.sex = {}; renderSeatAuctionEditor(); }
 function renderSeatAuctionEditor(){
   const box = document.getElementById('econ-auction-body');
   if(!box || !seatDraft) return;
@@ -535,15 +580,19 @@ function renderSeatAuctionEditor(){
       cells += '<button type="button" onclick="seatDraftClick(' + i + ')" title="책상 없는 칸" style="' + gap + 'min-height:52px;border-radius:10px;border:1px dashed ' + (d.mode === 'void' ? '#94a3b8' : 'transparent') + ';background:transparent;font:inherit;font-size:11px;color:#94a3b8;cursor:' + (d.mode === 'void' ? 'pointer' : 'default') + ';">' + (d.mode === 'void' ? '＋ 책상 놓기' : '') + '</button>';
       continue;
     }
-    const on = d.picked.has(i), who = d.grid[i], from = d.mode === 'swap' && d.swapFrom === i;
+    const on = d.picked.has(i), who = d.grid[i], from = d.mode === 'swap' && d.swapFrom === i, sx = d.sex[i] || null;
+    const whoSex = who != null ? seatStudentSex(who) : null, clash = sx && whoSex && sx !== whoSex;
     cells += '<button type="button" onclick="seatDraftClick(' + i + ')" style="' + gap + 'min-height:52px;border-radius:10px;border:' + (from ? '2px solid #2563eb' : on ? '2px solid #ea580c' : '1px solid var(--border)') + ';background:' + (from ? '#eff6ff' : on ? '#fff7ed' : 'var(--surface)') + ';font:inherit;font-size:11px;cursor:pointer;">'
-      + (on ? '🪑 경매<br>' : '') + '<span style="color:' + (who != null ? 'var(--text)' : 'var(--hint)') + ';">' + (who != null ? escHtml(seatNameOf(who)) : '빈자리') + '</span></button>';
+      + (on ? '🪑 경매<br>' : '') + (sx ? seatSexBadge(sx) + '<br>' : '')
+      + '<span style="color:' + (who != null ? 'var(--text)' : 'var(--hint)') + ';">' + (who != null ? escHtml(seatNameOf(who)) : '빈자리') + '</span>'
+      + (d.mode === 'sex' && who != null ? '<span style="font-size:9.5px;color:' + (clash ? 'var(--coral)' : 'var(--sub)') + ';"> ' + (whoSex === 'm' ? '(남)' : whoSex === 'f' ? '(여)' : '(?)') + '</span>' : '') + '</button>';
   }
   const help = d.mode === 'pick' ? '경매에 올릴 자리를 눌러 고르세요 (주황색).'
     : d.mode === 'swap' ? '두 자리를 차례로 누르면 앉은 학생이 서로 바뀌어요. 빈자리를 누르면 그 학생이 빈자리로 옮겨요.'
+    : d.mode === 'sex' ? '자리를 누를 때마다 누구나 → 👦 남 → 👧 여 순서로 바뀌어요. 남자 자리는 남학생만, 여자 자리는 여학생만 입찰할 수 있어요.'
     : '칸을 누르면 책상을 빼거나 다시 놓아요. 책상 없는 칸에는 아무도 앉지 않고, 학생 자리표에도 비어 보여요.';
-  box.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + modeBtn('pick', '🪑 경매 자리 고르기') + modeBtn('swap', '🔄 자리 바꾸기') + modeBtn('void', '⬜ 책상 놓기/빼기') + '</div>'
-    + '<div style="font-size:12px;color:var(--sub);margin-bottom:8px;">' + help + ' 자리표는 친구관계 분석 → 자리배치와 같은 자리표라 바꾸면 바로 저장돼요. 학생 이름은 선생님 화면에만 보여요.</div>'
+  box.innerHTML = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + modeBtn('pick', '🪑 경매 자리 고르기') + modeBtn('swap', '🔄 자리 바꾸기') + modeBtn('void', '⬜ 책상 놓기/빼기') + modeBtn('sex', '👦👧 남/여 자리') + '</div>'
+    + '<div style="font-size:12px;color:var(--sub);margin-bottom:8px;">' + help + ' 자리표는 생활 체크리스트 → 자리배치와 같은 자리표라 바꾸면 바로 저장돼요. 학생 이름은 선생님 화면에만 보여요.</div>'
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">'
     + '<label class="form-label" style="margin:0;">줄<input class="form-input" type="number" min="1" max="10" id="sa-rows" value="' + d.rows + '" style="width:70px;" onchange="setSeatDraftShape()"></label>'
     + '<label class="form-label" style="margin:0;">칸<input class="form-input" type="number" min="1" max="12" id="sa-cols" value="' + d.cols + '" style="width:70px;" onchange="setSeatDraftShape()"></label>'
@@ -553,6 +602,7 @@ function renderSeatAuctionEditor(){
     + '<div style="text-align:center;font-size:11px;font-weight:800;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;margin-bottom:6px;max-width:720px;">교탁</div>'
     + '<div style="display:grid;grid-template-columns:repeat(' + d.cols + ',minmax(0,1fr));gap:6px;max-width:720px;">' + cells + '</div>'
     + (missing.length ? '<div style="font-size:11.5px;color:var(--sub);margin-top:6px;">자리 없는 학생: ' + missing.map(s => escHtml(s.name || s.num + '번')).join(', ') + '</div>' : '')
+    + seatGenderPanelHtml()
     + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;">'
     + '<label class="form-label" style="margin:0;">제목<input class="form-input" id="sa-title" value="' + escHtml(d.title || '자리 경매') + '" style="width:160px;" onchange="seatDraft.title=this.value"></label>'
     + '<label class="form-label" style="margin:0;">시작 가격<input class="form-input" type="number" min="1" id="sa-start" value="' + (d.start || 500) + '" style="width:100px;" onchange="seatDraft.start=this.value"></label>'
@@ -560,6 +610,21 @@ function renderSeatAuctionEditor(){
     + '<label class="form-label" style="margin:0;">입찰 기간(시간)<input class="form-input" type="number" min="1" id="sa-hours" value="' + (d.hours || 24) + '" style="width:90px;" onchange="seatDraft.hours=this.value"></label></div>'
     + '<div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-sm btn-primary" onclick="createSeatAuction()">자리 경매 열기 (' + d.picked.size + '자리)</button><button class="btn btn-sm btn-secondary" onclick="seatDraft=null;renderAuctionPanel()">닫기</button></div>'
     + '<p style="font-size:11px;color:var(--sub);margin-top:8px;">학생은 한 번에 한 자리에서만 최고 입찰자가 될 수 있고, 금액만 보여요(이름은 보이지 않아요). 끝나면 [자리표에 반영]으로 낙찰자를 그 자리에 앉히고, 나머지는 🔄 자리 바꾸기로 정리해요.</p>';
+}
+function seatGenderPanelHtml(){
+  const d = seatDraft, list = (students || []).slice().sort((p, q) => Number(p.num) - Number(q.num));
+  const unknown = list.filter(s => !seatStudentSex(s.num)), pending = Object.keys(d.genderEdits).length;
+  const sexSeats = Object.keys(d.sex).filter(i => d.sex[i]).length;
+  if(d.mode !== 'sex') return sexSeats ? '<div style="font-size:11.5px;color:var(--sub);margin-top:6px;">남/여를 정한 자리 ' + sexSeats + '개' + (unknown.length ? ' · <b style="color:var(--coral);">성별을 안 정한 학생 ' + unknown.length + '명은 남/여 자리에 입찰할 수 없어요</b>' : '') + '</div>' : '';
+  const chip = s => { const sx = seatStudentSex(s.num);
+    return '<button type="button" onclick="cycleStudentSex(' + Number(s.num) + ')" style="padding:4px 8px;border-radius:99px;border:1px solid var(--border);font:inherit;font-size:11px;cursor:pointer;' + (sx ? SEAT_SEX_STYLE[sx] : 'background:var(--surface);color:var(--sub);') + '">'
+      + Number(s.num) + ' ' + escHtml(s.name || '') + ' · ' + (sx === 'm' ? '남' : sx === 'f' ? '여' : '?') + '</button>'; };
+  return '<div style="margin-top:12px;padding:10px;border:1px solid var(--border);border-radius:10px;max-width:720px;">'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><b style="font-size:12px;">학생 성별</b><span style="font-size:11px;color:var(--sub);">누르면 남 → 여 → 모름 순서로 바뀌어요. 학생 관리 → 전체 학생 목록의 성별 칸과 같은 값이에요.' + (unknown.length ? ' 모름 ' + unknown.length + '명' : '') + '</span>'
+    + '<button class="btn btn-sm ' + (pending ? 'btn-primary' : 'btn-secondary') + '" ' + (pending ? '' : 'disabled ') + 'onclick="saveSeatGenders()">성별 저장' + (pending ? ' (' + pending + '명)' : '') + '</button>'
+    + '<button class="btn btn-sm btn-secondary" onclick="seatSexFromOccupants()">앉은 학생 성별로 ' + (d.picked.size ? '경매 자리' : '모든 자리') + ' 정하기</button>'
+    + (sexSeats ? '<button class="btn btn-sm btn-secondary" onclick="clearSeatSex()">자리 남/여 모두 지우기</button>' : '') + '</div>'
+    + '<div style="display:flex;gap:4px;flex-wrap:wrap;">' + list.map(chip).join('') + '</div></div>';
 }
 function seatDraftMode(m){ if(!seatDraft) return; seatDraft.mode = m; seatDraft.swapFrom = null; renderSeatAuctionEditor(); }
 function seatDraftClick(i){
@@ -579,6 +644,10 @@ function seatDraftClick(i){
       if(d.swapFrom !== i){ [d.grid[d.swapFrom], d.grid[i]] = [d.grid[i], d.grid[d.swapFrom]]; saveSeatDraftToChart(); }
       d.swapFrom = null;
     }
+  }else if(d.mode === 'sex'){
+    if(d.voids.has(i)) return;
+    const cur = d.sex[i];
+    if(!cur) d.sex[i] = 'm'; else if(cur === 'm') d.sex[i] = 'f'; else delete d.sex[i];
   }else{
     if(d.voids.has(i)) return;
     d.picked.has(i) ? d.picked.delete(i) : d.picked.add(i);
@@ -600,9 +669,10 @@ function setSeatDraftShape(){
   const cols = Math.max(1, Math.min(12, Math.round(Number(document.getElementById('sa-cols')?.value) || d.cols)));
   const pairDesks = !!document.getElementById('sa-pair')?.checked;
   const moved = EC().reshapeSeats({grid: d.grid, voids: [...d.voids], rows: d.rows, cols: d.cols}, rows, cols);
-  const picked = new Set();
+  const picked = new Set(), sex = {};
   d.picked.forEach(i => { const r = Math.floor(i / d.cols), c = i % d.cols; if(r < rows && c < cols) picked.add(r * cols + c); });
-  Object.assign(d, {rows, cols, pairDesks, grid: moved.grid, voids: new Set(moved.voids), picked, swapFrom: null});
+  Object.keys(d.sex).forEach(k => { const i = Number(k), r = Math.floor(i / d.cols), c = i % d.cols; if(d.sex[k] && r < rows && c < cols) sex[r * cols + c] = d.sex[k]; });
+  Object.assign(d, {rows, cols, pairDesks, grid: moved.grid, voids: new Set(moved.voids), picked, sex, swapFrom: null});
   const desks = rows * cols - d.voids.size;
   if(desks < (students || []).length) showToast('⚠️ 책상(' + desks + ')이 학생 수(' + (students || []).length + ')보다 적어요.');
   saveSeatDraftToChart();
@@ -613,10 +683,19 @@ async function createSeatAuction(){
   if(!d || !d.picked.size) return showToast('⚠️ 경매에 올릴 자리를 하나 이상 고르세요');
   const start = Math.round(Number(document.getElementById('sa-start').value)), step = Math.round(Number(document.getElementById('sa-step').value)), hours = Number(document.getElementById('sa-hours').value);
   if(!(start >= 1) || !(step >= 1) || !(hours > 0)) return showToast('⚠️ 가격과 기간을 확인하세요');
+  // 바꾼 학생 성별부터 저장한다 (입찰할 때 서버 명단의 성별로 확인하므로)
+  if(!await saveSeatGenders(true)) return;
+  const sexLots = [...d.picked].filter(i => d.sex[i]);
+  if(sexLots.length){
+    const unknown = (students || []).filter(s => !EC().seatSex(s.gender));
+    if(unknown.length && !await openAppConfirmModal({title: '성별을 안 정한 학생이 있어요',
+      message: '남/여를 정한 자리가 ' + sexLots.length + '개 있어요.\n성별을 안 정한 학생 ' + unknown.length + '명(' + unknown.slice(0, 6).map(s => s.name || s.num + '번').join(', ') + (unknown.length > 6 ? ' 등' : '') + ')은 그 자리에 입찰할 수 없어요.\n그래도 열까요?',
+      submitText: '그래도 열기'})) return;
+  }
   const a = {id: 'auc_' + uid(), kind: 'seats', title: String(document.getElementById('sa-title').value || '자리 경매').slice(0, 40), icon: '🪑',
     startPrice: start, step, endsAt: new Date(Date.now() + hours * 3600000).toISOString(), status: 'open',
     layout: {rows: d.rows, cols: d.cols, pairDesks: d.pairDesks, voids: [...d.voids].sort((p, q) => p - q)},
-    lots: [...d.picked].filter(i => !d.voids.has(i)).sort((x, y) => x - y).map(seat => ({seat, top: null, bids: 0})), createdAt: new Date().toISOString()};
+    lots: [...d.picked].filter(i => !d.voids.has(i)).sort((x, y) => x - y).map(seat => d.sex[seat] ? {seat, sex: d.sex[seat], top: null, bids: 0} : {seat, top: null, bids: 0}), createdAt: new Date().toISOString()};
   saveSeatDraftToChart();
   await window._fsRunTxn(window._db, async txn => {
     const sn = await txn.get(econRef('pesk-auctions'));
@@ -636,7 +715,7 @@ function seatAuctionTeacherCard(a, name){
     if(voids.has(i)){ cells += '<div style="' + gap + 'min-height:40px;"></div>'; continue; }
     if(!lot){ cells += '<div style="' + gap + 'min-height:40px;border-radius:8px;background:var(--surface);border:1px dashed var(--border);"></div>'; continue; }
     const who = a.status === 'closed' ? lot.winner : (lot.top ? lot.top.num : null);
-    cells += '<div style="' + gap + 'min-height:40px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;font-size:10.5px;text-align:center;padding:2px;">🪑 '
+    cells += '<div style="' + gap + 'min-height:40px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;font-size:10.5px;text-align:center;padding:2px;">🪑 ' + (lot.sex ? seatSexBadge(lot.sex) + ' ' : '')
       + (lot.top ? '<b>' + lot.top.amount.toLocaleString() + '</b><br>' + escHtml(name(who)) : '<span style="color:var(--sub);">입찰 없음</span>') + '</div>';
   }
   return '<div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--surface);"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b>🪑 ' + escHtml(a.title) + '</b><span style="font-size:12px;">'
@@ -646,29 +725,59 @@ function seatAuctionTeacherCard(a, name){
     + '<div style="display:grid;grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr));gap:4px;max-width:560px;">' + cells + '</div>'
     + '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
     + (a.status === 'open' ? '<button class="btn btn-sm btn-primary" onclick="closeAuctionT(\'' + a.id + '\',false)">마감 확정</button><button class="btn btn-sm btn-secondary" onclick="closeAuctionT(\'' + a.id + '\',true)">취소 (모두 환불)</button>' : '')
-    + (a.status === 'closed' ? '<button class="btn btn-sm btn-primary" onclick="applySeatAuctionToChart(\'' + a.id + '\')">자리표에 반영</button>' : '')
+    + (a.status === 'closed' ? '<button class="btn btn-sm btn-primary" onclick="applySeatAuctionToChart(\'' + a.id + '\',\'random\')">🎲 ' + (a.appliedAt ? '나머지 다시 랜덤으로' : '낙찰자 앉히고 나머지는 랜덤') + '</button>'
+      + '<button class="btn btn-sm btn-secondary" onclick="applySeatAuctionToChart(\'' + a.id + '\',\'keep\')">낙찰자만 앉히기 (나머지 그대로)</button>'
+      + '<button class="btn btn-sm btn-secondary" onclick="openSeatChart()">🪑 자리배치 화면 열기</button>' : '')
     + (a.status !== 'open' ? '<button class="btn btn-sm btn-secondary" onclick="deleteAuctionT(\'' + a.id + '\')">🗑 목록에서 삭제</button>' : '')
-    + '</div></div>';
+    + '</div>' + (a.status === 'closed' && a.appliedAt ? seatChartPreviewHtml(a) : '') + '</div>';
+}
+/* 자리표에 반영한 뒤: 지금 자리표(이름)를 경매 카드 아래에 보여 준다. 낙찰 자리는 🔒 표시 */
+function seatChartPreviewHtml(a){
+  const c = seatChartNow();
+  if(!c.grid) return '';
+  const fixed = c.raw && c.raw.fixedFrom === a.id && c.raw.fixed ? c.raw.fixed : {}, voids = new Set(c.voids);
+  let cells = '';
+  for(let i = 0; i < c.rows * c.cols; i++){
+    const col = i % c.cols, gap = c.pairDesks && col > 0 && col % 2 === 0 ? 'margin-left:8px;' : '';
+    if(voids.has(i)){ cells += '<div style="' + gap + 'min-height:34px;"></div>'; continue; }
+    const who = c.grid[i], lock = fixed[i] != null && Number(fixed[i]) === Number(who);
+    cells += '<div style="' + gap + 'min-height:34px;border-radius:8px;border:1px solid ' + (lock ? '#fdba74' : 'var(--border)') + ';background:' + (lock ? '#fff7ed' : 'var(--bg)') + ';font-size:11px;text-align:center;padding:3px 2px;">'
+      + (lock ? '🔒 ' : '') + (who != null ? escHtml(seatNameOf(who)) : '<span style="color:var(--hint);">빈자리</span>') + '</div>';
+  }
+  return '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);"><div style="font-size:12px;font-weight:800;margin-bottom:6px;">🪑 지금 자리표 <span style="font-weight:400;color:var(--sub);">(🔒 경매 낙찰 자리)</span></div>'
+    + '<div style="text-align:center;font-size:10px;font-weight:800;background:var(--bg);border-radius:6px;padding:2px;margin-bottom:4px;max-width:560px;">교탁</div>'
+    + '<div style="display:grid;grid-template-columns:repeat(' + c.cols + ',minmax(0,1fr));gap:4px;max-width:560px;">' + cells + '</div></div>';
 }
 /* 낙찰자를 자리배치(tesk-seats)에 넣는다. 원래 그 자리에 있던 학생은 빈자리로 옮기고, 나머지는 선생님이 바꾼다. */
-async function applySeatAuctionToChart(id){
+/* mode 'random': 낙찰자는 낙찰 자리에, 나머지 학생은 랜덤으로 앞자리부터 앉힌다 (다시 누르면 다시 섞는다).
+   mode 'keep'  : 낙찰자만 낙찰 자리로 옮기고, 그 자리에 있던 학생은 빈자리로. 나머지는 그대로.
+   낙찰 자리는 자리배치(tesk-seats)의 fixed 에 남겨, 자리배치 화면에서 랜덤으로 다시 섞어도 그대로 둔다. */
+async function applySeatAuctionToChart(id, mode){
   const a = EC().seatAuctionState(auctionsT.find(x => x.id === id));
   if(a.status !== 'closed') return;
   const winners = {};
   a.lots.forEach(l => { if(l.winner != null) winners[l.seat] = l.winner; });
-  if(!Object.keys(winners).length) return showToast('낙찰된 자리가 없어요');
+  const random = mode !== 'keep';
+  if(!random && !Object.keys(winners).length) return showToast('낙찰된 자리가 없어요');
   const c = seatChartNow(), L = a.layout;
   const sameShape = c.rows === L.rows && c.cols === L.cols;
-  if(!await openAppConfirmModal({title: '자리표에 반영', message: '낙찰자 ' + Object.keys(winners).length + '명을 낙찰 자리에 앉힐까요?\n그 자리에 있던 학생은 빈자리로 옮겨요. 나머지는 경매 탭의 🔄 자리 바꾸기나 친구관계 분석 → 자리배치에서 바꾸면 돼요.'
-    + (sameShape ? '' : '\n지금 자리배치(' + c.rows + '줄×' + c.cols + '칸)와 경매 때 자리표(' + L.rows + '줄×' + L.cols + '칸)가 달라서, 경매 때 자리표 모양으로 새로 만들어요.'), submitText: '반영'})) return;
-  const grid = EC().applySeatWinners(sameShape ? c.grid : null, L.rows, L.cols, winners, (students || []).map(s => Number(s.num)), L.voids);
-  save('tesk-seats', {...c.raw, rows: L.rows, cols: L.cols, pairDesks: L.pairDesks, voids: L.voids, grid, createdAt: new Date().toISOString()});
+  const nWin = Object.keys(winners).length;
+  if(!await openAppConfirmModal({title: random ? '🎲 낙찰자 앉히고 나머지는 랜덤' : '낙찰자만 앉히기',
+    message: (random
+      ? (nWin ? '낙찰자 ' + nWin + '명은 낙찰 자리에 앉히고, ' : '') + '나머지 학생은 랜덤으로 앞자리부터 앉힐까요?\n다시 누르면 나머지 학생만 다시 섞어요.'
+      : '낙찰자 ' + nWin + '명을 낙찰 자리에 앉힐까요?\n그 자리에 있던 학생은 빈자리로 옮기고, 나머지는 그대로 둬요.')
+    + (sameShape ? '' : '\n지금 자리배치(' + c.rows + '줄×' + c.cols + '칸)와 경매 때 자리표(' + L.rows + '줄×' + L.cols + '칸)가 달라서, 경매 때 자리표 모양으로 새로 만들어요.'),
+    submitText: random ? '랜덤 배치' : '반영'})) return;
+  const roster = (students || []).map(s => Number(s.num));
+  const grid = random ? EC().shuffleSeats(L.rows, L.cols, roster, L.voids, winners)
+    : EC().applySeatWinners(sameShape ? c.grid : null, L.rows, L.cols, winners, roster, L.voids);
+  save('tesk-seats', {...c.raw, rows: L.rows, cols: L.cols, pairDesks: L.pairDesks, voids: L.voids, grid, fixed: winners, fixedFrom: id, createdAt: new Date().toISOString()});
   await window._fsRunTxn(window._db, async txn => {
     const sn = await txn.get(econRef('pesk-auctions'));
     const list = sn.exists() ? (sn.data().value || []) : [], i = list.findIndex(x => x && x.id === id);
     if(i >= 0){ list[i] = {...list[i], appliedAt: new Date().toISOString()}; txn.set(econRef('pesk-auctions'), {value: list, updatedAt: new Date().toISOString()}); auctionsT = list; }
   });
-  addActivity('🪑 자리 경매 결과를 자리표에 반영');
-  showToast('🪑 자리표에 반영했어요. 나머지 자리는 🔄 자리 바꾸기로 정리해 보세요');
+  addActivity(random ? '🎲 자리 경매 낙찰자 반영 + 나머지 랜덤 배치' : '🪑 자리 경매 결과를 자리표에 반영');
+  showToast(random ? '🎲 자리를 정했어요. 아래 자리표를 확인해 보세요' : '🪑 낙찰자를 앉혔어요. 아래 자리표를 확인해 보세요');
   renderAuctionPanel();
 }

@@ -230,16 +230,22 @@ function seatAuctionState(a){
   const x = auctionState(a), layout = x.layout || {};
   const rows = Math.max(1, Math.min(10, int(layout.rows, 4))), cols = Math.max(1, Math.min(12, int(layout.cols, 6)));
   const lots = (Array.isArray(x.lots) ? x.lots : []).filter(l => l && Number.isInteger(Number(l.seat)) && Number(l.seat) >= 0 && Number(l.seat) < rows * cols)
-    .map(l => ({seat: Number(l.seat), top: l.top && l.top.num != null ? {num: l.top.num, amount: int(l.top.amount), at: l.top.at} : null, bids: Number(l.bids) || 0, winner: l.winner != null ? l.winner : null}));
+    .map(l => ({seat: Number(l.seat), top: l.top && l.top.num != null ? {num: l.top.num, amount: int(l.top.amount), at: l.top.at} : null, bids: Number(l.bids) || 0, winner: l.winner != null ? l.winner : null,
+      sex: seatSex(l.sex)}));
   const voids = [...new Set((Array.isArray(layout.voids) ? layout.voids : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < rows * cols))].sort((p, q) => p - q);
   return {...x, kind: 'seats', layout: {rows, cols, pairDesks: layout.pairDesks !== false, voids}, lots: lots.filter(l => !voids.includes(l.seat))};
 }
+/* 학생·자리 성별: 'm'(남) / 'f'(여) / null(정하지 않음·누구나) */
+function seatSex(v){ const x = String(v || '').toLowerCase(); return x === 'm' || x === 'male' || x === '남' ? 'm' : x === 'f' || x === 'female' || x === '여' ? 'f' : null; }
+/* 이 학생이 이 자리에 입찰할 수 있나 — 성별을 정한 자리는 같은 성별만, 성별을 안 정한 학생은 성별 자리에 못 들어간다 */
+function seatAllowed(lot, studentSex){ const need = lot && seatSex(lot.sex); return !need || need === seatSex(studentSex); }
 function seatMinBid(a, seat){ const s = seatAuctionState(a), lot = s.lots.find(l => l.seat === Number(seat)); return lot && lot.top ? lot.top.amount + s.step : s.startPrice; }
-function placeSeatBid(raw, {num: who, seat, amount, cash, now = Date.now()}){
+function placeSeatBid(raw, {num: who, seat, amount, cash, sex, now = Date.now()}){
   const a = seatAuctionState(raw), amt = int(amount), lot = a.lots.find(l => l.seat === Number(seat));
   if(a.status !== 'open') throw new Error('AUCTION_CLOSED');
   if(a.endsAt && new Date(a.endsAt).getTime() <= now) throw new Error('AUCTION_ENDED');
   if(!lot) throw new Error('SEAT_NOT_IN_AUCTION');
+  if(!seatAllowed(lot, sex)) throw new Error(seatSex(sex) ? 'SEAT_SEX_MISMATCH:' + lot.sex : 'SEX_UNKNOWN');
   const mine = lot.top && String(lot.top.num) === String(who);
   if(!mine && a.lots.some(l => l !== lot && l.top && String(l.top.num) === String(who))) throw new Error('ALREADY_TOP_ELSEWHERE');
   const min = lot.top ? lot.top.amount + a.step : a.startPrice;
@@ -283,6 +289,21 @@ function reshapeSeats({grid, voids, rows, cols}, nextRows, nextCols){
   (voids || []).forEach(i => { const r = Math.floor(i / cols), c = i % cols; if(r < nextRows && c < nextCols) v.push(r * nextCols + c); });
   return {grid: g, voids: v};
 }
+/* 랜덤 배치 — fixed({자리: 번호}, 예: 경매 낙찰 자리)는 그대로 두고, 나머지 학생을 섞어서 앞자리부터 앉힌다.
+   (빈자리는 뒤쪽에 남는다) rand 는 0~1 을 돌려주는 함수 (시험할 때 고정값을 넣는다) */
+function shuffleSeats(rows, cols, rosterNums, voids, fixed, rand = Math.random){
+  const n = rows * cols, blocked = new Set((voids || []).map(Number)), roster = [...new Set((rosterNums || []).map(Number))];
+  const inRoster = new Set(roster), g = Array(n).fill(null), placed = new Set();
+  Object.entries(fixed || {}).forEach(([seat, who]) => {
+    const i = Number(seat), w = Number(who);
+    if(Number.isInteger(i) && i >= 0 && i < n && !blocked.has(i) && inRoster.has(w) && !placed.has(w) && g[i] == null){ g[i] = w; placed.add(w); }
+  });
+  const rest = roster.filter(x => !placed.has(x));
+  for(let i = rest.length - 1; i > 0; i--){ const j = Math.floor(rand() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  let k = 0;
+  for(let i = 0; i < n && k < rest.length; i++) if(!blocked.has(i) && g[i] == null) g[i] = rest[k++];
+  return g;
+}
 /* 자리표에 없는 학생을 번호순으로 빈 책상에 앉힌다 */
 function fillSeats(grid, rows, cols, rosterNums, voids){
   const n = rows * cols, blocked = new Set((voids || []).map(Number));
@@ -303,7 +324,7 @@ function upsertLog(logs, entry){
     detail: entry.detail || cur.detail, meta: {...(cur.meta || {}), ...(entry.meta || {})}};
   return logs;
 }
-const isPendingUse = l => l && l.type === 'shop_use_request' && String((l.approval && l.approval.status) || l.status || 'pending') === 'pending';
+const isPendingUse = l => l && (l.type === 'shop_use_request' || l.type === 'shop_refund_request') && String((l.approval && l.approval.status) || l.status || 'pending') === 'pending';
 function logTime(l){ return num(l && (l.ts || l.timestamp)) || new Date(l && l.createdAt).getTime() || 0; }
 /* ISO 주 (보관 문서 이름) */
 function weekKey(ms){
@@ -358,7 +379,7 @@ const FEATURES = {fund: false, classIndex: false};
 
 const API = {FEATURES, gini, indicators, giniLabel, BANK_DEFAULTS, BANK_RECOMMENDED, RECOMMENDED_PLANS, bankSettings, depositEarlyPct, depositValueAt, depositRoom,
   WEALTH_DEFAULT, wealthSettings, wealthTax, payTax, fundState, donate, addToFund, allocate,
-  AUCTION_MAX_QTY, auctionState, minBid, placeBid, closeAuction, trimAuctions, removeAuction, seatAuctionState, seatMinBid, placeSeatBid, closeSeatAuction, applySeatWinners, reshapeSeats, fillSeats, upsertLog, isPendingUse, logTime, weekKey, compactQuizRewards, splitForArchive, bytesOf,
+  AUCTION_MAX_QTY, auctionState, minBid, placeBid, closeAuction, trimAuctions, removeAuction, seatAuctionState, seatSex, seatAllowed, seatMinBid, placeSeatBid, closeSeatAuction, applySeatWinners, reshapeSeats, fillSeats, shuffleSeats, upsertLog, isPendingUse, logTime, weekKey, compactQuizRewards, splitForArchive, bytesOf,
   INDEX_CODE, INDEX_NAME, INDEX_BASE_VALUE, indexPrice};
 if(typeof module === 'object' && module.exports) module.exports = API;
 root.EconCore = API;

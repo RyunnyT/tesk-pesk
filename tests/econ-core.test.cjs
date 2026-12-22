@@ -141,3 +141,26 @@ test('auction list: trimming never drops an open auction (escrowed money); only 
   assert.deepEqual(E.removeAuction(list,'c0').map(a=>a.id).includes('c0'),false);
   assert.throws(()=>E.removeAuction(list,'open-old'),/AUCTION_STILL_OPEN/);assert.throws(()=>E.removeAuction(list,'zz'),/AUCTION_NOT_FOUND/);
 });
+test('seat auction gender seats: only matching students may bid, unknown gender is blocked from gendered seats',()=>{
+  const a={kind:'seats',status:'open',startPrice:10,step:5,layout:{rows:1,cols:3},lots:[{seat:0,sex:'m'},{seat:1,sex:'f'},{seat:2}]};
+  assert.throws(()=>E.placeSeatBid(a,{num:1,seat:0,amount:10,cash:100,sex:'f'}),/SEAT_SEX_MISMATCH:m/);
+  assert.throws(()=>E.placeSeatBid(a,{num:1,seat:1,amount:10,cash:100,sex:'m'}),/SEAT_SEX_MISMATCH:f/);
+  assert.throws(()=>E.placeSeatBid(a,{num:1,seat:0,amount:10,cash:100}),/SEX_UNKNOWN/);
+  assert.equal(E.placeSeatBid(a,{num:1,seat:2,amount:10,cash:100}).pay,10);   // 누구나 자리는 성별 몰라도 된다
+  const r=E.placeSeatBid(a,{num:2,seat:1,amount:10,cash:100,sex:'여'});
+  assert.equal(r.auction.lots.find(l=>l.seat===1).sex,'f');                   // 성별 정보가 상태에 남는다
+  assert.equal(E.seatSex('male'),'m');assert.equal(E.seatSex('x'),null);
+  assert.equal(E.seatAuctionState({kind:'seats',layout:{rows:1,cols:2},lots:[{seat:0,sex:'zz'}]}).lots[0].sex,null);
+});
+test('random seating keeps auction winners fixed, seats everyone else once, fills front desks first and skips voids',()=>{
+  let x=7;const rand=()=>{x=(x*16807)%2147483647;return x/2147483647;};
+  const roster=[1,2,3,4,5,6,7,8];
+  const g=E.shuffleSeats(3,4,roster,[1],{5:3,0:8,11:99},rand);   // 99 는 명단에 없음, 1번 칸은 책상 없음
+  assert.equal(g[5],3);assert.equal(g[0],8);assert.equal(g[1],null);assert.equal(g[11],null);
+  const seated=g.filter(v=>v!=null);assert.deepEqual([...seated].sort((a,b)=>a-b),roster);   // 모두 한 번씩
+  // 앞자리부터 채운다: 빈자리는 뒤쪽에
+  const lastSeated=g.reduce((m,v,i)=>v!=null?i:m,-1);assert.ok(g.slice(0,lastSeated).every((v,i)=>v!=null||i===1));
+  // 시드가 다르면 다른 배치
+  let y=99;const g2=E.shuffleSeats(3,4,roster,[1],{5:3,0:8},()=>{y=(y*16807)%2147483647;return y/2147483647;});
+  assert.notDeepEqual(g,g2);assert.equal(g2[5],3);
+});

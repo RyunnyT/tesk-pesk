@@ -38,9 +38,9 @@
 <script src="shared/class-links.js?v=20261202links1"></script>
 <script src="shared/econ-guard.js?v=20261117a"></script>
 <script src="shared/usage-meter.js?v=20261117a"></script>
-<script src="shared/econ-core.js?v=20261112auc"></script>
-<script src="shared/pesk-econ-ui.js?v=20261112auc"></script>
-<script src="shared/pesk-seat-auction.js?v=20261009seat3"></script>
+<script src="shared/econ-core.js?v=20261207seat"></script>
+<script src="shared/pesk-econ-ui.js?v=20261207seat"></script>
+<script src="shared/pesk-seat-auction.js?v=20261207seat"></script>
 <script src="shared/writing-proofread.js?v=20260928wr1"></script>
 <script src="shared/pesk-learning-sync.js?v=20260918"></script>
 <script src="shared/peer-survey.js?v=20260920"></script>
@@ -1833,10 +1833,25 @@ function addTxn(desc, amount, type){
   localStorage.setItem(TXN_KEY(), JSON.stringify(localTxns));
 }
 
+// 승인 대기 중인 사용 요청·환불 요청 (이 수량은 묶여 있어서 다른 요청·사용·환불에 못 쓴다)
+function shopHoldLog(l){
+  return !!l && (l.type==='shop_use_request'||l.type==='shop_refund_request')
+    && String(l.approval?.status||l.status||'pending')==='pending';
+}
+function shopHeldQty(logs, purchId){
+  return (logs||[]).filter(l=>shopHoldLog(l)&&String(l.purchaseId||l.meta?.purchaseId||'')===String(purchId))
+    .reduce((n,l)=>n+Number(l.qty||l.meta?.qty||1),0);
+}
+/* 학급 화폐로 산 물건만 환불 요청할 수 있다 (XP 결제·보스 보상 제외) */
+function shopPurchaseRefundable(p){
+  if(!p||!p.id) return false;
+  if(p.paidWith==='xp'||p.paidWith==='reward'||p.source==='boss_quest') return false;
+  return Number(p.price||0)>0;
+}
 // 거래 로그 줄 수 제한: 오래된 줄부터 지우되 승인 대기 요청은 남긴다
 // (예전엔 물건 사용 한 번에 500줄로 잘라 다른 학생의 승인 요청과 최근 거래 기록이 사라졌다)
 function _capLogs(logs, max=2000){
-  const pending=l=>l&&l.type==='shop_use_request'&&String(l.approval?.status||l.status||'pending')==='pending';
+  const pending=l=>shopHoldLog(l);
   let over=logs.length-max;
   for(let i=0;over>0&&i<logs.length;){
     if(pending(logs[i])){i++;continue;}
@@ -1846,7 +1861,7 @@ function _capLogs(logs, max=2000){
 }
 // Firestore 문서 1MB 한도 보호: 로그 배열을 바이트 크기 기준으로 오래된 것부터 정리
 function _trimLogsToByteLimit(logs, maxBytes=850000){
-  const pending=l=>l.type==='shop_use_request'&&String(l.approval?.status||l.status||'pending')==='pending';
+  const pending=l=>shopHoldLog(l);
   const bytes=()=>typeof TextEncoder==='function'?new TextEncoder().encode(JSON.stringify(logs)).length:JSON.stringify(logs).length*3;
   while(bytes()>maxBytes){
     const index=logs.findIndex(l=>!pending(l));
@@ -1890,6 +1905,31 @@ async function pushEconLog(entry, opts={}){
       _trimLogsToByteLimit(logs);
       await window._fsSetDoc(ref, { value: logs, updatedAt: new Date().toISOString() });
     }
+    return true;
+  }catch(e){
+    console.warn('econ log save failed', e);
+    return false;
+  }
+}
+/* 여러 줄을 한 번에 — 거래 로그 문서를 한 번만 읽고 한 번만 쓴다 (경매 입찰 + 밀려난 친구 환불 등) */
+async function pushEconLogs(entries){
+  const list = (entries||[]).filter(Boolean);
+  if(!list.length) return true;
+  if(list.length === 1) return pushEconLog(list[0]);
+  if(!window._fbReady || !window._db || !roomId || !window._fsRunTxn) return false;
+  try{
+    const ref = window._fsDoc(window._db,'classrooms',roomId,'data','pesk-purchase-log');
+    const now = Date.now(), at = new Date(now).toISOString();
+    const payloads = list.map(entry=>({id: uid(), roomId, studentNum: parseInt(myStudentNum), studentName: myStudentName || '',
+      accountUid: myAccountUid, actor: 'student', ts: now, createdAt: at, ...entry}));
+    await window._fsRunTxn(window._db, async (txn)=>{
+      const snap = await txn.get(ref);
+      const logs = snap.exists() ? (snap.data().value||[]) : [];
+      logs.push(...payloads);
+      _capLogs(logs, 2000);
+      _trimLogsToByteLimit(logs);
+      txn.set(ref, { value: logs, updatedAt: new Date().toISOString() });
+    });
     return true;
   }catch(e){
     console.warn('econ log save failed', e);
@@ -2881,10 +2921,11 @@ function buildMyItemsPanel(){
     const usedCount = shopPurchaseUsedQty(p);
     const item = shopItemForPurchase(p);
     const needsApproval = shopItemNeedsApproval(item);
-    const pendingRows = (purchaseLogs||[]).filter(l=>String(l.type||'')==='shop_use_request'
-      && String(l.purchaseId||l.meta?.purchaseId||'')===String(p.id||'')
-      && String(l.approval?.status || l.status || 'pending')==='pending');
-    const pendingReq = pendingRows.length;
+    const holdRows = (purchaseLogs||[]).filter(l=>shopHoldLog(l)
+      && String(l.purchaseId||l.meta?.purchaseId||'')===String(p.id||''));
+    const pendingRows = holdRows;
+    const pendingReq = holdRows.filter(l=>l.type==='shop_use_request').length;
+    const refundReqQty = holdRows.filter(l=>l.type==='shop_refund_request').reduce((n,l)=>n + Number(l.qty || l.meta?.qty || 1), 0);
     // 승인 대기 중인 수량은 이미 잡혀 있으니, 새로 요청·사용할 수 있는 수량에서 뺀다
     const pendingQty = pendingRows.reduce((n,l)=>n + Number(l.qty || l.meta?.qty || 1), 0);
     const available = Math.max(0, remaining - pendingQty);
@@ -2918,6 +2959,8 @@ function buildMyItemsPanel(){
       + '<div style="display:flex;gap:6px;">'
       + useBtn
       + '</div>'
+      + (refundReqQty > 0 ? '<div style="font-size:11px;color:#92400e;font-weight:700;margin-top:6px;">🔁 환불 요청 ' + refundReqQty + '개 · 선생님 확인 기다리는 중</div>' : '')
+      + (available > 0 && shopPurchaseRefundable(p) ? '<button onclick="requestRefundMyItem(\'' + (p.id||'') + '\')" style="margin-top:6px;width:100%;padding:6px;background:#fff;color:var(--sub);border:1px dashed #d1d5db;border-radius:8px;font-weight:700;font-size:11px;cursor:pointer;">🔁 환불 요청</button>' : '')
       + (usedCount > 0 ? '<div style="font-size:10px;color:var(--sub);margin-top:6px;text-align:right;">사용 완료: ' + usedCount + '개</div>' : '')
       + '</div>';
   }).join('') + '</div>';
@@ -2933,10 +2976,7 @@ async function _requestUseMyItem(purchId, useQty){
   if(!p){ alert('상품을 찾을 수 없어요.'); return; }
   const remaining = shopPurchaseRemaining(p);
   if(useQty > remaining){ alert('남은 수량이 부족해요.'); return; }
-  const pendingQty = (purchaseLogs||[]).filter(l=>String(l.type||'')==='shop_use_request'
-    && String(l.purchaseId||l.meta?.purchaseId||'')===String(purchId)
-    && String(l.approval?.status || l.status || 'pending')==='pending')
-    .reduce((sum,l)=>sum + Number(l.qty || l.meta?.qty || 1), 0);
+  const pendingQty = shopHeldQty(purchaseLogs, purchId);
   if(pendingQty + useQty > remaining){
     alert('이미 승인 대기 중인 수량이 있어서 남은 수량을 초과해요.');
     return;
@@ -2970,7 +3010,7 @@ async function _requestUseMyItem(purchId, useQty){
       const latest=(ps.exists()?ps.data().value||[]:[]).find(x=>x.id===purchId&&recordBelongsToMe(x));
       if(!latest)throw new Error('구매 기록을 찾지 못했어요.');
       const logs=ls.exists()?ls.data().value||[]:[];
-      const reserved=logs.filter(l=>l.type==='shop_use_request'&&String(l.purchaseId||l.meta?.purchaseId||'')===String(purchId)&&String(l.approval?.status||l.status||'pending')==='pending').reduce((n,l)=>n+Number(l.qty||l.meta?.qty||1),0);
+      const reserved=shopHeldQty(logs, purchId);
       if(reserved+useQty>shopPurchaseRemaining(latest))throw new Error('남은 수량 또는 승인 대기 수량을 다시 확인해주세요.');
       logs.push(request);_trimLogsToByteLimit(logs);
       txn.set(ref('pesk-purchase-log'),{value:logs,updatedAt:new Date().toISOString()});
@@ -2986,6 +3026,58 @@ async function _requestUseMyItem(purchId, useQty){
     if(panel) panel.innerHTML = buildShopPanel(getMyStudent());
   }catch(e){
     alert('승인 요청 실패: ' + e.message);
+  }
+}
+
+/* ── 환불 요청 (선생님이 승인하면 돈이 돌아온다) ── */
+function requestRefundMyItem(...args){return economyOnce('shop-refund-request',()=>_requestRefundMyItem(...args));}
+async function _requestRefundMyItem(purchId){
+  if(!(await ensureActiveStudentSession(false))) return;
+  if(economyBlocked('shop')) return economyBlockedNotice('shop');
+  const p = myPurchases.find(x=>x.id===purchId);
+  if(!p){ alert('상품을 찾을 수 없어요.'); return; }
+  if(!shopPurchaseRefundable(p)){ alert('이 물건은 환불할 수 없어요.'); return; }
+  const available = shopPurchaseRemaining(p) - shopHeldQty(purchaseLogs, purchId);
+  if(available <= 0){ alert('승인을 기다리는 요청이 있어서 지금은 환불 요청을 할 수 없어요.'); return; }
+  const itemName = p.itemName || p.name || '상품';
+  let qty = 1;
+  if(available > 1){
+    const raw = prompt('"' + itemName + '" 몇 개를 환불 요청할까요? (1~' + available + '개)', String(available));
+    if(raw === null) return;
+    qty = Number(String(raw).trim());
+    if(!Number.isInteger(qty) || qty < 1 || qty > available){ alert('1부터 ' + available + '까지의 숫자로 적어 주세요.'); return; }
+  }
+  const price = Number(p.price || 0);
+  if(!confirm('"' + itemName + '" ' + qty + '개 환불을 요청할까요?\n선생님이 승인하면 ' + (price*qty).toLocaleString() + ' 🪙을 돌려받고 물건은 사라져요.')) return;
+  try{
+    const reqId = uid();
+    const request = {
+      id:reqId, studentNum:myStudentNum, studentName:myStudentName, accountUid:myAccountUid,
+      type:'shop_refund_request',
+      detail:`${itemName} 환불 요청`,
+      itemId:p.itemId || '', purchaseId:purchId, itemName, icon:p.icon || '📦', qty, price,
+      approval:{status:'pending'}, status:'pending',
+      date:new Date().toLocaleString('ko-KR'), timestamp:Date.now(), ts:Date.now(),
+      meta:{itemId:p.itemId || '', purchaseId:purchId, itemName, qty, price}
+    };
+    const ref=key=>window._fsDoc(window._db,'classrooms',roomId,'data',key);
+    await window._fsRunTxn(window._db,async txn=>{
+      const [ps,ls]=await Promise.all([txn.get(ref('pesk-purchases')),txn.get(ref('pesk-purchase-log'))]);
+      const latest=(ps.exists()?ps.data().value||[]:[]).find(x=>x.id===purchId&&recordBelongsToMe(x));
+      if(!latest)throw new Error('구매 기록을 찾지 못했어요.');
+      if(!shopPurchaseRefundable(latest))throw new Error('환불할 수 없는 물건이에요.');
+      const logs=ls.exists()?ls.data().value||[]:[];
+      if(shopHeldQty(logs, purchId)+qty>shopPurchaseRemaining(latest))throw new Error('남은 수량 또는 승인 대기 수량을 다시 확인해주세요.');
+      logs.push(request);_trimLogsToByteLimit(logs);
+      txn.set(ref('pesk-purchase-log'),{value:logs,updatedAt:new Date().toISOString()});
+    });
+    purchaseLogs.unshift({...request});
+    addNotif('🔁 "' + itemName + '" 환불 요청 완료');
+    showFeedbackNotice('✅ 환불 요청을 보냈어요. 선생님이 확인하면 돈이 돌아와요.');
+    const panel = document.getElementById('panel-shop');
+    if(panel) panel.innerHTML = buildShopPanel(getMyStudent());
+  }catch(e){
+    alert('환불 요청 실패: ' + e.message);
   }
 }
 
@@ -3027,7 +3119,7 @@ async function _useMyItem(purchId, useQty){
       const latestItem=_shopListWithIds(useShopSnap.exists()?useShopSnap.data().value||[]:[]).find(x=>String(x.id)===String(latest.itemId))
         || (!latest.itemId ? shopItemForPurchase(latest) : null);   // itemId 없는 옛 구매 기록은 이름으로 찾아 승인 필요 여부를 본다
       if(shopItemNeedsApproval(latestItem))throw new Error('APPROVAL_REQUIRED');
-      const reserved=(logSnap.exists()?logSnap.data().value||[]:[]).filter(l=>l.type==='shop_use_request'&&String(l.purchaseId||l.meta?.purchaseId||'')===String(purchId)&&String(l.approval?.status||l.status||'pending')==='pending').reduce((n,l)=>n+Number(l.qty||l.meta?.qty||1),0);
+      const reserved=shopHeldQty(logSnap.exists()?logSnap.data().value||[]:[], purchId);
       const latestRemaining=Math.max(0,shopPurchaseRemaining(latest)-reserved);
       if(useQty > latestRemaining) throw new Error('INSUFFICIENT_ITEM_QTY:' + latestRemaining);
 

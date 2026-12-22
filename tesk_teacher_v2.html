@@ -60,7 +60,7 @@
 <script src="shared/econ-guard.js?v=20261117a"></script>
 <script src="shared/usage-meter.js?v=20261117a"></script>
 <script src="shared/econ-audit.js?v=20261217agg"></script>
-<script src="shared/econ-core.js?v=20261112auc"></script>
+<script src="shared/econ-core.js?v=20261208seat"></script>
 <script src="shared/tesk-econ-ui.js?v=20261217tabs"></script>
 <script src="shared/pesk-subjects.js"></script>
 <script src="shared/economy-ownership.js?v=20260930bank1"></script>
@@ -2119,7 +2119,7 @@ window.addEventListener('error', function(e){
 </main>
 
 <!-- 모달들 -->
-<div class="modal-bg" id="modal-add-student" onclick="closeOnBg(event,'modal-add-student')"><div class="modal"><div class="modal-header"><div class="modal-title">학생 추가</div><button class="modal-close" onclick="closeModal('modal-add-student')">✕</button></div><div class="modal-body"><div class="form-group"><label class="form-label">번호</label><input class="form-input" type="number" id="add-stu-num" placeholder="1"></div><div class="form-group"><label class="form-label">이름</label><input class="form-input" id="add-stu-name" placeholder="홍길동"></div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-add-student')">취소</button><button class="btn btn-primary" onclick="addStudent()">추가</button></div></div></div>
+<div class="modal-bg" id="modal-add-student" onclick="closeOnBg(event,'modal-add-student')"><div class="modal"><div class="modal-header"><div class="modal-title">학생 추가</div><button class="modal-close" onclick="closeModal('modal-add-student')">✕</button></div><div class="modal-body"><div class="form-group"><label class="form-label">번호</label><input class="form-input" type="number" id="add-stu-num" placeholder="1"></div><div class="form-group"><label class="form-label">이름</label><input class="form-input" id="add-stu-name" placeholder="홍길동"></div><div class="form-group"><label class="form-label">성별 <span style="font-weight:400;color:var(--sub);font-size:11px;">(자리 경매 남/여 자리에 써요)</span></label><select class="form-input" id="add-stu-gender"><option value="">정하지 않음</option><option value="m">남</option><option value="f">여</option></select></div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-add-student')">취소</button><button class="btn btn-primary" onclick="addStudent()">추가</button></div></div></div>
 
 <div class="modal-bg" id="modal-bulk-add-student" onclick="closeOnBg(event,'modal-bulk-add-student')"><div class="modal"><div class="modal-header"><div class="modal-title">학생 일괄 추가</div><button class="modal-close" onclick="closeModal('modal-bulk-add-student')">✕</button></div><div class="modal-body">
   <div class="form-group"><label class="form-label">시작 번호</label><input class="form-input" type="number" id="bulk-start-num" placeholder="1" value="1"></div>
@@ -5882,7 +5882,7 @@ function buildHomeTodoRows({unreadWritings=0, pendingCounsels=0}){
   const names = list => list.slice(0,4).join(', ') + (list.length>4 ? ` 외 ${list.length-4}명` : '');
   const revised = (peskWritingsAll||[]).filter(w=>w && w.needsRevisionReview===true).length;
   const counselDue = (counselRecords||[]).filter(r=>r && r.reviewDate && String(r.reviewDate)<=today && r.state!=='closed');
-  const approvals = (econLogsAll||[]).filter(l=>String(l.type||'')==='shop_use_request' && String(l.approval?.status || l.status || 'pending')==='pending').length;
+  const approvals = (econLogsAll||[]).filter(_isPendingShopUseLog).length;
   const drafts = Object.keys(records||{}).filter(k=>records[k]?.aiDraft && students.some(s=>String(s.num)===String(k)));
   const safety = safetyItems();
   const rows = [
@@ -6010,15 +6010,40 @@ function renderHome(){
 /* ══════════════════════════════════════
    학생
    ══════════════════════════════════════ */
+/* 학생 성별 (자리 경매의 남/여 자리에 쓴다) — 학생 명단(tesk-students)의 gender: 'm' | 'f'.
+   켜진 버튼을 다시 누르면 '정하지 않음'으로 돌아간다. */
+function studentGenderOf(s){ const g = String(s?.gender||''); return g==='m'||g==='f' ? g : ''; }
+function studentGenderButtons(s){
+  const g = studentGenderOf(s), n = Number(s.num);
+  const b = (v, label, on, off) => `<button type="button" class="pt-btn" title="${v==='m'?'남학생':'여학생'}" onclick="setStudentGender(${n},'${v}')" style="font-size:11px;padding:3px 8px;${g===v?on:off}">${label}</button>`;
+  return `<div style="display:flex;gap:3px;">`
+    + b('m','남','background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;font-weight:800;','background:var(--surface);color:var(--hint);border:1px solid var(--border);')
+    + b('f','여','background:#fce7f3;color:#be185d;border:1px solid #f9a8d4;font-weight:800;','background:var(--surface);color:var(--hint);border:1px solid var(--border);')
+    + `</div>`;
+}
+let _genderSaving = false;
+async function setStudentGender(num, g){
+  if(_genderSaving) return;
+  const cur = students.find(s=>Number(s.num)===Number(num));
+  if(!cur) return;
+  const next = studentGenderOf(cur)===g ? '' : g;
+  _genderSaving = true;
+  try{
+    await updateStudentsAtomic(list=>{ const s = list.find(x=>Number(x.num)===Number(num)); if(!s) return; if(next) s.gender = next; else delete s.gender; });
+    renderStudents();
+    showToast(`${cur.name} 학생 성별: ${next==='m'?'남':next==='f'?'여':'정하지 않음'}`);
+  }catch(e){ /* updateStudentsAtomic 이 안내를 띄운다 */ }
+  finally{ _genderSaving = false; }
+}
 function renderStudents(){
-  document.getElementById('student-table').innerHTML=`<thead><tr><th>번호</th><th>이름</th><th>포인트</th><th>직업</th></tr></thead><tbody>${
+  document.getElementById('student-table').innerHTML=`<thead><tr><th>번호</th><th>이름</th><th>성별</th><th>포인트</th><th>직업</th></tr></thead><tbody>${
     students.map((s,i)=>{
       const myJobs=_jobsOfStudent(s.num);
       const jobTag = myJobs.length===0
         ? '<span style="font-size:11px;color:var(--hint);">—</span>'
         : myJobs.map(j=>`<span style="font-size:10px;background:var(--tesk-l);color:var(--tesk);border-radius:99px;padding:2px 7px;margin-right:3px;display:inline-block;">${j.title}</span>`).join('');
       const jobBtn = `<button class="pt-btn" onclick="openStudentJobPicker(${s.num})" style="font-size:10px;margin-left:4px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;">💼 배정</button>`;
-      return`<tr><td><span class="num">${s.num}</span></td><td class="student-name">${s.name}</td><td><span class="point-badge">${s.points.toLocaleString()} ${C()}</span></td><td style="min-width:140px;">${jobTag}${jobBtn}</td></tr>`;
+      return`<tr><td><span class="num">${s.num}</span></td><td class="student-name">${s.name}</td><td>${studentGenderButtons(s)}</td><td><span class="point-badge">${s.points.toLocaleString()} ${C()}</span></td><td style="min-width:140px;">${jobTag}${jobBtn}</td></tr>`;
     }).join('')
   }</tbody>`;
   // 계정 테이블 — 입력칸 포함
@@ -7816,6 +7841,9 @@ function _econTypeLabel(type){
     pet_job:'🎁 펫 심부름',
     quiz_reward:'🎓 모험 학습 관리 보상',
     shop_buy_xp:'🎓 XP로 매점 구매',
+    shop_refund:'🔁 매점 환불',
+    shop_refund_request:'🔁 환불 요청',
+    auction_refund:'🔁 경매 환불',
     bank_deposit:'🏦 예금',
     bank_withdraw:'🏦 예금 인출',
     teacher_force_recover_points:'🚨 강제 회수(포인트)',
@@ -8213,7 +8241,7 @@ function renderEconLog(){
 // Firestore 문서 1MB 한도 보호: 로그 배열을 바이트 크기 기준으로 오래된 것부터 정리
 // 오래된 줄부터 n줄 지우되 승인 대기 요청(학생이 아직 처리받지 못한 것)은 남긴다
 function _isPendingShopUseLog(l){
-  return !!l && l.type==='shop_use_request' && String(l.approval?.status||l.status||'pending')==='pending';
+  return !!l && (l.type==='shop_use_request' || l.type==='shop_refund_request') && String(l.approval?.status||l.status||'pending')==='pending';
 }
 function _dropOldLogs(logs, n){
   for(let i=0; n>0 && i<logs.length;){
@@ -10383,6 +10411,7 @@ async function loadPeskPurchases(){
     const purchases = purchSnap.exists()?(purchSnap.data().value||[]):[];
     _peskPurchasesCache = purchases;
     const logs = logSnap.exists()?(logSnap.data().value||[]):[];
+    _peskPurchaseLogCache = logs;
     const ownedRows = purchases
       .filter(p=>shopPurchaseRemainingForTeacher(p)>0)
       .slice()
@@ -10391,18 +10420,25 @@ async function loadPeskPurchases(){
         || String(a.studentName||'').localeCompare(String(b.studentName||''),'ko')
         || String(a.itemName||a.name||'').localeCompare(String(b.itemName||b.name||''),'ko')
       );
-    const pendingRows = logs.filter(l=>String(l.type||'')==='shop_use_request' && String(l.approval?.status || l.status || 'pending')==='pending').slice().reverse();
+    const pendingRows = logs.filter(_isPendingShopUseLog).slice().reverse();
 
     const ownedHtml = ownedRows.length===0
       ? '<div style="padding:10px;text-align:center;color:var(--hint);font-size:12px;">보유 중인 물품이 없어요.</div>'
-      : '<table class="student-table"><thead><tr><th>번호</th><th>학생</th><th>상품</th><th>수량</th></tr></thead><tbody>'
-        + ownedRows.map(p=>`<tr><td><span class="num">${p.studentNum||'—'}</span></td><td>${p.studentName||'—'}</td><td>${(p.icon||'')} ${p.itemName||p.name||'—'}</td><td style="font-weight:800;color:var(--pesk);">남음 × ${shopPurchaseRemainingForTeacher(p)}<div style="font-size:10px;color:var(--sub);font-weight:600;">전체 ${shopPurchaseQtyForTeacher(p)}${shopPurchaseUsedQtyForTeacher(p)?` · 사용 ${shopPurchaseUsedQtyForTeacher(p)}`:''}</div></td></tr>`).join('')
+      : '<table class="student-table"><thead><tr><th>번호</th><th>학생</th><th>상품</th><th>수량</th><th>처리</th></tr></thead><tbody>'
+        + ownedRows.map(p=>`<tr><td><span class="num">${p.studentNum||'—'}</span></td><td>${p.studentName||'—'}</td><td>${(p.icon||'')} ${p.itemName||p.name||'—'}</td><td style="font-weight:800;color:var(--pesk);">남음 × ${shopPurchaseRemainingForTeacher(p)}<div style="font-size:10px;color:var(--sub);font-weight:600;">전체 ${shopPurchaseQtyForTeacher(p)}${shopPurchaseUsedQtyForTeacher(p)?` · 사용 ${shopPurchaseUsedQtyForTeacher(p)}`:''}${Number(p.refundedQty)>0?` · 환불 ${Number(p.refundedQty)}`:''}</div></td><td>${shopPurchaseRefundableT(p)?`<button class="pt-btn minus" onclick="refundShopPurchaseByTeacher('${escHtml(p.id)}')">환불</button>`:`<span style="font-size:10px;color:var(--hint);">${p.paidWith==='xp'?'XP 결제':'보상'}</span>`}</td></tr>`).join('')
         + '</tbody></table>';
 
     const pendingHtml = pendingRows.length===0
       ? '<div style="padding:10px;text-align:center;color:var(--hint);font-size:12px;">승인 대기 요청이 없어요.</div>'
-      : '<table class="student-table"><thead><tr><th>시각</th><th>학생</th><th>상품</th><th>수량</th><th>처리</th></tr></thead><tbody>'
-        + pendingRows.map(l=>`<tr><td style="font-size:10px;">${l.date||l.createdAt||'—'}</td><td>${l.studentName||'—'}(${l.studentNum||'—'})</td><td>${(l.icon||'')} ${l.itemName||l.meta?.itemName||'—'}</td><td style="font-weight:800;">× ${l.qty||l.meta?.qty||1}</td><td><div style="display:flex;gap:4px;"><button class="pt-btn plus" onclick="approveShopUseByTeacher('${escHtml(l.id)}',true)">승인</button><button class="pt-btn minus" onclick="approveShopUseByTeacher('${escHtml(l.id)}',false)">반려</button></div></td></tr>`).join('')
+      : '<table class="student-table"><thead><tr><th>시각</th><th>학생</th><th>요청</th><th>상품</th><th>수량</th><th>처리</th></tr></thead><tbody>'
+        + pendingRows.map(l=>{
+          const isRefund = l.type==='shop_refund_request';
+          const kind = isRefund ? '<span style="color:#c2410c;font-weight:800;">🔁 환불</span>' : '🎫 사용';
+          const btns = isRefund
+            ? `<button class="pt-btn plus" onclick="refundShopPurchaseByTeacher('${escHtml(l.purchaseId||l.meta?.purchaseId||'')}','${escHtml(l.id)}')">승인</button><button class="pt-btn minus" onclick="rejectShopRefundRequest('${escHtml(l.id)}')">반려</button>`
+            : `<button class="pt-btn plus" onclick="approveShopUseByTeacher('${escHtml(l.id)}',true)">승인</button><button class="pt-btn minus" onclick="approveShopUseByTeacher('${escHtml(l.id)}',false)">반려</button>`;
+          return `<tr><td style="font-size:10px;">${l.date||l.createdAt||'—'}</td><td>${escHtml(l.studentName||'—')}(${l.studentNum||'—'})</td><td>${kind}</td><td>${(l.icon||'')} ${escHtml(l.itemName||l.meta?.itemName||'—')}</td><td style="font-weight:800;">× ${l.qty||l.meta?.qty||1}</td><td><div style="display:flex;gap:4px;">${btns}</div></td></tr>`;
+        }).join('')
         + '</tbody></table>';
 
     el.innerHTML =
@@ -10421,6 +10457,162 @@ async function loadPeskPurchases(){
       + ownedHtml
       + '</div>';
   }catch(e){el.textContent='❌ 로드 실패: '+e.message;}
+}
+/* ── 상점 환불 (교사) ──
+   학급 화폐로 산 물건(상점 구매·경매 낙찰)의 아직 안 쓴 수량만 돌려받는다.
+   XP 결제·보스 보상은 학급 화폐가 오가지 않았으므로 환불 대상이 아니다.
+   사용 승인 대기 중인 수량은 환불할 수 없다 (먼저 반려해야 한다). */
+let _peskPurchaseLogCache = [];
+function shopPurchaseRefundableT(p){
+  if(!p || !p.id) return false;
+  if(p.paidWith==='xp' || p.paidWith==='reward' || p.source==='boss_quest') return false;
+  return Number(p.price||0) > 0 && shopPurchaseRemainingForTeacher(p) > 0;
+}
+function _pendingUseQtyForPurchase(logs, purchId, exceptId){
+  return (logs||[]).filter(l=>_isPendingShopUseLog(l)
+      && String(l.id||'')!==String(exceptId||'')
+      && String(l.purchaseId || l.meta?.purchaseId || '')===String(purchId))
+    .reduce((s,l)=>s + (Number(l.qty || l.meta?.qty || 1) || 0), 0);
+}
+async function refundShopPurchaseByTeacher(purchId, requestId){
+  if(!window._fbReady||!window._db) return showToast('⚠️ Firebase 미연결');
+  const p = (_peskPurchasesCache||[]).find(x=>String(x.id||'')===String(purchId));
+  if(!p || !shopPurchaseRefundableT(p)) return showToast(requestId ? '⚠️ 이 요청의 물건을 찾을 수 없거나 이미 다 썼어요. 반려해 주세요' : '⚠️ 환불할 수 있는 물건이 아니에요');
+  const remain = shopPurchaseRemainingForTeacher(p);
+  const req = requestId ? (_peskPurchaseLogCache||[]).find(l=>String(l.id)===String(requestId)) : null;
+  const reqQty = req ? Math.min(remain, Number(req.qty || req.meta?.qty || 1) || 1) : remain;
+  const unit = Number(p.price||0);
+  const name = p.itemName || p.name || '상품';
+  const form = await openAppFormModal({
+    title: requestId ? '🔁 환불 요청 승인' : '🔁 상점 환불',
+    help: (requestId ? '학생이 보낸 환불 요청이에요.\n' : '') + `${p.studentName||''}(${p.studentNum||'—'}) 학생의 "${name}"을(를) 환불해요.\n`
+      + `안 쓴 수량: ${remain}개 · 산 값: 1개당 ${unit.toLocaleString()}${C()}\n`
+      + `환불하면 물건이 학생 「내 물건」에서 빠지고, 돈은 학생에게 돌아가요.`
+      + (p.paidWith==='auction' ? '' : ' 재고가 정해진 상품이면 재고도 다시 늘어나요.'),
+    submitText: requestId ? '승인하고 환불' : '환불',
+    submitClass: 'btn-coral',
+    fields: [
+      {name:'qty', label:`환불 수량 (최대 ${remain}개)`, type:'number', value:reqQty, min:1, step:1, required:true},
+      {name:'unit', label:`1개당 돌려줄 금액 (${C()})`, type:'number', value:unit, min:0, step:1, required:true}
+    ]
+  });
+  if(!form) return;
+  const qty = Number(form.qty), unitBack = Number(form.unit);
+  if(!Number.isInteger(qty) || qty < 1 || qty > remain) return showToast(`⚠️ 환불 수량은 1~${remain}개로 적어 주세요`);
+  if(!Number.isSafeInteger(unitBack) || unitBack < 0) return showToast('⚠️ 금액을 0 이상의 정수로 적어 주세요');
+  const amount = qty * unitBack;
+  if(!Number.isSafeInteger(amount)) return showToast('⚠️ 금액이 너무 커요');
+
+  try{
+    let out = null;
+    await economyTxn(['tesk-students','pesk-purchases','pesk-purchase-log','tesk-shop'], docs=>{
+      const logs = docs['pesk-purchase-log'] || [];
+      if(requestId){
+        // 학생 요청 승인: 요청을 같은 트랜잭션에서 '승인'으로 바꾼다
+        const rIdx = logs.findIndex(l=>String(l.id)===String(requestId));
+        if(rIdx < 0) throw new Error('REQUEST_NOT_FOUND');
+        if(!_isPendingShopUseLog(logs[rIdx]) || logs[rIdx].type!=='shop_refund_request') throw new Error('ALREADY_HANDLED');
+        logs[rIdx] = {...logs[rIdx], status:'approved',
+          approval:{...(logs[rIdx].approval||{}), status:'approved', approverName:'교사', decidedAt:new Date().toISOString(), qty, unit:unitBack}};
+        docs['pesk-purchase-log'] = logs;
+      } else {
+        docs['pesk-purchase-log'] = undefined;   // 읽기만 (승인 대기 확인용) — 쓰지 않는다
+      }
+      const purchases = (docs['pesk-purchases'] || []).slice();
+      const pIdx = purchases.findIndex(x=>String(x.id||'')===String(purchId));
+      if(pIdx < 0) throw new Error('PURCHASE_NOT_FOUND');
+      const latest = {...purchases[pIdx]};
+      if(!shopPurchaseRefundableT(latest)) throw new Error('NOT_REFUNDABLE');
+      const free = shopPurchaseRemainingForTeacher(latest) - _pendingUseQtyForPurchase(logs, purchId, requestId);
+      if(qty > free) throw new Error('QTY_RESERVED:' + Math.max(0, free));
+
+      const allStudents = (docs['tesk-students'] || []).slice();
+      const sIdx = allStudents.findIndex(s=>Number(s.num)===Number(latest.studentNum||0));
+      if(sIdx < 0) throw new Error('STUDENT_NOT_FOUND');
+      const before = Number(allStudents[sIdx].points||0);
+      allStudents[sIdx] = {...allStudents[sIdx], points: before + amount};
+
+      // 구매 기록: 수량을 줄인다. 남은 게 없고 쓴 것도 없으면 기록을 지운다.
+      const used = shopPurchaseUsedQtyForTeacher(latest);
+      const newQty = shopPurchaseQtyForTeacher(latest) - qty;
+      if(newQty <= 0){
+        purchases.splice(pIdx, 1);
+      } else {
+        latest.qty = newQty;
+        latest.usedQty = used;
+        latest.refundedQty = (Number(latest.refundedQty)||0) + qty;
+        if(used >= newQty) latest.status = 'used_all';
+        purchases[pIdx] = latest;
+      }
+
+      // 재고 되돌리기 (재고가 정해진 일반 상품만)
+      let stockBack = false;
+      if(latest.paidWith!=='auction' && Array.isArray(docs['tesk-shop'])){
+        const shop = docs['tesk-shop'].slice();
+        const iIdx = shop.findIndex(x=>x && latest.itemId && String(x.id)===String(latest.itemId));
+        if(iIdx >= 0 && shop[iIdx].stock !== undefined && Number(shop[iIdx].stock) !== -1){
+          shop[iIdx] = {...shop[iIdx], stock: Number(shop[iIdx].stock||0) + qty};
+          docs['tesk-shop'] = shop; stockBack = true;
+        }
+      }
+      if(!stockBack) docs['tesk-shop'] = undefined;
+
+      docs['tesk-students'] = allStudents;
+      docs['pesk-purchases'] = purchases;
+      out = {allStudents, purchases, shop: docs['tesk-shop'], before, after: before + amount, stu: allStudents[sIdx]};
+    });
+
+    students = out.allStudents;
+    saveLocal('tesk-students', students);
+    _peskPurchasesCache = out.purchases;
+    if(out.shop){ shopItems = out.shop; saveLocal('tesk-shop', shopItems); }
+    await pushTeacherEconLog({
+      type:'shop_refund',
+      studentNum: out.stu.num,
+      studentName: out.stu.name || p.studentName || '',
+      accountUid: p.accountUid || '',
+      delta: amount,
+      balanceBefore: out.before,
+      balanceAfter: out.after,
+      detail: `${name}${qty>1?' ×'+qty:''} 환불`,
+      meta:{purchaseId: purchId, itemId: p.itemId||'', itemName: name, qty, unit: unitBack, paidWith: p.paidWith||'coin', requestId: requestId||''}
+    });
+    addActivity(`🔁 ${out.stu.name||''} 학생 "${name}" ${qty}개 환불 (+${amount.toLocaleString()}${C()})`);
+    showToast(`✅ ${amount.toLocaleString()}${C()} 환불했어요`);
+    renderEconomy();
+    renderStudents();
+    loadPeskPurchases();
+  }catch(e){
+    const msg = String(e?.message||'');
+    if(msg==='PURCHASE_NOT_FOUND') return showToast('⚠️ 구매 기록을 찾을 수 없어요. 새로고침해 주세요');
+    if(msg==='NOT_REFUNDABLE') return showToast('⚠️ 이미 다 썼거나 환불할 수 없는 물건이에요');
+    if(msg==='STUDENT_NOT_FOUND') return showToast('⚠️ 학생을 찾을 수 없어요');
+    if(msg==='REQUEST_NOT_FOUND') return showToast('⚠️ 요청을 찾을 수 없어요. 새로고침해 주세요');
+    if(msg==='ALREADY_HANDLED') return showToast('⚠️ 이미 처리된 요청이에요');
+    if(msg.startsWith('QTY_RESERVED:')) return showToast(`⚠️ 사용 승인 대기 중인 수량이 있어요. 지금 환불할 수 있는 건 ${msg.split(':')[1]}개예요`);
+    showToast('⚠️ 환불 실패: ' + msg);
+  }
+}
+async function rejectShopRefundRequest(requestId){
+  if(!window._fbReady||!window._db) return showToast('⚠️ Firebase 미연결');
+  if(!await openAppConfirmModal({title:'환불 요청 반려', message:'이 환불 요청을 반려할까요?\n학생은 물건을 그대로 가지고 있어요.', submitText:'반려', danger:true})) return;
+  try{
+    await economyTxn(['pesk-purchase-log'], docs=>{
+      const logs = docs['pesk-purchase-log'] || [];
+      const i = logs.findIndex(l=>String(l.id)===String(requestId));
+      if(i < 0) throw new Error('REQUEST_NOT_FOUND');
+      if(!_isPendingShopUseLog(logs[i]) || logs[i].type!=='shop_refund_request') throw new Error('ALREADY_HANDLED');
+      logs[i] = {...logs[i], status:'rejected', approval:{...(logs[i].approval||{}), status:'rejected', approverName:'교사', decidedAt:new Date().toISOString()}};
+      docs['pesk-purchase-log'] = logs;
+    });
+    showToast('환불 요청을 반려했어요');
+    loadPeskPurchases();
+  }catch(e){
+    const msg = String(e?.message||'');
+    if(msg==='REQUEST_NOT_FOUND') return showToast('⚠️ 요청을 찾을 수 없어요');
+    if(msg==='ALREADY_HANDLED') return showToast('⚠️ 이미 처리된 요청이에요');
+    showToast('⚠️ 처리 실패: ' + msg);
+  }
 }
 async function approveShopUseByTeacher(requestId, approved){
   if(!window._fbReady||!window._db) return showToast('⚠️ Firebase 미연결');
@@ -10442,7 +10634,7 @@ async function approveShopUseByTeacher(requestId, approved){
       const idx=logs.findIndex(l=>String(l.id)===String(requestId));
       if(idx<0) throw new Error('REQUEST_NOT_FOUND');
       const curStatus=String(logs[idx].approval?.status || logs[idx].status || 'pending');
-      if(curStatus!=='pending') throw new Error('ALREADY_HANDLED');
+      if(curStatus!=='pending' || logs[idx].type!=='shop_use_request') throw new Error('ALREADY_HANDLED');
       const itemName=logs[idx].itemName || logs[idx].meta?.itemName || '상품';
       logs[idx].approval={...(logs[idx].approval||{}),status:approved?'approved':'rejected',approverName:'교사',decidedAt:new Date().toISOString()};
       logs[idx].status=approved?'approved':'rejected';
@@ -10558,7 +10750,7 @@ async function rejectAllPendingShopUse(){
   if(!window._fbReady||!window._db) return showToast('⚠️ Firebase 미연결');
   if(!await openAppConfirmModal({
     title:'대기 요청 전체 반려',
-    message:'승인 대기 중인 사용 요청을 모두 반려할까요?\n학생 보유 수량은 변하지 않고, 학생이 다시 요청할 수 있어요.',
+    message:'승인 대기 중인 사용·환불 요청을 모두 반려할까요?\n학생 보유 수량은 변하지 않고, 학생이 다시 요청할 수 있어요.',
     submitText:'전체 반려',
     danger:true
   })) return;
@@ -10571,8 +10763,7 @@ async function rejectAllPendingShopUse(){
       const logs=logSnap.exists() ? (logSnap.data().value||[]) : [];
       rejected=0;
       logs.forEach(l=>{
-        if(String(l.type||'')!=='shop_use_request') return;
-        if(String(l.approval?.status || l.status || 'pending')!=='pending') return;
+        if(!_isPendingShopUseLog(l)) return;
         l.approval={...(l.approval||{}),status:'rejected',approverName:'교사',decidedAt:new Date().toISOString(),bulk:true};
         l.status='rejected';
         rejected++;
@@ -16596,9 +16787,11 @@ async function addStudent(){
   if(!num||num<=0) return showToast('⚠️ 번호를 입력하세요 (1 이상)');
   if(!name) return showToast('⚠️ 이름을 입력하세요');
   if(students.find(s=>Number(s.num)===num)) return showToast('⚠️ '+num+'번은 이미 존재해요');
-  const next = students.concat({num,name,points:0,job:'',salary:0}).sort((a,b)=>a.num-b.num);
+  const gender = document.getElementById('add-stu-gender')?.value || '';
+  const next = students.concat({num,name,points:0,job:'',salary:0,...(gender==='m'||gender==='f'?{gender}:{})}).sort((a,b)=>a.num-b.num);
   try{ await saveStudentRosterPreservingMoney(next, {addNums:[num]}); }
   catch(e){ renderStudents(); return showToast('⚠️ '+e.message); }
+  const gSel=document.getElementById('add-stu-gender'); if(gSel) gSel.value='';
   closeModal('modal-add-student');renderStudents();showToast(`👤 ${name} 학생이 추가됐어요!`);
 }
 async function bulkAddStudents(){

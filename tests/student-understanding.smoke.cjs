@@ -98,7 +98,7 @@ async function xlsx(rows){
   assert.match(await f.locator('#su-class').innerText(),/김하늘과 이서준 사이 갈등/);
   await f.locator('#su-class').screenshot({path:path.join(out,'5-class.png')});
   // 7. 자리배치: 갈등 쌍은 짝이 아님
-  await f.evaluate(()=>{TeskUnderstanding.setTab('seats');renderFriends();});
+  await f.evaluate(()=>{goPage('checklist');showFileTab('life','seats');});   // 자리배치는 생활 체크리스트 탭으로 옮겼다 (2026-12-17)
   await f.locator('#su-seat-panel [data-seat=rows]').fill('2');await f.locator('#su-seat-panel [data-seat=cols]').fill('4');
   await f.locator('[data-seat-make]').click();await f.locator('.su-seat').first().waitFor();
   const grid=await f.evaluate(()=>JSON.parse(localStorage.getItem('tesk-seats')).grid);

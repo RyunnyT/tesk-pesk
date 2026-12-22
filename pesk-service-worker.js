@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v71-links';
+const PESK_CACHE = 'pesk-shell-v72-seatsex';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -21,9 +21,9 @@ const PESK_ASSETS = [
   './shared/class-links.js?v=20261202links1',
   './shared/econ-guard.js?v=20261117a',
   './shared/usage-meter.js?v=20261117a',
-  './shared/econ-core.js?v=20261112auc',
-  './shared/pesk-econ-ui.js?v=20261112auc',
-  './shared/pesk-seat-auction.js?v=20261009seat3',
+  './shared/econ-core.js?v=20261207seat',
+  './shared/pesk-econ-ui.js?v=20261207seat',
+  './shared/pesk-seat-auction.js?v=20261207seat',
   './shared/pesk-learning-sync.js?v=20260918',
   './shared/peer-survey.js?v=20260920',
   './shared/pesk-combat.js?v=20261005arena1',

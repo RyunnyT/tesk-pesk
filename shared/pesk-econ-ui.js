@@ -4,7 +4,7 @@ let classFund = null;                 // EconCore.fundState
 let classAuctions = [];               // 경매 목록
 let bankRules = null;                 // EconCore.bankSettings
 let wealthRules = null;               // EconCore.wealthSettings
-let _shopEconPullAt = 0, _shopEconPullBusy = false;
+let _shopEconPullAt = {}, _shopEconPullBusy = false;
 
 function applyEconExtras({fund, auctions, bank, wealth} = {}){
   if(fund !== undefined) classFund = window.EconCore.fundState(fund);
@@ -16,16 +16,32 @@ function myBankRules(){ return bankRules || window.EconCore.bankSettings(null); 
 function myWealthRules(){ return wealthRules || window.EconCore.wealthSettings(null); }
 
 /* 상점 화면용 자료 — 거래 로그(사용 요청)·공동 기금·경매. 실시간으로 받지 않고 상점을 볼 때만 가져온다.
-   (거래 로그는 큰 문서라 실시간으로 받으면 정답 하나마다 학생 모두에게 다시 내려갔다) */
-async function pullShopEconomy(force){
+   (거래 로그는 큰 문서라 실시간으로 받으면 정답 하나마다 학생 모두에게 다시 내려갔다)
+   보고 있는 탭에 필요한 문서만 읽는다 — 경매 탭은 경매 문서 하나만 (예전엔 경매를 보는 동안 1분마다 세 문서를 읽었다).
+   열린 경매가 없으면 경매 탭에서도 5분에 한 번만 읽는다. */
+function shopEconKeysForTab(){
+  if(typeof shopPanelTab !== 'undefined' && shopPanelTab === 'auction') return ['pesk-auctions'];
+  const keys = ['pesk-purchase-log', 'pesk-auctions'];
+  if(window.EconCore && window.EconCore.FEATURES && window.EconCore.FEATURES.fund) keys.push('pesk-class-fund');
+  return keys;
+}
+async function pullShopEconomy(force, onlyKeys){
   if(!window._fbReady || !window._db || !roomId || _shopEconPullBusy) return;
-  if(!force && (document.hidden || Date.now() - _shopEconPullAt < 20000)) return;
-  _shopEconPullBusy = true; _shopEconPullAt = Date.now();
+  if(!force && document.hidden) return;
+  const now = Date.now();
+  const gapFor = k => k === 'pesk-auctions' && !openAuctionCount() && typeof shopPanelTab !== 'undefined' && shopPanelTab === 'auction' ? 300000 : 20000;
+  const keys = (onlyKeys || shopEconKeysForTab()).filter(k => force || now - (_shopEconPullAt[k] || 0) >= gapFor(k));
+  if(!keys.length) return;
+  _shopEconPullBusy = true;
+  keys.forEach(k => { _shopEconPullAt[k] = now; });
   try{
-    const snaps = await Promise.all(['pesk-purchase-log','pesk-class-fund','pesk-auctions'].map(k =>
-      window._fsGetDoc(window._fsDoc(window._db,'classrooms',roomId,'data',k))));
-    purchaseLogs = snaps[0].exists() ? (snaps[0].data().value || []) : [];
-    applyEconExtras({fund: snaps[1].exists() ? snaps[1].data().value : null, auctions: snaps[2].exists() ? snaps[2].data().value : []});
+    const snaps = await Promise.all(keys.map(k => window._fsGetDoc(window._fsDoc(window._db,'classrooms',roomId,'data',k))));
+    const got = {};
+    keys.forEach((k, i) => { got[k] = snaps[i]; });
+    if(got['pesk-purchase-log']) purchaseLogs = got['pesk-purchase-log'].exists() ? (got['pesk-purchase-log'].data().value || []) : [];
+    applyEconExtras({
+      fund: got['pesk-class-fund'] ? (got['pesk-class-fund'].exists() ? got['pesk-class-fund'].data().value : null) : undefined,
+      auctions: got['pesk-auctions'] ? (got['pesk-auctions'].exists() ? got['pesk-auctions'].data().value : []) : undefined});
     const panel = document.getElementById('panel-shop');
     if(panel && panel.style.display !== 'none') panel.innerHTML = buildShopPanel(getMyStudent());
   }catch(e){ console.warn('상점 자료 불러오기 실패', e); }
@@ -251,18 +267,25 @@ async function bidAuction(id){
     alert(m.startsWith('BID_TOO_LOW:') ? '최소 ' + Number(m.split(':')[1]).toLocaleString() + ' 🪙 이상 불러야 해요.'
       : m.startsWith('NOT_ENOUGH_CASH:') ? '현금이 부족해요. (필요 ' + Number(m.split(':')[1]).toLocaleString() + ' 🪙)'
       : m === 'AUCTION_ENDED' || m === 'AUCTION_CLOSED' ? '이 경매는 마감됐어요.' : '입찰하지 못했어요. 잠시 후 다시 시도해 주세요.');
-    await pullShopEconomy(true);
+    await refreshAuctions(true);
     return;
   }finally{ _bidBusy = false; }
   applyStudentsList(out.list);
   applyEconExtras({auctions: out.auctions});
   addTxn('🔨 경매 입찰 (' + out.title + ')', out.pay, 'spend');
-  void pushEconLog({type:'auction_bid', detail:'경매 입찰: ' + out.title, delta:-out.pay, balanceBefore:out.before, balanceAfter:out.after, meta:{auctionId:id, bid:amt}});
-  if(out.refundRow) void pushEconLog({type:'auction_refund', studentNum:out.refundRow.num, studentName:out.refundRow.name, accountUid:'', actor:'system',
-    detail:'경매 환불 (낙찰권에서 밀려남): ' + out.title, delta:out.refundRow.amount, balanceBefore:out.refundRow.before, balanceAfter:out.refundRow.after, meta:{auctionId:id}});
+  void pushEconLogs([{type:'auction_bid', detail:'경매 입찰: ' + out.title, delta:-out.pay, balanceBefore:out.before, balanceAfter:out.after, meta:{auctionId:id, bid:amt}}]
+    .concat(out.refundRow ? [{type:'auction_refund', studentNum:out.refundRow.num, studentName:out.refundRow.name, accountUid:'', actor:'system',
+      detail:'경매 환불 (낙찰권에서 밀려남): ' + out.title, delta:out.refundRow.amount, balanceBefore:out.refundRow.before, balanceAfter:out.refundRow.after, meta:{auctionId:id}}] : []));
   showFeedbackNotice(out.qty > 1 ? '🔨 입찰했어요! 지금 낙찰권 안에 있어요.' : '🔨 입찰했어요! 지금 최고 입찰자예요.');
   const panel = document.getElementById('panel-shop');
   if(panel) panel.innerHTML = buildShopPanel(getMyStudent());
+}
+/* 경매 문서 하나만 새로 읽는다. 버튼을 연달아 눌러도 5초에 한 번만 읽는다. */
+let _aucRefreshAt = 0;
+async function refreshAuctions(force){
+  if(!force && Date.now() - _aucRefreshAt < 5000) return;
+  _aucRefreshAt = Date.now();
+  await pullShopEconomy(true, ['pesk-auctions']);
 }
 function openAuctionCount(){
   return (classAuctions || []).filter(a => a && (a.status || 'open') === 'open' && !(a.endsAt && new Date(a.endsAt).getTime() <= Date.now())).length;

@@ -299,7 +299,15 @@
   const rows=Number(raw.rows)||4,cols=Number(raw.cols)||6;
   return {rows,cols,pairDesks:raw.pairDesks!==false,front:Array.isArray(raw.front)?raw.front.map(Number):[],
    voids:Array.isArray(raw.voids)?raw.voids.map(Number).filter(i=>i>=0&&i<rows*cols):[],   // 책상 없는 칸 (자리 경매 화면에서 만든다)
-   apart:Array.isArray(raw.apart)?raw.apart.filter(p=>Array.isArray(p)&&p.length===2).map(p=>p.map(Number)):[],grid:Array.isArray(raw.grid)?raw.grid:null,seed:Number(raw.seed)||1,createdAt:raw.createdAt||''};
+   apart:Array.isArray(raw.apart)?raw.apart.filter(p=>Array.isArray(p)&&p.length===2).map(p=>p.map(Number)):[],grid:Array.isArray(raw.grid)?raw.grid:null,seed:Number(raw.seed)||1,createdAt:raw.createdAt||'',
+   fixed:raw.fixed&&typeof raw.fixed==='object'?raw.fixed:{},fixedFrom:raw.fixedFrom||''};   // fixed: 자리 경매 낙찰 자리 {자리: 번호}
+ }
+ /* 고정 자리(경매 낙찰)는 지금 줄·칸 안에 있고 명단에 있는 학생만 */
+ function fixedNow(st,rows,cols){
+  const n=rows*cols,nums=new Set(roster().map(s=>Number(s.num))),out={};
+  if(rows!==st.rows||cols!==st.cols)return out;
+  Object.entries(st.fixed||{}).forEach(([k,v])=>{const i=Number(k);if(i>=0&&i<n&&!st.voids.includes(i)&&nums.has(Number(v)))out[i]=Number(v);});
+  return out;
  }
  function seatRelations(st){
   const roundId=currentRound(),rel={conflict:[],distant:[],discomfort:[],close:[],warm:[],lowAcceptance:[],keepApart:st.apart,front:st.front};
@@ -330,20 +338,21 @@
    +'<p class="peer-muted">반영한 자료: '+E(sources.join(' · '))+'</p>'
    +'<div class="obs-toolbar"><label>줄<input type="number" min="1" max="10" value="'+st.rows+'" data-seat="rows"></label><label>칸<input type="number" min="1" max="12" value="'+st.cols+'" data-seat="cols"></label>'
    +'<label class="obs-type-pick"><input type="checkbox" data-seat="pair" '+(st.pairDesks?'checked':'')+'> 두 명씩 짝 책상</label>'
-   +'<button type="button" class="btn btn-primary" data-seat-make>추천 배치 만들기</button>'+(plan?'<button type="button" class="btn btn-secondary" data-seat-again>다른 배치 보기</button><button type="button" class="btn btn-secondary" data-seat-print>🖨️ 인쇄</button>':'')+'</div>'
+   +'<button type="button" class="btn btn-primary" data-seat-make>추천 배치 만들기</button><button type="button" class="btn btn-secondary" data-seat-random>🎲 랜덤 배치</button>'+(plan?'<button type="button" class="btn btn-secondary" data-seat-again>다른 배치 보기</button><button type="button" class="btn btn-secondary" data-seat-print>🖨️ 인쇄</button>':'')+'</div>'
    +'<details class="su-seat-opts"><summary>앞자리·떨어뜨리기 지정 (선택)</summary>'
    +'<div class="obs-field"><span>앞쪽에 앉힐 학생</span><div class="obs-chip-wrap">'+roster().map(s=>'<button type="button" class="obs-pick'+(st.front.includes(Number(s.num))?' involved':'')+'" data-seat-front="'+s.num+'">'+E(s.name)+'</button>').join('')+'</div></div>'
    +'<div class="obs-toolbar"><label>떨어뜨릴 학생<select data-apart-a>'+opts+'</select></label><label>와(과)<select data-apart-b>'+opts+'</select></label><button type="button" class="btn btn-secondary" data-apart-add>추가</button></div>'
    +(st.apart.length?'<div class="obs-chip-wrap">'+st.apart.map((p,i)=>'<span class="obs-student involved">'+E(nameOf(p[0])+' ↔ '+nameOf(p[1]))+' <button type="button" class="su-x" data-apart-del="'+i+'" aria-label="빼기">×</button></span>').join('')+'</div>':'')
    +'</details>'
-   +(plan?seatGrid(plan)+'<p class="peer-muted">자리 두 개를 차례로 누르면 서로 바꿀 수 있어요.</p>'+seatNotes(plan):'')+'</section>';
+   +(Object.keys(fixedNow(st,st.rows,st.cols)).length?'<p class="peer-muted">🔒 자리 경매 낙찰 자리 '+Object.keys(fixedNow(st,st.rows,st.cols)).length+'개는 추천·랜덤 배치에서도 그대로 둬요. <button type="button" class="btn btn-sm btn-secondary" data-seat-unfix>고정 풀기</button></p>':'')
+   +(plan?seatGrid({...plan,fixed:fixedNow(st,st.rows,st.cols)})+'<p class="peer-muted">자리 두 개를 차례로 누르면 서로 바꿀 수 있어요.</p>'+seatNotes(plan):'<p class="peer-muted">아직 자리표가 없어요. [추천 배치 만들기]나 [🎲 랜덤 배치]를 눌러 보세요.</p>')+'</section>';
  }
  function seatGrid(p){
   let html='<div class="su-board">교탁</div><div class="su-seats" style="grid-template-columns:repeat('+p.cols+',minmax(0,1fr))">';
   for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){const i=r*p.cols+c,n=p.grid[i];
    if((p.voids||[]).includes(i)){html+='<div class="su-seat empty" style="visibility:hidden" aria-hidden="true"></div>';continue;}   // 책상 없는 칸
    const watch=p.notes.some(x=>x.kind==='watch'&&(x.a===n||x.b===n));
-   html+='<button type="button" class="su-seat'+(n==null?' empty':'')+(watch?' watch':'')+(seatPick===i?' picked':'')+(p.pairDesks&&c%2===0?' left':'')+(p.pairDesks&&c%2===1?' right':'')+'" data-seat-i="'+i+'">'+(n==null?'빈자리':'<b>'+E(nameOf(n))+'</b><small>'+n+'번</small>')+'</button>';}
+   html+='<button type="button" class="su-seat'+(n==null?' empty':'')+(watch?' watch':'')+(seatPick===i?' picked':'')+(p.pairDesks&&c%2===0?' left':'')+(p.pairDesks&&c%2===1?' right':'')+'" data-seat-i="'+i+'">'+(n==null?'빈자리':'<b>'+(p.fixed&&Number(p.fixed[i])===Number(n)?'🔒 ':'')+E(nameOf(n))+'</b><small>'+n+'번</small>')+'</button>';}
   return html+'</div>';
  }
  function seatNotes(p){
@@ -356,6 +365,8 @@
   bindSeats(el.querySelector('#su-seat-panel'));
  }
  function saveSeats(next){save('tesk-seats',next);}
+ /* 줄·칸이 바뀌면 옛 칸 번호로 적힌 경매 낙찰 고정을 푼다 (그대로 두면 다음 배치 때 엉뚱한 자리에 앉는다) */
+ const keepFixed=(st,rows,cols)=>rows===st.rows&&cols===st.cols?{}:{fixed:{},fixedFrom:''};
  function redrawSeats(){const box=document.getElementById('su-seat-panel');if(!box)return;box.innerHTML=seatsHtml();bindSeats(box);}
  function makePlan(seed){
   const st=seatState(),box=document.getElementById('su-seat-panel');
@@ -364,12 +375,30 @@
   try{
    const voids=rows===st.rows&&cols===st.cols?st.voids:[];   // 줄·칸을 바꾸면 책상 없는 칸 표시는 지운다
    const p=root.SeatPlanner.plan({students:roster(),rows,cols,pairDesks,relations:seatRelations({...st,rows,cols}),seed,voids});
-   saveSeats({...st,rows,cols,pairDesks,voids,grid:p.grid,seed,createdAt:new Date().toISOString()});seatPick=null;redrawSeats();
+   const fixed=fixedNow(st,rows,cols),EC=root.EconCore;
+   // 경매 낙찰 자리는 추천 배치 뒤에도 그 학생이 앉는다 (원래 그 자리에 놓인 학생은 빈 곳으로)
+   const grid=Object.keys(fixed).length&&EC?EC.applySeatWinners(p.grid,rows,cols,fixed,roster().map(s=>Number(s.num)),voids):p.grid;
+   saveSeats({...st,...keepFixed(st,rows,cols),rows,cols,pairDesks,voids,grid,seed,createdAt:new Date().toISOString()});seatPick=null;redrawSeats();
   }catch(err){showToast('⚠️ '+err.message);}
+ }
+ /* 🎲 랜덤 배치: 경매 낙찰 자리(🔒)는 그대로, 나머지 학생은 섞어서 앞자리부터 */
+ function randomPlan(){
+  const st=seatState(),box=document.getElementById('su-seat-panel'),EC=root.EconCore;
+  if(!EC||!EC.shuffleSeats){showToast('⚠️ 랜덤 배치를 불러오지 못했어요. 새로고침해 주세요');return;}
+  const rows=Math.max(1,Math.min(10,Number(box?.querySelector('[data-seat=rows]')?.value)||st.rows)),cols=Math.max(1,Math.min(12,Number(box?.querySelector('[data-seat=cols]')?.value)||st.cols));
+  const pairDesks=box?.querySelector('[data-seat=pair]')?.checked??st.pairDesks;
+  const voids=rows===st.rows&&cols===st.cols?st.voids:[];
+  const nums=roster().map(s=>Number(s.num));
+  if(rows*cols-voids.length<nums.length)showToast('⚠️ 책상('+(rows*cols-voids.length)+')이 학생 수('+nums.length+')보다 적어서 몇 명은 자리가 없어요');
+  const grid=EC.shuffleSeats(rows,cols,nums,voids,fixedNow(st,rows,cols));
+  saveSeats({...load('tesk-seats',{}),...keepFixed(st,rows,cols),rows,cols,pairDesks,voids,grid,createdAt:new Date().toISOString()});seatPick=null;redrawSeats();
+  showToast('🎲 자리를 랜덤으로 정했어요');
  }
  function bindSeats(box){
   if(!box)return;const st=seatState();
   box.querySelector('[data-seat-make]').onclick=()=>makePlan(st.seed);
+  box.querySelector('[data-seat-random]').onclick=()=>randomPlan();
+  box.querySelector('[data-seat-unfix]')?.addEventListener('click',()=>{const s=seatState();saveSeats({...load('tesk-seats',{}),fixed:{},fixedFrom:''});redrawSeats();showToast('경매 낙찰 자리 고정을 풀었어요');});
   box.querySelector('[data-seat-again]')?.addEventListener('click',()=>makePlan(st.seed+1));
   box.querySelector('[data-seat-print]')?.addEventListener('click',()=>{const s=seatState();printHtml('자리배치','<header class="su-head"><div><small>'+E(root.settings?.className||'')+'</small><h3>자리배치</h3></div><span>'+E(new Date().toLocaleDateString('ko-KR'))+'</span></header>'+seatGrid({...s,notes:[]}));});
   box.querySelectorAll('[data-seat-front]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.seatFront),s=seatState();s.front=s.front.includes(n)?s.front.filter(x=>x!==n):[...s.front,n];saveSeats(s);redrawSeats();});
