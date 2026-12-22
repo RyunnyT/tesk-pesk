@@ -29,3 +29,19 @@ test('어제보다 설명 없이 줄면 rollback, 여러 명이면 한꺼번에 
 test('음수 잔액',()=>{
   assert.equal(A.check({students:[{num:1,points:-5}],logs:[],today:'2026-11-17'})[0].kind,'negative');
 });
+test('모험 정답 보상 하루 합계 줄이 매점 구매와 겹쳐도 어긋남으로 잡지 않는다 (2026-12-17)',()=>{
+  // 100에서 시작 → 정답 +10 → 매점 -50 (60) → 정답 +10 (70). 정답 보상은 하루 한 줄(100→70, 합계 +20, 2번)로 나중에 올라간다.
+  const shop=log(1,T0+2000,110,60,'매점 구매');
+  const qz={...log(1,T0+9000,100,70,'모험 학습 정답 보상 (하루 합계)'),type:'quiz_reward',delta:20,count:2,meta:{date:'2026-11-17'}};
+  const before=log(1,T0,0,100,'포인트 지급');
+  assert.deepEqual(A.check({students:[{num:1,points:70}],logs:[before,shop,qz],today:'2026-11-17'}),[]);
+  // 합계 줄로 설명할 수 없을 만큼 벌어지면 여전히 잡는다
+  const r=A.check({students:[{num:1,points:70}],logs:[before,{...shop,balanceBefore:500},qz],today:'2026-11-17'});
+  assert.equal(r[0].kind,'gap');
+});
+test('하루 합계 줄은 rollback 계산에서 실제 금액만 더한다',()=>{
+  const snapshots=[{date:'2026-11-16',balances:{1:[100,0,0]}}];
+  const day=Date.parse('2026-11-17T10:00:00+09:00');
+  const logs=[log(1,day,100,40,'매점 구매'),{...log(1,day+5000,100,60,'모험 학습 정답 보상 (하루 합계)'),type:'quiz_reward',delta:20,count:2,meta:{date:'2026-11-17'}}];
+  assert.deepEqual(A.check({students:[{num:1,points:60}],logs,snapshots,today:'2026-11-17'}),[]);
+});

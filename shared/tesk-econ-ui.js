@@ -505,6 +505,11 @@ function seatChartNow(){
   const voids = Array.isArray(raw.voids) ? raw.voids.map(Number).filter(i => i >= 0 && i < rows * cols) : [];
   return {raw, rows, cols, pairDesks: raw.pairDesks !== false, grid, voids};
 }
+/* 자리표가 있는 곳: 생활 체크리스트 → 🪑 자리배치 탭 (2026-12-17 옮김). 경매 카드에서 바로 연다. */
+function openSeatChart(){
+  goPage('checklist');
+  showFileTab('life', 'seats');
+}
 function seatNameOf(n){ const s = (students || []).find(x => String(x.num) === String(n)); return s ? s.name : (n != null ? n + '번' : ''); }
 /* 편집기의 자리표를 자리배치에 저장한다 (자리배치 화면과 같은 문서) */
 function saveSeatDraftToChart(){

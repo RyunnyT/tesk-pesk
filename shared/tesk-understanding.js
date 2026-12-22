@@ -12,7 +12,8 @@
 
  /* ── 탭 ── */
  let tab='analysis';
- const TABS=[['analysis','👫 친구 관계 분석'],['observe','📝 관찰 기록'],['seats','🪑 자리배치']];
+ // 🪑 자리배치는 2026-12-17 「생활 체크리스트 → 자리배치」 탭으로 옮겼다(mountSeats 를 밖에서 부른다)
+ const TABS=[['analysis','👫 친구 관계 분석'],['observe','📝 관찰 기록']];
  function tabBar(){
   const n=root.TeskObservations?.all().length||0;
   return '<div class="su-tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" aria-selected="'+(k===tab)+'" class="su-tab'+(k===tab?' active':'')+'" onclick="TeskUnderstanding.setTab(\''+k+'\');renderFriends()">'+l+(k==='observe'&&n?' <b>'+n+'</b>':'')+'</button>').join('')+'</div>';
@@ -383,5 +384,5 @@
   });
  }
 
- root.TeskUnderstanding={tabBar,setTab,renderOther,distanceHtml,distanceFor,openReport,closeReport,generate,gather,mountClass,generateClass,seatRelations,currentRound,get tab(){return tab;}};
+ root.TeskUnderstanding={tabBar,setTab,renderOther,mountSeats,distanceHtml,distanceFor,openReport,closeReport,generate,gather,mountClass,generateClass,seatRelations,currentRound,get tab(){return tab;}};
 })(window);

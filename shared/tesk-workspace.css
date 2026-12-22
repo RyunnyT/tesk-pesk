@@ -67,3 +67,25 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .lit-check.wrong .lit-sev{background:#fde2da;color:#b42318}
 .lit-sev{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;background:#fdf0d5;color:#92400e;margin-right:4px}
 .lit-check-actions{display:flex;gap:6px}
+
+/* ── 파일철 탭 (2026-12-17) ── 메모지 같은 색 칸이 위로 튀어나온 파일철 느낌.
+   쓰는 곳: 생활 체크리스트·학생 관리·학급 경제. <div class="file-tabs"> 안에 <button class="file-tab"> */
+.file-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 4px;padding:0 12px;margin:4px 0 18px;border-bottom:2px solid #d8ccab;position:relative}
+.file-tab{--memo:#fff4c9;--memo-line:#efe1a6;position:relative;display:inline-flex;align-items:center;gap:6px;padding:9px 16px 8px;margin-bottom:-2px;border:1px solid #d8ccab;border-bottom:2px solid #d8ccab;border-radius:11px 11px 0 0;background:repeating-linear-gradient(180deg,var(--memo) 0 15px,var(--memo-line) 15px 16px);color:#6b5d3e;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transform:translateY(4px);transition:transform .15s ease,box-shadow .15s ease;box-shadow:0 -1px 0 rgba(255,255,255,.7) inset}
+.file-tab:nth-child(4n+2){--memo:#e3f4e8;--memo-line:#cbe7d4}
+.file-tab:nth-child(4n+3){--memo:#fde7e2;--memo-line:#f6d0c7}
+.file-tab:nth-child(4n+4){--memo:#e4edfb;--memo-line:#ccdcf5}
+.file-tab:hover{transform:translateY(1px)}
+.file-tab:focus-visible{outline:2px solid #2d6a4f;outline-offset:2px}
+.file-tab.active{transform:none;z-index:2;color:#2f2716;border-color:#c9bb94;border-bottom-color:var(--memo);padding-bottom:11px;box-shadow:0 -3px 8px rgba(90,70,20,.10)}
+.file-tab.active::before{content:"";position:absolute;left:10px;right:10px;top:-1px;height:3px;border-radius:0 0 3px 3px;background:#c9a24a}
+.file-panel[hidden]{display:none!important}
+@media(max-width:760px){.file-tabs{padding:0 4px;gap:2px}.file-tab{padding:8px 11px 7px;font-size:12px}}
+.economy-tabs.file-tabs{padding:0 12px;border:0;border-bottom:2px solid #d8ccab;border-radius:0;background:transparent;margin-bottom:12px}
+.econ-name-find{display:flex;align-items:center;gap:8px;margin:0 0 16px;max-width:420px}
+.econ-name-find .form-input{flex:1;padding:8px 12px;font-size:13px}
+.econ-name-find #econ-name-find-count{font-size:11.5px;color:var(--sub);font-weight:700;white-space:nowrap}
+.salary-tax-items{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0 12px;padding:10px 12px;border:1px dashed #d8ccab;border-radius:10px;background:#fffbea;font-size:12px}
+.salary-tax-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:#fff;cursor:pointer;font-weight:700;color:var(--sub)}
+.salary-tax-chip.on{background:#fde7e2;border-color:#f3b4a6;color:#b42318}
+.salary-tax-chip input{margin:0}

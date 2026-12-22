@@ -2690,7 +2690,7 @@ function buildTodayTasks(me){
     }
   }catch(_e){}
   // 오늘의 지문 — 승인된 지문이 열려 있는 동안 (놓친 회차 기간 포함)
-  try{ tasks.push(...litTodayTasks()); }catch(_e){}
+  try{ tasks.push(...litTodayTasks().map(t => Object.assign(t, {lit:true}))); }catch(_e){}   // 📖 지문은 위 배너로 보여 주고 카드로는 그리지 않는다(남은 할 일 수에는 센다)
   try{ const n = questClaimableCount(); if(n) tasks.push({icon:'🧩', hot:true, go:"document.getElementById('quest-side')?.scrollIntoView({behavior:'smooth',block:'center'})", title:'주간 퀘스트 보상 ' + n + '개', desc:'알림 아래 「이번 주 퀘스트」에서 조각을 받아요.'}); }catch(_e){}
   // 글쓰기 — 글쓰기 요일이 아니면 쓴 경우에만 보여준다
   const wroteToday = (peskWritings || []).some(w => _writingDayKey(w) === today);
@@ -2747,8 +2747,10 @@ function buildTodayPanel(me){
     + '<span>🪙 <b>' + Number(me?.points || 0).toLocaleString() + '</b></span>'
     + (window.QUIZ ? '<span>🎓 <b>Lv.' + qzLevel() + '</b></span>' : '')
     + '</div></div>';
-  const cards = tasks.length
-    ? tasks.map(t =>
+  const shown = tasks.filter(t => !t.lit);
+  const banner = (() => { try{ return litBannerHtml(); }catch(_e){ return ''; } })();
+  const cards = shown.length
+    ? shown.map(t =>
         '<button type="button" class="today-card' + (t.done ? ' done' : '') + (t.hot ? ' hot' : '') + '" onclick="' + t.go + '">'
         + '<span class="today-ic" aria-hidden="true">' + (t.done ? '✅' : t.icon) + '</span>'
         + '<span class="today-body"><span class="today-title">' + escHtml(t.title) + '</span>'
@@ -2757,7 +2759,7 @@ function buildTodayPanel(me){
         + '</span>'
         + (t.done ? '' : '<span class="today-go" aria-hidden="true">›</span>')
         + '</button>').join('')
-    : '<div class="today-empty">오늘은 특별한 할 일이 없어요. 마이룸을 꾸며볼까요? 🧍</div>';
+    : (banner ? '' : '<div class="today-empty">오늘은 특별한 할 일이 없어요. 마이룸을 꾸며볼까요? 🧍</div>');
   const q = _getRandomQuote();
   const quote = '<div class="today-quote">'
     + '<div class="today-quote-label">💬 오늘의 명언</div>'
@@ -2765,7 +2767,7 @@ function buildTodayPanel(me){
     + '<div class="today-quote-foot"><span id="quote-author">— ' + escHtml(q.author) + '</span>'
     + '<button type="button" onclick="refreshQuote()">🔄 다른 명언</button></div>'
     + '</div>';
-  return '<div class="today-panel">' + head + '<div class="today-list">' + cards + '</div>' + '<div id="class-links-home">' + classLinksHomeHtml() + '</div>' + quote + '</div>';
+  return '<div class="today-panel">' + head + '<div class="today-list">' + banner + cards + '</div>' + '<div id="class-links-home">' + classLinksHomeHtml() + '</div>' + quote + '</div>';
 }
 
 /* 할 일 카드와 머리말만 다시 그린다 (명언은 그대로 둔다). 홈을 보고 있을 때만 */
@@ -9199,6 +9201,30 @@ function litState(date){ return LiteracyCore.stateOn(date, todayISO(), litDoc.cf
 function litOpenList(){ return Object.values(litDoc.sheets).filter(s => litState(s.date) === 'open').sort((a,b)=>a.date<b.date?1:-1); }
 function litLabel(d){ return Number(d.slice(5,7)) + '/' + Number(d.slice(8)) + '(' + LiteracyCore.dowName(d) + ')'; }
 
+/* 📖 오늘의 지문 배너 — 학생 「오늘」 화면 맨 위 (2026-12-17). 풀 수 있는 지문이 없으면 그리지 않는다.
+   오늘 지문이 있으면 그것을, 없으면 가장 최근의 아직 안 푼 지난 지문을 크게 보여 준다. */
+function litBannerHtml(){
+  if(!window.LiteracyCore || !litDoc || !litDoc.cfg) return '';
+  const today = todayISO();
+  const open = litOpenList();
+  if(!open.length) return '';
+  const main = open.find(s => s.date === today) || open.find(s => !litRec(s.date)?.done) || open[0];
+  const r = litRec(main.date), done = !!(r && r.done), isToday = main.date === today;
+  const until = LiteracyCore.windowOf(main.date, litDoc.cfg.graceDays).until;
+  const rw = LiteracyCore.reward(litDoc.cfg, 4);
+  const others = open.filter(s => s !== main && !litRec(s.date)?.done).length;
+  const tag = done ? '✅ 완료' : (isToday ? '오늘 열림' : '지난 지문');
+  const sub = done
+    ? '🪙 ' + Number(r.coin || 0) + ' 받았어요. 다 읽은 지문은 언제든 다시 볼 수 있어요.'
+    : (litLabel(until) + '까지 · 끝까지 풀면 🪙 ' + rw.base + (rw.bonus ? ' (처음에 다 맞히면 +' + rw.bonus + ')' : ''));
+  return '<button type="button" class="lit-banner' + (done ? ' done' : '') + '" onclick="openLiteracy(\'' + main.date + '\')">'
+    + '<span class="lit-banner-ic" aria-hidden="true">📖</span>'
+    + '<span class="lit-banner-body"><span class="lit-banner-tag">' + tag + '</span>'
+    + '<span class="lit-banner-title">오늘의 지문 · 「' + escHtml(main.sheet.title || '') + '」</span>'
+    + '<span class="lit-banner-sub">' + escHtml(sub) + (others ? ' · 지난 지문 ' + others + '개 남음' : '') + '</span></span>'
+    + '<span class="lit-banner-go">' + (done ? '다시 보기' : '읽으러 가기') + ' ›</span></button>';
+}
+
 /* 오늘 할 일 카드 — 풀 수 있는 지문마다 한 장 */
 function litTodayTasks(){
   if(!window.LiteracyCore) return [];
@@ -10923,6 +10949,17 @@ waitFirebase(async()=>{
 .lit-item-go{color:var(--hint);font-size:20px;}
 .lit-empty{padding:20px;text-align:center;color:var(--sub);font-size:13.5px;line-height:1.7;background:var(--card);border-radius:var(--radius-sm);border:1.5px dashed var(--border);}
 .today-empty{padding:22px;text-align:center;color:var(--sub);font-size:13px;background:var(--card);border-radius:var(--radius-sm);border:1.5px dashed var(--border);}
+.lit-banner{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:0;border-radius:var(--radius-sm);cursor:pointer;text-align:left;font-family:inherit;color:#3b2a10;
+  background:linear-gradient(135deg,#fff3c4 0%,#ffe2a8 55%,#ffd08a 100%);box-shadow:0 6px 18px rgba(214,150,40,.22);position:relative;overflow:hidden}
+.lit-banner::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28)}
+.lit-banner.done{background:linear-gradient(135deg,#eef7ee,#d9f0dc);color:#21452b;box-shadow:none;border:1.5px solid #bfe3c6}
+.lit-banner-ic{font-size:30px;flex-shrink:0}
+.lit-banner-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.lit-banner-tag{align-self:flex-start;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.7)}
+.lit-banner-title{font-size:15px;font-weight:900;line-height:1.35}
+.lit-banner-sub{font-size:12px;opacity:.85;line-height:1.45}
+.lit-banner-go{flex-shrink:0;font-size:12.5px;font-weight:900;padding:8px 12px;border-radius:99px;background:rgba(255,255,255,.75);position:relative;z-index:1}
+@media(max-width:520px){.lit-banner{padding:14px}.lit-banner-go{display:none}}
 .today-quote{margin-top:14px;padding:16px 18px;border-radius:var(--radius-sm);background:var(--card);border:1.5px solid var(--border);}
 .today-quote-label{font-size:11.5px;font-weight:800;color:var(--sub);}
 .today-quote-text{font-size:14px;font-weight:600;line-height:1.7;margin-top:6px;color:var(--text);}

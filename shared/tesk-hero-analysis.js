@@ -52,6 +52,10 @@ function css(){
 #ha-ov .ha-btn.main{background:var(--tesk);color:#fff;border-color:var(--tesk)}
 #ha-ov .ha-btn[disabled]{opacity:.5;cursor:default}
 #ha-ov .ha-empty{padding:30px;text-align:center;color:var(--sub)}
+#ha-ov.ha-inline{position:static;inset:auto;z-index:auto;background:none;padding:0;display:block;overflow:visible}
+#ha-ov.ha-inline .ha-win{box-shadow:none;width:100%;padding:4px 0 0;background:transparent}
+#ha-ov.ha-inline [data-act=close]{display:none}
+#ha-ov.ha-inline .ha-head h2{font-size:16px}
 @media print{body>*:not(#ha-ov){display:none!important}#ha-ov{position:static;background:none;padding:0}#ha-ov .ha-tabs,#ha-ov .ha-btn{display:none}}`;
   document.head.appendChild(s);
 }
@@ -77,6 +81,18 @@ async function open(tab, roomId){
   if(!st.sums || st.room !== room()) await reload(); else render();
 }
 function esc(e){ if(e.key === 'Escape') close(); }
+/* 페이지 안에 붙여 보기 (교사 화면 「모험 학습 → 🗡️ 용사 학습」 탭). 팝업과 같은 내용을 el 안에 그린다 (2026-12-17) */
+async function mount(el, roomId){
+  if(!el) return;
+  css();
+  if(roomId) st.roomArg = roomId;
+  let ov = document.getElementById('ha-ov');
+  if(ov && !ov.classList.contains('ha-inline')) close();
+  ov = document.getElementById('ha-ov');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'ha-ov'; ov.className = 'ha-inline'; }
+  if(ov.parentNode !== el){ el.innerHTML = ''; el.appendChild(ov); }
+  if(!st.sums || st.room !== room()) await reload(); else render();
+}
 function close(){ const ov = document.getElementById('ha-ov'); if(ov) ov.remove(); document.removeEventListener('keydown', esc); }
 
 async function reload(){
@@ -321,5 +337,5 @@ function act(a){
   if(a === 'ai-stu') return runAI('student');
 }
 
-root.TeskHeroAnalysis = {open, close, reload, _state: st};
+root.TeskHeroAnalysis = {open, mount, close, reload, _state: st};
 })(window);
