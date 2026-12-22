@@ -15,11 +15,11 @@
 <script src="shared/peer-ai.js?v=20260930voice"></script>
 <script src="shared/peer-class-ai.js?v=20260930voice"></script>
 <script src="shared/report-opinion.js?v=20260920"></script>
-<script src="shared/record-check.js?v=20261117b"></script>
+<script src="shared/record-check.js?v=20261222a"></script>
 <script src="shared/ai-models.js?v=20261117a"></script>
 <script src="shared/ai-request.js?v=20261117a"></script>
 <script src="shared/ai-privacy.js?v=20261116a"></script>
-<script src="shared/record-prompts.js?v=20261116a"></script>
+<script src="shared/record-prompts.js?v=20261222a"></script>
 <script src="shared/writing-rubric-anchors.js?v=20261117a"></script>
 <script src="shared/writing-rubric.js?v=20261117a"></script>
 <script src="shared/doc-prompts.js?v=20261117a"></script>
@@ -27,6 +27,8 @@
 <script src="shared/tesk-ai-assist.js?v=20261117a"></script>
 <script src="shared/tesk-ai-manual.js?v=20261117a"></script>
 <script src="shared/safety-signals.js?v=20261117a"></script>
+<script src="shared/record-evidence.js?v=20261222a"></script>
+<script src="shared/writing-topics.js?v=20261222a"></script>
 <link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261001rel1">
 <link rel="stylesheet" href="shared/tesk-understanding.css?v=20261001su1">
 <meta charset="UTF-8">
@@ -2060,7 +2062,7 @@ window.addEventListener('error', function(e){
           </select>
           <span id="record-grade-info" class="record-grade-info"></span>
         </div>
-        <div class="page-desc">학생 데이터(글쓰기·상담·미션·경제활동 등)를 자동 수집해 AI가 영역별 초안을 작성합니다.</div>
+        <div class="page-desc">학생이 쓴 글과 선생님의 관찰 메모를 근거로 초안을 만들어요. 문장마다 근거를 확인하고 골라 쓰세요.</div>
       </div>
       <div id="record-year-banner"></div>
       <details class="card record-overview" id="record-overview-card">
@@ -2080,7 +2082,7 @@ window.addEventListener('error', function(e){
 
         <!-- 상단 액션 버튼 -->
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:#f8fafc;border-radius:8px;border:1px solid var(--border);">
-          <button class="btn btn-primary" onclick="generateRecordDraft()" id="record-draft-btn" style="background:var(--purple);font-size:12px;padding:8px 14px;">🤖 종합 초안 생성</button>
+          <button class="btn btn-primary" onclick="generateRecordDraft()" id="record-draft-btn" style="background:var(--purple);font-size:12px;padding:8px 14px;">🤖 글·관찰로 초안 만들기</button>
           <button class="btn btn-secondary" onclick="copyAllRecord()" style="font-size:12px;padding:8px 14px;background:#e0e7ff;color:#3730a3;">📋 전체 복사</button>
           <button class="btn btn-secondary" onclick="downloadRecordHwpx()" style="font-size:12px;padding:8px 14px;background:#d1fae5;color:#065f46;">⬇ HWPX 다운로드</button>
           <button class="btn btn-secondary" onclick="printRecord()" style="font-size:12px;padding:8px 14px;background:#fef3c7;color:#92400e;">🖨 인쇄 미리보기</button>
@@ -2091,7 +2093,7 @@ window.addEventListener('error', function(e){
         <div id="record-history-panel" class="record-history" hidden></div>
 
         <!-- 학생 컨텍스트 미리보기 (자동 수집된 데이터) -->
-        <div id="record-context-preview" style="margin-bottom:14px;padding:10px 14px;background:linear-gradient(135deg,#eff6ff,#ede9fe);border:1px solid #c7d2fe;border-radius:8px;font-size:11.5px;line-height:1.7;color:#3730a3;"></div>
+        <div id="record-context-preview" class="record-evidence"></div>
 
         <!-- 누가 기록 패널 (일상 관찰 메모) -->
         <div id="record-notes-panel"></div>
@@ -11386,9 +11388,7 @@ function _scheduleRecordOverview(){
 const _recordBatch = { running:false, stop:false, target:'incomplete', source:'all', results:null, progress:'' };
 function _recordBatchTargets(){
   const isIncomplete = s => { const r = records[Number(s.num)]; return RECORD_FIELDS.some(f=>!String(r?.fields?.[f.key]||'').trim()); };
-  const hasEvidence = s => _recordBatch.source==='notes'
-    ? (records[Number(s.num)]?.notes||[]).length>0
-    : collectStudentSignals(Number(s.num)).lines.length>0;
+  const hasEvidence = s => TeskInsights.hasEvidence(Number(s.num), _recordBatch.source==='notes');
   const pool = students.filter(s=>_recordBatch.target==='all' || isIncomplete(s));
   const waiting = pool.filter(s=>records[Number(s.num)]?.aiDraft);
   const ready = pool.filter(s=>!records[Number(s.num)]?.aiDraft);
@@ -11418,7 +11418,7 @@ function renderRecordBatch(){
       <label><input type="radio" name="record-batch-target" value="all" ${b.target==='all'?'checked':''} onchange="_recordBatch.target=this.value;renderRecordBatch();"> 전체 학생</label>
     </fieldset>
     <fieldset ${dis}><legend>근거 자료</legend>
-      <label><input type="radio" name="record-batch-source" value="all" ${b.source==='all'?'checked':''} onchange="_recordBatch.source=this.value;renderRecordBatch();"> 모든 자료(평가·글쓰기·상담·누가 기록)</label>
+      <label><input type="radio" name="record-batch-source" value="all" ${b.source==='all'?'checked':''} onchange="_recordBatch.source=this.value;renderRecordBatch();"> 모든 근거(글·관찰 메모·평가)</label>
       <label><input type="radio" name="record-batch-source" value="notes" ${b.source==='notes'?'checked':''} onchange="_recordBatch.source=this.value;renderRecordBatch();"> 누가 기록만</label>
     </fieldset>
     <div class="record-batch-note">대상 ${t.nums.length}명 · AI를 ${t.nums.length}번 호출해요.${t.waiting?` 검토하지 않은 초안이 있는 ${t.waiting}명은 덮어쓰지 않도록 뺐어요.`:''}${t.noEvidence?` ${_recordBatch.source==='notes'?'누가 기록이':'근거 자료가'} 없는 ${t.noEvidence}명도 뺐어요.`:''} 만든 초안은 바로 적용되지 않고, 학생별 'AI 초안 검토'에서 확인한 뒤 적용합니다.</div>
@@ -11730,14 +11730,7 @@ async function clearRecordNotes(){
 function renderRecordContextPreview(){
   const wrap = document.getElementById('record-context-preview');
   if(!wrap) return;
-  const ctx = collectStudentSignals(selectedRecordStudent);
-  if(!ctx.lines.length){
-    wrap.innerHTML = '📊 <strong>이 학생에 대해 수집된 데이터가 아직 없어요.</strong> 글쓰기·상담·미션·경제활동이 쌓이면 자동으로 AI 초안에 반영됩니다.';
-    return;
-  }
-  wrap.innerHTML = '📊 <strong>AI 초안 생성 시 자동으로 반영될 데이터</strong> ('+ctx.lines.length+'개 항목)<br>'
-    + ctx.lines.slice(0,8).map(l=>'· '+escHtml(l)).join('<br>')
-    + (ctx.lines.length>8 ? `<br><span style="color:var(--hint);">… 외 ${ctx.lines.length-8}개 항목</span>` : '');
+  window.TeskInsights?.renderEvidence(wrap);
 }
 
 // ── 학생 데이터 신호 수집 (글쓰기·상담·미션·경제 등) ──
@@ -11777,7 +11770,6 @@ function _recordUsedEndings(selfNum){
     Object.values(r?.fields||{}).forEach(t=>t&&texts.push(t)); Object.values(r?.aiDraft?.values||{}).forEach(t=>t&&texts.push(t)); });
   return RecordCheck.commonEndings(texts, 15);
 }
-function buildRecordDraftPrompt(student, contextText){ return RecordPrompts.draft(_recordPromptCtx({contextText, selfNum:student?.num})); }
 
 // ══════════════════════════════════════
 // 영역별 다듬기 (한 영역만)
@@ -11787,7 +11779,7 @@ async function refineRecordField(key, presetInstruction){
   const ta = document.getElementById('rf-'+key);
   if(!ta) return;
   const cur = (ta.value||'').trim();
-  if(!cur) return showToast('⚠️ 먼저 내용을 입력하거나 [🤖 종합 초안 생성]을 사용하세요');
+  if(!cur) return showToast('⚠️ 먼저 내용을 입력하거나 [🤖 글·관찰로 초안 만들기]을 사용하세요');
   const f = RECORD_FIELDS.find(x=>x.key===key);
   if(!f) return;
   const form = presetInstruction ? {instruction:presetInstruction} : await openAppFormModal({
@@ -12060,7 +12052,6 @@ async function deleteNote(id){
 // ══════════════════════════════════════
 async function generateRecordDraftFromNotes(){ return TeskInsights.generateRecords(true); }
 
-function buildNotesToDraftPrompt(student, byArea, contextText){ return RecordPrompts.fromNotes(_recordPromptCtx({byArea, contextText})); }
 
 // ══════════════════════════════════════
 // 행동특성 예시 라이브러리 — 카테고리별 NEIS 모범 문장 클릭 조합
@@ -13527,10 +13518,11 @@ function buildWritingTopicCard(){
     + '<div style="font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:10px;">'
     + '주제를 올리면 학생 <b>글쓰기</b> 탭 맨 위에 뜨고, "이 주제로 쓰기"를 누르면 제목이 자동으로 채워져요. '
     + '주제를 올려도 학생이 자유롭게 다른 글을 쓰는 건 그대로 됩니다.</div>'
+    + '<div id="wt-bank" class="wt-bank">' + buildTopicBank() + '</div>'
     + '<div style="display:flex;flex-direction:column;gap:8px;">'
     + '<input class="form-input" id="wt-title" maxlength="60" placeholder="예) 가장 기억에 남는 여름방학 하루"'
     +   ' value="' + escHtml(c.title) + '">'
-    + '<textarea class="form-input" id="wt-guide" rows="3" maxlength="300"'
+    + '<textarea class="form-input" id="wt-guide" rows="7" maxlength="300"'
     +   ' placeholder="안내 (선택) — 예) 언제, 어디서, 누구와 있었는지 넣어 8줄 이상 써 봅시다.">' + escHtml(c.guide) + '</textarea>'
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;">'
@@ -13541,6 +13533,43 @@ function buildWritingTopicCard(){
     + (hist ? '<div style="margin-top:12px;"><div style="font-size:11px;font-weight:800;color:var(--sub);margin-bottom:6px;">지난 주제 다시 쓰기</div>'
               + '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + hist + '</div></div>' : '')
     + '</div>';
+}
+/* 💡 고학년 주제 모음 (shared/writing-topics.js) — 고르면 아래 입력칸에 채워지고, 올리기 전에 고칠 수 있다 */
+const _topicBank = {open:false, kind:'', level:''};
+function _usedTopicTitles(){
+  const c = writingTopicCfg();
+  return new Set([c.active ? c.title : '', ...c.history.map(h=>h?.title), ...peskWritingsAll.map(w=>w.topic)].map(t=>String(t||'').trim()).filter(Boolean));
+}
+function buildTopicBank(){
+  if(!window.WritingTopics) return '';
+  const b = _topicBank, used = _usedTopicTitles(), items = WritingTopics.list(b);
+  const chip = (field, value, label) => '<button type="button" aria-pressed="' + (b[field]===value) + '" onclick="setTopicBank(\'' + field + '\',\'' + value + '\')">' + label + '</button>';
+  return '<details' + (b.open ? ' open' : '') + ' ontoggle="_topicBank.open=this.open"><summary>💡 고학년(5~6학년) 주제 ' + WritingTopics.TOPICS.length + '개에서 고르기</summary>'
+    + '<div class="re-filter" role="group" aria-label="글의 갈래">' + chip('kind','','전체') + WritingTopics.KINDS.map(k=>chip('kind',k.key,k.label)).join('') + '</div>'
+    + '<div class="re-filter" role="group" aria-label="난이도">' + chip('level','','모든 난이도') + chip('level','1','바로 쓰기') + chip('level','2','깊이 생각하기')
+    + '<button type="button" onclick="pickRandomTopic()">🎲 아무거나 골라 줘</button></div>'
+    + '<ul>' + items.map(t => '<li><div><b>' + escHtml(t.title) + '</b>' + (used.has(t.title) ? '<em>쓴 주제</em>' : '')
+      + '<small>' + escHtml(WritingTopics.kindOf(t.kind).label) + ' · ' + escHtml(t.ask[0]) + '</small></div>'
+      + '<button type="button" class="btn btn-sm btn-secondary" onclick="useBankTopic(\'' + t.id + '\')">고르기</button></li>').join('') + '</ul></details>';
+}
+function setTopicBank(field, value){
+  _topicBank[field] = value; _topicBank.open = true;
+  const box = document.getElementById('wt-bank');
+  if(!box) return;
+  box.innerHTML = buildTopicBank();
+  box.querySelector('[aria-label="' + (field==='kind' ? '글의 갈래' : '난이도') + '"] [aria-pressed="true"]')?.focus();
+}
+function useBankTopic(id){
+  const t = window.WritingTopics?.TOPICS.find(x=>x.id===id);
+  const title = document.getElementById('wt-title'), guide = document.getElementById('wt-guide');
+  if(!t || !title || !guide) return;
+  title.value = t.title; guide.value = WritingTopics.guide(t);
+  title.scrollIntoView({block:'center'}); title.focus({preventScroll:true});
+  showToast('💡 주제를 넣었어요. 고친 뒤 "학생에게 올리기"를 눌러 주세요');
+}
+function pickRandomTopic(){
+  const t = WritingTopics.pick(_topicBank, [..._usedTopicTitles()]);
+  if(t) useBankTopic(t.id);
 }
 function _readWritingTopicForm(){
   return {
@@ -17316,11 +17345,11 @@ function saveApiSettings(){
 .qz-unit.off:hover{border-color:var(--border);}
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
-<link rel="stylesheet" href="shared/tesk-workspace.css?v=20261217tabs">
+<link rel="stylesheet" href="shared/tesk-workspace.css?v=20261222a">
 <script src="shared/tesk-workspace.js?v=20261217tabs"></script>
 <script src="shared/tesk-hwpx.js?v=20260914f2"></script>
 <script src="shared/tesk-form-editor.js?v=20260927ref"></script>
-<script src="shared/tesk-student-insights.js?v=20261117b"></script>
+<script src="shared/tesk-student-insights.js?v=20261222a"></script>
 <script src="shared/tesk-peer-portfolio.js?v=20260930find"></script>
 <script src="shared/observation-core.js?v=20261001su1"></script>
 <script src="shared/mind-distance.js?v=20261001su1"></script>

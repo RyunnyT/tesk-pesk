@@ -89,3 +89,27 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 .salary-tax-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:#fff;cursor:pointer;font-weight:700;color:var(--sub)}
 .salary-tax-chip.on{background:#fde7e2;border-color:#f3b4a6;color:#b42318}
 .salary-tax-chip input{margin:0}
+
+/* 생활기록부 근거 고르기 · 문장별 근거 */
+.record-evidence{margin-bottom:14px;padding:14px 16px;background:#f3f7f4;border:1px solid #d4e0d8;border-radius:10px;font-size:13px;line-height:1.6;color:#26392f}
+.record-evidence .re-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.record-evidence .re-head strong{font-size:14px}.record-evidence .re-head span{color:#5c6e63}
+.re-cover{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.re-chip{padding:3px 10px;border-radius:12px;background:#fff;border:1px solid #cfdcd4;font-size:12px}
+.re-note{margin:8px 0 0;color:#5c6e63}.re-note.warn{color:#8a4b12}
+.record-evidence>details{margin-top:10px}.record-evidence summary{cursor:pointer;font-weight:700}
+.re-filter{display:flex;gap:6px;margin:10px 0}.re-filter button{padding:5px 12px;border:1px solid #cfdcd4;border-radius:14px;background:#fff;font:inherit;font-size:12px;cursor:pointer}.re-filter button[aria-pressed=true]{background:#286b4d;border-color:#286b4d;color:#fff}
+.record-evidence ul{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto;background:#fff;border:1px solid #dde6e0;border-radius:8px}
+.record-evidence li{padding:9px 12px;border-top:1px solid #edf2ee}.record-evidence li:first-child{border-top:0}.record-evidence li.off label{color:#66756c}
+.record-evidence li label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.record-evidence li input{margin-top:4px}.record-evidence li small{color:#5c6e63;font-size:12px}
+.record-evidence li em{margin-left:6px;padding:1px 8px;border-radius:9px;background:#fff1e0;color:#8a4b12;font-style:normal;font-size:12px}
+.record-evidence li details{margin:2px 0 0 22px;font-size:12px}.record-evidence li summary{font-weight:400;color:#5c6e63}.record-evidence li p{margin:6px 0;white-space:pre-wrap;color:#26392f}
+.record-draft-review{scroll-margin-top:90px}
+.rs-list{list-style:none;margin:8px 0;padding:0}.rs-list li{display:flex;gap:10px;padding:8px 0}.rs-list li>input{align-self:flex-start;margin-top:14px}.rs-list li>div{flex:1;min-width:0}.rs-list li.off textarea{opacity:.55;text-decoration:line-through}
+.rs-list textarea{font-size:13px}.rs-src{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;color:#8a4b12}
+.rs-src button{padding:3px 10px;border:1px solid #cfdcd4;border-radius:12px;background:#f3f7f4;color:#235c43;font:inherit;font-size:12px;cursor:pointer;text-align:left}.rs-src button[aria-expanded=true]{background:#dcebe2}
+.rs-list blockquote{margin:6px 0 0;padding:10px 12px;border-left:3px solid #286b4d;background:#f3f7f4;font-size:13px;line-height:1.7;white-space:pre-wrap;max-height:220px;overflow:auto}
+
+/* 고학년 글쓰기 주제 모음 */
+.wt-bank{margin-bottom:12px}.wt-bank details{padding:10px 14px;border:1px solid #cfdcd4;border-radius:10px;background:#f3f7f4}.wt-bank summary{cursor:pointer;font-size:13px;font-weight:700;color:#235c43}
+.wt-bank .re-filter{flex-wrap:wrap}.wt-bank ul{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;background:#fff;border:1px solid #dde6e0;border-radius:8px}
+.wt-bank li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid #edf2ee;font-size:13px;line-height:1.5}.wt-bank li:first-child{border-top:0}
+.wt-bank li small{display:block;color:#5c6e63;font-size:12px}.wt-bank li em{margin-left:6px;padding:1px 8px;border-radius:9px;background:#e6eee9;color:#4c5f54;font-style:normal;font-size:12px}.wt-bank li button{flex:none}

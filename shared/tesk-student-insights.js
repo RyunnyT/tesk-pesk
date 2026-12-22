@@ -8,13 +8,50 @@
   async function draftStudent(num,notesOnly,quiet){
     const student=students.find(s=>Number(s.num)===num);
     if(!student)throw skip('학생 정보를 찾을 수 없어요.');
-    const rec=_ensureRecord(num),base={...rec.fields},signals=collectStudentSignals(num);
+    const rec=_ensureRecord(num),base={...rec.fields};
     if(notesOnly&&!rec.notes.length)throw skip('관찰 메모를 먼저 추가해주세요.');
-    if(!signals.lines.length)throw skip('작성 근거가 없어요. 관찰 메모나 평가·글쓰기 기록을 먼저 추가해주세요.');
-    const byArea={};rec.notes.forEach(n=>(n.areaTags||[]).forEach(tag=>{(byArea[tag]||=[]).push(`${n.date||''} - ${_maskForAi(n.text,student)}`);}));
-    const prompt=notesOnly?buildNotesToDraftPrompt(student,byArea,signals.fullCtx.join('\n')):buildRecordDraftPrompt(student,signals.fullCtx.join('\n'));
-    const json=await callTeachAIJson(prompt,{maxTokens:14000,temperature:0.08,allowPartial:false,continueOnLength:false,privacy:aiMasker(num,{selfAlias:RecordCheck.MASK})},'RECORD_FIELDS의 키를 가진 JSON 객체. 근거가 없는 영역은 빈 문자열.');
-    stageRecordDraft(num,json,base,{quiet,ai:aiStamp('record-'+RecordPrompts.version)});
+    const packed=RecordEvidence.pack(evidenceOf(num).filter(i=>!notesOnly||i.kind==='note'),t=>_maskForAi(t,student));
+    const evidence=packed.map(p=>({ref:p.ref,kindLabel:RecordEvidence.KIND[p.item.kind],date:p.item.date,text:p.text,areas:p.item.areas.filter(k=>RecordEvidence.supports(p.item,k))})).filter(e=>e.areas.length);
+    if(!evidence.length)throw skip('쓸 수 있는 근거가 없어요. 관찰 메모를 추가하거나 근거 목록에서 넣을 자료를 체크해 주세요.');
+    const json=await callTeachAIJson(RecordPrompts.fromEvidence(_recordPromptCtx({evidence,selfNum:num})),{maxTokens:14000,temperature:0.08,allowPartial:false,continueOnLength:false,privacy:aiMasker(num,{selfAlias:RecordCheck.MASK})},'영역 키마다 [{"text":"문장","refs":["E1"]}] 배열을 가진 JSON 객체. 근거가 없는 영역은 빈 배열.');
+    const result=RecordEvidence.normalize(json,packed,RECORD_FIELDS);
+    if(!Object.keys(result.values).length)throw skip('근거와 이어지는 문장이 없어 초안을 저장하지 않았어요. 관찰 메모를 더 적거나 다시 만들어 주세요.');
+    stageRecordDraft(num,result.values,base,{quiet,ai:aiStamp('record-'+RecordPrompts.version),sentences:result.sentences,dropped:result.dropped});
+  }
+  /* ── 근거 고르기 ── 고른 값은 rec.evidencePicks 에 기본값과 다른 것만 남긴다 */
+  function evidenceOf(num){
+    const student=students.find(s=>Number(s.num)===Number(num));if(!student)return [];
+    const rec=_ensureRecord(num),report=getStudentReport(student);
+    return RecordEvidence.collect({writings:report.writeList,notes:rec.notes,exams:report.examList},{fields:RECORD_FIELDS,year:Number(rec.year)||RecordCheck.schoolYear(),picks:rec.evidencePicks});
+  }
+  function hasEvidence(num,notesOnly){return evidenceOf(num).some(i=>i.on&&(!notesOnly||i.kind==='note')&&i.areas.some(k=>RecordEvidence.supports(i,k)));}
+  function setPick(num,item,on){
+    const rec=_ensureRecord(num),picks={...(rec.evidencePicks||{})};
+    if(on===!item.sensitive)delete picks[item.uid];else picks[item.uid]=on;
+    if(Object.keys(picks).length)rec.evidencePicks=picks;else delete rec.evidencePicks;
+    save('tesk-records',records);
+  }
+  let evidenceOpen=false,evidenceKind='';
+  const areaLabel=k=>RECORD_FIELDS.find(f=>f.key===k)?.short||'';
+  const shortDate=d=>d?Number(d.slice(5,7))+'월 '+Number(d.slice(8,10))+'일':'날짜 없음';
+  function renderEvidence(wrap){
+    const num=Number(selectedRecordStudent),items=evidenceOf(num),on=items.filter(i=>i.on),cover=RecordEvidence.coverage(items,RECORD_FIELDS),empty=cover.filter(c=>!c.count),held=items.filter(i=>i.sensitive&&!i.on).length;
+    wrap.className='record-evidence';
+    const counts=c=>['writing','note','exam'].filter(k=>c[k]).map(k=>RecordEvidence.KIND[k]+' '+c[k]).join(' · ');
+    wrap.innerHTML=`<div class="re-head"><strong>📎 생활기록부 근거 ${on.length}개</strong><span>AI는 체크한 근거만 읽고, 문장마다 근거를 붙여요.</span></div>
+      <div class="re-cover">${cover.filter(c=>c.count).map(c=>`<span class="re-chip"><b>${escape(c.label)}</b> ${counts(c)}</span>`).join('')||'<span>아직 쓸 수 있는 근거가 없어요. 학생 글이나 관찰 메모가 쌓이면 여기에 모여요.</span>'}</div>
+      ${empty.length&&items.length?`<p class="re-note">관찰 메모가 필요한 영역: ${empty.map(c=>escape(c.label)).join(', ')}</p>`:''}
+      ${held?`<p class="re-note warn">갈등·가정·건강처럼 조심할 내용이 있는 자료 ${held}개는 빼 두었어요. 목록에서 확인할 수 있어요.</p>`:''}
+      ${items.length?`<details ${evidenceOpen?'open':''}><summary>근거 확인하고 고르기 (${on.length}/${items.length})</summary>
+        <div class="re-filter" role="group" aria-label="근거 종류">${['','writing','note','exam'].filter(k=>!k||items.some(i=>i.kind===k)).map(k=>`<button type="button" data-kind="${k}" aria-pressed="${evidenceKind===k}">${k?RecordEvidence.KIND[k]:'전체'}</button>`).join('')}</div>
+        <ul>${items.filter(i=>!evidenceKind||i.kind===evidenceKind).slice().reverse().map(i=>`<li class="${i.on?'':'off'}"><label><input type="checkbox" data-uid="${escape(i.uid)}" ${i.on?'checked':''}><span><b>${RecordEvidence.KIND[i.kind]}</b> ${shortDate(i.date)} · ${escape(i.title)} <small>${i.areas.map(areaLabel).map(escape).join(', ')}</small>${i.sensitive?`<em>${escape(i.sensitive)}</em>`:''}</span></label><details><summary>내용 보기</summary><p>${escape(i.text)}</p></details></li>`).join('')}</ul></details>`:''}`;
+    const box=wrap.querySelector(':scope > details');
+    box?.addEventListener('toggle',()=>{evidenceOpen=box.open;});
+    wrap.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{evidenceKind=b.dataset.kind;evidenceOpen=true;renderEvidence(wrap);wrap.querySelector(`[data-kind="${evidenceKind}"]`)?.focus();}));
+    wrap.querySelectorAll('[data-uid]').forEach(cb=>cb.addEventListener('change',()=>{
+      const uid=cb.dataset.uid,top=wrap.querySelector('ul').scrollTop;setPick(num,items.find(i=>i.uid===uid),cb.checked);evidenceOpen=true;renderEvidence(wrap);
+      wrap.querySelector('ul').scrollTop=top;[...wrap.querySelectorAll('[data-uid]')].find(x=>x.dataset.uid===uid)?.focus({preventScroll:true});
+    }));
   }
   async function generateRecords(notesOnly=false){
     const num=Number(selectedRecordStudent),student=students.find(s=>Number(s.num)===num);
@@ -22,7 +59,7 @@
     if(pendingRecords.has(num))return showToast('이 학생의 초안을 작성 중입니다.');
     const button=document.getElementById(notesOnly?'record-notes-draft-btn':'record-draft-btn'),label=button?.textContent;
     pendingRecords.add(num);if(button){button.disabled=true;button.textContent='AI 초안 작성 중…';}
-    try{await draftStudent(num,notesOnly,false);}
+    try{await draftStudent(num,notesOnly,false);if(Number(selectedRecordStudent)===num)document.getElementById('record-draft-review')?.scrollIntoView({block:'start'});}
     catch(error){showToast(error.skip?error.message:'초안 생성 실패: '+error.message);}
     finally{pendingRecords.delete(num);if(button){button.disabled=false;button.textContent=label;}}
   }
@@ -54,24 +91,37 @@
     const rec=_ensureRecord(num);
     if(opts?.merge&&rec.aiDraft){
       // 한 영역만 다듬은 결과: 검토 대기 중인 다른 영역 초안은 그대로 둡니다.
-      Object.keys(values).forEach(k=>{rec.aiDraft.values[k]=values[k];rec.aiDraft.base[k]=base?.[k];});
+      Object.keys(values).forEach(k=>{rec.aiDraft.values[k]=values[k];rec.aiDraft.base[k]=base?.[k];if(rec.aiDraft.sentences)delete rec.aiDraft.sentences[k];});
       rec.aiDraft.createdAt=new Date().toISOString();
     }else rec.aiDraft={values,base:{...base},createdAt:new Date().toISOString()};
+    if(opts?.sentences){rec.aiDraft.sentences=opts.sentences;rec.aiDraft.dropped=opts.dropped||0;}
     if(opts?.ai)rec.aiDraft.ai=opts.ai;
     save('tesk-records',records);
     if(Number(selectedRecordStudent)===Number(num))renderRecordReview();
     if(typeof renderRecordOverview==='function')renderRecordOverview();
     if(!opts?.quiet)showToast(`${students.find(s=>Number(s.num)===Number(num))?.name||num+'번'} 학생 초안을 저장했어요. 검토 후 적용하세요.`);
   }
+  const sentenceRows=(key,list)=>`<ol class="rs-list">${list.map((s,i)=>`<li class="${s.on?'':'off'}"><input type="checkbox" data-sentence-on="${key}:${i}" ${s.on?'checked':''} aria-label="${i+1}번째 문장 쓰기"><div><textarea data-sentence="${key}:${i}" rows="2" aria-label="${i+1}번째 문장">${escape(s.text)}</textarea><div class="rs-src">${(s.sources||[]).map(x=>`<button type="button" data-source="${escape(x.uid)}" aria-expanded="false">📎 ${RecordEvidence.KIND[x.kind]||''} ${shortDate(x.date)} 「${escape(x.title)}」</button>`).join('')}${s.weak?'<span>⚠ 근거와 겹치는 말이 적어요. 원문을 꼭 확인하세요.</span>':''}</div><blockquote hidden></blockquote></div></li>`).join('')}</ol>`;
   function renderRecordReview(){
     let wrap=document.getElementById('record-draft-review');
     if(!wrap){wrap=document.createElement('section');wrap.id='record-draft-review';document.getElementById('record-grid').before(wrap);}
     const num=Number(selectedRecordStudent),rec=_ensureRecord(num),draft=rec.aiDraft;
     if(!draft){wrap.replaceChildren();return;}
     wrap.className='record-draft-review card';
-    wrap.innerHTML=`<div class="card-header"><div><div class="card-title">AI 초안 검토 · ${escape(students.find(s=>Number(s.num)===num)?.name||'')}</div><p class="insight-help">기존 문장을 확인하고 적용할 영역을 선택하세요. 직접 작성한 내용은 선택 전까지 유지됩니다.</p></div><button class="btn btn-primary" id="record-apply-draft">선택 영역 적용</button></div>${RECORD_FIELDS.filter(f=>draft.values[f.key]).map(f=>`<article class="record-draft-field"><label><input type="checkbox" data-record-pick="${f.key}" ${!rec.fields[f.key]?'checked':''}> ${escape(f.label)}</label><details><summary>기존 문장 확인</summary><p>${escape(rec.fields[f.key]||'(작성한 내용 없음)')}</p></details><textarea data-record-draft="${f.key}" rows="4">${escape(draft.values[f.key])}</textarea><small data-draft-count="${f.key}"></small></article>`).join('')}`;
+    wrap.innerHTML=`<div class="card-header"><div><div class="card-title">AI 초안 검토 · ${escape(students.find(s=>Number(s.num)===num)?.name||'')}</div><p class="insight-help">문장마다 📎 근거를 눌러 원문을 확인하세요. 체크한 문장만 들어가고, 직접 작성한 내용은 적용하기 전까지 그대로예요.${draft.dropped?` 근거와 이어지지 않는 문장 ${draft.dropped}개는 뺐어요.`:''}</p></div><button class="btn btn-primary" id="record-apply-draft">선택 영역 적용</button></div>${RECORD_FIELDS.filter(f=>draft.values[f.key]||draft.sentences?.[f.key]).map(f=>`<article class="record-draft-field"><label><input type="checkbox" data-record-pick="${f.key}" ${!rec.fields[f.key]?'checked':''}> ${escape(f.label)}</label><details><summary>기존 문장 확인</summary><p>${escape(rec.fields[f.key]||'(작성한 내용 없음)')}</p></details>${draft.sentences?.[f.key]?sentenceRows(f.key,draft.sentences[f.key]):`<textarea data-record-draft="${f.key}" rows="4">${escape(draft.values[f.key])}</textarea>`}<small data-draft-count="${f.key}"></small></article>`).join('')}`;
     const update=(key,value)=>{draft.values[key]=value;const f=RECORD_FIELDS.find(f=>f.key===key),bytes=countNeisBytes(value),counter=wrap.querySelector(`[data-draft-count="${key}"]`);const issues=window.RecordCheck?RecordCheck.lint(value,{studentName:students.find(s=>Number(s.num)===num)?.name,fieldKey:key}):[];counter.textContent=`${value.length}/${f.limitChars}자 · ${bytes}/${f.limitBytes}byte`+(issues.length?' · '+issues.map(i=>(i.level==='error'?'⛔ ':'⚠ ')+i.label).join(', '):'');counter.style.color=value.length>f.limitChars||bytes>f.limitBytes||issues.some(i=>i.level==='error')?'#c24136':issues.length?'#c2410c':'#687a6c';};
     wrap.querySelectorAll('[data-record-draft]').forEach(ta=>{update(ta.dataset.recordDraft,ta.value);ta.addEventListener('input',()=>{update(ta.dataset.recordDraft,ta.value);save('tesk-records',records);});});
+    const at=ref=>{const [key,i]=ref.split(':');return {key,s:draft.sentences[key][i]};};
+    const sync=key=>{update(key,RecordEvidence.join(draft.sentences[key]));save('tesk-records',records);};
+    Object.keys(draft.sentences||{}).forEach(key=>{if(wrap.querySelector(`[data-draft-count="${key}"]`))update(key,RecordEvidence.join(draft.sentences[key]));});
+    wrap.querySelectorAll('[data-sentence]').forEach(ta=>ta.addEventListener('input',()=>{const {key,s}=at(ta.dataset.sentence);s.text=ta.value;sync(key);}));
+    wrap.querySelectorAll('[data-sentence-on]').forEach(cb=>cb.addEventListener('change',()=>{const {key,s}=at(cb.dataset.sentenceOn);s.on=cb.checked;cb.closest('li').classList.toggle('off',!s.on);sync(key);}));
+    wrap.querySelectorAll('[data-source]').forEach(b=>b.addEventListener('click',()=>{
+      const quote=b.closest('li').querySelector('blockquote'),open=b.getAttribute('aria-expanded')!=='true';
+      b.closest('li').querySelectorAll('[data-source]').forEach(x=>x.setAttribute('aria-expanded','false'));
+      b.setAttribute('aria-expanded',String(open));quote.hidden=!open;
+      if(open)quote.textContent=evidenceOf(num).find(i=>i.uid===b.dataset.source)?.text||'원문을 찾지 못했어요. 글이나 메모가 지워졌을 수 있어요.';
+    }));
     wrap.querySelector('#record-apply-draft').addEventListener('click',()=>applyRecordDraft(num));
   }
   function applyRecordDraft(num){
@@ -80,11 +130,12 @@
     if(!keys.length)return showToast('적용할 영역을 선택하세요.');
     for(const key of keys){
       const field=RECORD_FIELDS.find(f=>f.key===key),value=draft.values[key];
+      if(!value)return showToast(`${field.label}에서 쓸 문장을 하나 이상 체크해 주세요.`);
       if(value.length>field.limitChars||countNeisBytes(value)>field.limitBytes)return showToast(`${field.label}의 분량을 줄인 뒤 적용해주세요.`);
       if((rec.fields[key]||'')!==(draft.base[key]||''))return showToast(`${field.label}은 초안 생성 후 수정됐어요. 현재 문장을 보존했습니다. 내용을 비교해 직접 반영해주세요.`);
     }
     if(typeof snapshotRecord==='function')snapshotRecord(num,'AI 초안 적용 전');
-    keys.forEach(key=>{rec.fields[key]=draft.values[key];delete draft.values[key];delete draft.base[key];});
+    keys.forEach(key=>{rec.fields[key]=draft.values[key];delete draft.values[key];delete draft.base[key];if(draft.sentences)delete draft.sentences[key];});
     if(!Object.keys(draft.values).length)delete rec.aiDraft;
     save('tesk-records',records);renderRecordForm();renderRecordReview();if(typeof renderRecordOverview==='function')renderRecordOverview();showToast(`${keys.length}개 영역을 적용했어요.`);
   }
@@ -207,5 +258,5 @@
     select.addEventListener('change',draw);draw();
     wrap.querySelector('button').addEventListener('click',()=>{const body=wrap.querySelector('#friend-focus-detail').innerText;navigator.clipboard.writeText(`${analysis.roundLabel} · 참여 ${analysis.uniqueResponders}/${students.length}명\n${body}`).then(()=>showToast('관찰 요약을 복사했어요.')).catch(()=>showToast('클립보드 접근을 허용해주세요.'));});
   }
-  window.TeskInsights={generateRecords,generateRecordsBatch,stageRecordDraft,renderRecordReview,applyRecordDraft,reportTools,friendTools,reportSignature,saveRecommendation,savedOpinion,opinionText};
+  window.TeskInsights={evidenceOf,hasEvidence,renderEvidence,generateRecords,generateRecordsBatch,stageRecordDraft,renderRecordReview,applyRecordDraft,reportTools,friendTools,reportSignature,saveRecommendation,savedOpinion,opinionText};
 })();
