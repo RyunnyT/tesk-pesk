@@ -6,6 +6,8 @@
    · data = hero-data {rows:[{ts,d,m,p,lv,u,ok,t,tr,bs,q,a,…}], agg:{…}}  m = hunt(사냥터) | boss | read | forge(강화, 문제 아님)
    · save = hero-v1   {lv, solved, name, job, round, …}
 
+   types = 수학 유형별 {n, ok, s} — 낱개로 남은 최근 300문제에서(math-types.js), um = 달마다 수학 단원별 [n, ok] (최근 4달)
+
    summary()      학생 한 명 요약 → 서버 hero-log 문서의 sum (반 전체 화면은 이것만 읽는다, 작게 유지)
    classReport()  반 전체: 단원별 약점·자주 틀린 문제·주별 변화·도움이 필요한 학생
    studentReport() 학생 한 명: 강한/약한 단원·주별 변화·난이도별·최근 틀린 문제
@@ -15,7 +17,8 @@
   else root.HeroAnalytics = factory();
 })(typeof window !== 'undefined' ? window : globalThis, function(){
 'use strict';
-const version = '2026-12-10.1';
+const version = '2026-12-23.1';
+const MT = () => (typeof window !== 'undefined' ? window.MathTypes : (globalThis.MathTypes || null));   // 수학 유형 판별(math-types.js). 없으면 유형 분석만 빠진다
 const DAY_KEEP = 120;        // 요약에 날짜별 기록을 남기는 기간(일)
 const FAST = 3;              // 이 초보다 빨리 낸 답 = '빠른 답'
 const KIND = {math: '수학', eng: '영어', read: '글 읽기', boss: '보스 문제'};
@@ -58,6 +61,11 @@ function summary(log, save, data, now){
       if(x.d >= cutDay) addTo(s.days, x.d, x.n, x.ok, 0);
     }
   });
+  // 수학 유형별 결과 · 달마다 단원별 정답률
+  if(MT()) s.types = MT().tally((log && log.recent || []).filter(e => (e.k || 'math') === 'math' && e.q));
+  const mk = ymd(new Date(new Date(now).getFullYear(), new Date(now).getMonth() - 3, 1).getTime()).slice(0, 7);
+  s.um = {};
+  lines(log).forEach(x => { if(x.k === 'math' && x.d.slice(0, 7) >= mk){ const m = s.um[x.d.slice(0, 7)] || (s.um[x.d.slice(0, 7)] = {}), a = m[x.u] || (m[x.u] = [0, 0]); a[0] += x.n; a[1] += x.ok; } });
   (log && log.recent || []).forEach(e => { const t = Number(e.t) || 0; if(t > 0 && t < FAST){ s.fast.n++; if(e.ok) s.fast.ok++; } });
   (data && data.rows || []).forEach(r => {
     if(r.m === 'hunt' && r.tr != null) addTo(s.tiers, String(r.tr), 1, r.ok ? 1 : 0, Number(r.t) || 0);
@@ -125,12 +133,26 @@ function unitList(units, min){
     .filter(x => x.n >= (min || 1)).sort((a, b) => a.rate - b.rate || b.n - a.n);
 }
 
+/* 학생 한 명의 수학 유형 목록. 아직 익히지 못한(need) 것부터, 많이 틀린 순.
+   예전 요약에는 types 가 없으므로 자주 틀린 문제(miss)로 대신한다(맞힌 수는 모르므로 정답률은 비운다) */
+function typeList(s){
+  const M = MT();
+  if(!M || !s) return [];
+  let T = s.types;
+  if(!T){
+    T = {};
+    (s.miss || []).forEach(m => { const c = M.classify(m.q, m.u); if(c && c.unit){ const x = T[c.key] || (T[c.key] = {n: 0, ok: 0, s: 0, old: 1}); x.n += m.n || 1; } });
+  }
+  return Object.entries(T).map(([key, x]) => Object.assign(M.info(key), {n: x.n, ok: x.ok, bad: x.n - x.ok, rate: x.old ? null : pct(x.ok, x.n), need: M.need(x)}))
+    .sort((a, b) => (b.need - a.need) || b.bad - a.bad || (a.rate || 0) - (b.rate || 0));
+}
+
 /* ── 반 전체 ── sums = {번호: sum(+at)}, roster = [{num, name}] */
 function classReport(sums, roster, now){
   now = now || Date.now();
   const names = new Map((roster || []).map(s => [String(s.num), String(s.name || '')]));
   const nums = [...new Set([...names.keys(), ...Object.keys(sums || {})])].filter(n => /^\d+$/.test(n)).sort((a, b) => Number(a) - Number(b));
-  const units = {}, miss = {}, days = {};
+  const units = {}, miss = {}, days = {}, types = {}, um = {}, kidDays = {};
   let n = 0, ok = 0;
   const students = nums.map(num => {
     const s = sums[num];
@@ -139,10 +161,17 @@ function classReport(sums, roster, now){
     Object.entries(s.units || {}).forEach(([u, x]) => { const a = addTo(units, u, x.n || 0, x.ok || 0, x.t || 0); a.k = x.k; a.kids = (a.kids || 0) + 1; });
     Object.entries(s.days || {}).forEach(([d, x]) => addTo(days, d, x.n || 0, x.ok || 0, 0));
     (s.miss || []).forEach(m => { const a = miss[m.q] || (miss[m.q] = {q: m.q, a: m.a, u: m.u, n: 0, kids: 0, who: []}); a.n += m.n || 0; a.kids++; a.who.push(num); });
+    Object.entries(s.days || {}).forEach(([d, x]) => { if(x.n) (kidDays[d] = kidDays[d] || []).push(num); });
+    Object.entries(s.um || {}).forEach(([m, o]) => Object.entries(o).forEach(([u, x]) => { const a = (um[u] = um[u] || {})[m] || (um[u][m] = [0, 0]); a[0] += x[0]; a[1] += x[1]; }));
+    const tl = typeList(s);
+    tl.forEach(t => {
+      const a = types[t.key] || (types[t.key] = {key: t.key, id: t.id, unit: t.unit, label: t.label, unitLabel: t.unitLabel, n: 0, ok: 0, bad: 0, kids: 0, who: []});
+      a.kids++; a.bad += t.bad; if(t.rate != null){ a.n += t.n; a.ok += t.ok; } if(t.need) a.who.push(num);
+    });
     const tr = trend(s, now);
     return {num, name: names.get(num) || '', played: true, nick: s.nick || '', n: s.n, ok: s.ok, rate: pct(s.ok, s.n), last: s.last || '',
       idle: daysAgo(s.last, now), part: s.part || 0, lv: s.lv || 0, job: s.job || '', recentRate: tr.rate, prevRate: tr.prevRate, diff: tr.diff,
-      weak: unitList(s.units, LIMIT.unitMin).filter(x => x.rate < LIMIT.low).slice(0, 3), flags: flags(s, now)};
+      weak: unitList(s.units, LIMIT.unitMin).filter(x => x.rate < LIMIT.low).slice(0, 3), types: tl.filter(t => t.need), flags: flags(s, now)};
   });
   const played = students.filter(s => s.played);
   return {
@@ -150,6 +179,8 @@ function classReport(sums, roster, now){
     units: unitList(units, 1),
     weakUnits: unitList(units, LIMIT.classUnitMin).filter(x => x.rate < LIMIT.low),
     miss: Object.values(miss).sort((a, b) => b.kids - a.kids || b.n - a.n).slice(0, 12),
+    types: Object.values(types).map(t => Object.assign(t, {rate: pct(t.ok, t.n)})).filter(t => t.bad > 0).sort((a, b) => b.who.length - a.who.length || (a.rate == null ? 101 : a.rate) - (b.rate == null ? 101 : b.rate)),
+    um, days, kidDays,
     weeks: weeks(days, now, 8),
     trend: trend({days}, now),
     students,
@@ -165,13 +196,15 @@ function studentReport(sum, log, data, now){
   const list = unitList(sum.units, LIMIT.unitMin);
   const wrong = (log && log.recent || []).filter(e => !e.ok && e.q).slice(-15).reverse()
     .map(e => ({d: e.d, u: e.u, q: String(e.q).slice(0, 120), a: e.a, t: e.t}));
-  const tierName = {0: '기초', 1: '기본', 2: '도전', 3: '심화'};
+  const tierName = {1: '쉬움', 2: '보통', 3: '어려움'};   // 게임 화면의 이름과 같게
+  const now2 = log && MT() ? {types: MT().tally((log.recent || []).filter(e => (e.k || 'math') === 'math' && e.q))} : sum;
   return {
     version, n: sum.n, ok: sum.ok, rate: pct(sum.ok, sum.n), sec: sum.n ? Math.round(sum.t / sum.n) : null,
     first: sum.first, last: sum.last, idle: daysAgo(sum.last, now), part: sum.part, lv: sum.lv, job: sum.job, nick: sum.nick, round: sum.round,
     strong: list.filter(x => x.rate >= 80).sort((a, b) => b.rate - a.rate || b.n - a.n).slice(0, 4),
     weak: list.filter(x => x.rate < LIMIT.low).slice(0, 4),
     units: list,
+    types: typeList(now2),
     kinds: Object.entries(sum.kinds || {}).map(([k, x]) => ({k, label: KIND[k] || k, n: x.n, rate: pct(x.ok, x.n)})),
     tiers: Object.entries(sum.tiers || {}).sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, x]) => ({k, label: tierName[k] || ('단계 ' + k), n: x.n, rate: pct(x.ok, x.n)})),
     boss: Object.entries(sum.boss || {}).sort((a, b) => Number(a[0]) - Number(b[0])).map(([k, x]) => ({k, label: '★' + k, n: x.n, rate: pct(x.ok, x.n)})),
@@ -204,6 +237,7 @@ const instructions = `당신은 초등학교 담임교사를 돕는 학습 기�
 
 [읽는 법]
 - unit.* 는 단원·유형별 문제 수와 정답률입니다. 문제 수가 적은 단원은 단정하지 말고 '더 지켜볼' 단원으로 다루세요.
+- type.* 는 수학 문제 유형별 정답률과 아직 익히지 못한 학생 수입니다. 다음 수업 제안은 단원 이름만 말하지 말고 어떤 유형인지까지 짚으세요.
 - trend.* 는 주별 문제 수와 정답률입니다. 문제 수가 크게 다른 주끼리의 정답률 차이는 조심해서 해석하세요.
 - miss.* 는 여러 학생이 자주 틀린 문제와 정답입니다. 틀린 까닭(개념·계산·문제 읽기)을 추측할 때는 '~일 수 있습니다'로 쓰세요.
 - student.* 는 학생 가명(학생 03 등)과 앱이 계산한 신호입니다. 신호는 '정답률 낮음·최근 떨어짐·한동안 안 함·너무 빨리 답함' 뿐입니다.
@@ -229,6 +263,7 @@ function classPacket(rep){
   const facts = [], add = (id, label, value) => facts.push({id, label, value});
   add('meta.class', '학급 기록 범위', {학급: rep.total, 해본학생: rep.played, 푼문제: rep.n, 정답률: rep.rate});
   rep.units.slice(0, 20).forEach((u, i) => add('unit.' + (i + 1), u.u, {종류: KIND[u.k] || u.k, 문제수: u.n, 정답률: u.rate, 푼학생: u.kids, 평균초: u.sec}));
+  (rep.types || []).slice(0, 10).forEach((t, i) => add('type.' + (i + 1), t.unitLabel + ' — ' + t.label, {정답률: t.rate, 문제수: t.n || null, 틀린횟수: t.bad, 아직못익힌학생수: t.who.length}));
   rep.weeks.forEach((w, i) => add('trend.' + (i + 1), w.week + ' 주', {문제수: w.n, 정답률: w.rate}));
   rep.miss.slice(0, 8).forEach((m, i) => add('miss.' + (i + 1), '자주 틀린 문제', {문제: m.q, 정답: m.a, 단원: m.u, 틀린학생수: m.kids}));
   rep.students.filter(s => s.played).forEach(s => add('student.' + s.num, alias(s.num), {푼문제: s.n, 정답률: s.rate, 최근2주: s.recentRate, 그앞2주: s.prevRate,
@@ -239,6 +274,7 @@ function studentPacket(rep){
   const facts = [], add = (id, label, value) => facts.push({id, label, value});
   add('meta.student', '이 학생 기록 범위', {푼문제: rep.n, 정답률: rep.rate, 평균초: rep.sec, 처음: rep.first, 마지막: rep.last, 진도: rep.part + '부'});
   rep.units.slice(0, 15).forEach((u, i) => add('unit.' + (i + 1), u.u, {문제수: u.n, 정답률: u.rate, 평균초: u.sec}));
+  (rep.types || []).filter(t => t.need).slice(0, 8).forEach((t, i) => add('type.' + (i + 1), t.unitLabel + ' — ' + t.label, {정답률: t.rate, 문제수: t.n, 틀린횟수: t.bad}));
   rep.weeks.forEach((w, i) => add('trend.' + (i + 1), w.week + ' 주', {문제수: w.n, 정답률: w.rate}));
   rep.tiers.forEach(t => add('tier.' + t.k, '사냥터 ' + t.label, {문제수: t.n, 정답률: t.rate}));
   rep.miss.slice(0, 6).forEach((m, i) => add('miss.' + (i + 1), '다시 맞히지 못한 문제', {문제: m.q, 정답: m.a, 단원: m.u, 틀린횟수: m.n}));
@@ -262,12 +298,15 @@ function validate(raw, packet){
   const ids = new Set(packet.facts.map(f => f.id));
   const blocked = /ADHD|난독증|학습장애|지능|IQ|우울|불안장애|가정환경|부모|https?:\/\//i;
   const out = {version: 1}; let dropped = 0;
+  // 자료에 없는 퍼센트나 없는 학생을 말한 문장도 버린다 (60%는 화면의 기준선이라 허용)
+  const facts = JSON.stringify(packet.facts), known = new Set((facts.match(/\d+(?:\.\d+)?/g) || []).concat('60'));
+  const madeUp = t => (t.match(/\d+(?:\.\d+)?(?=\s*(?:%|퍼센트))/g) || []).some(n => !known.has(n)) || (packet.scope !== 'student' && (t.match(/학생 \d{2,}(?![\d명])/g) || []).some(a => !facts.includes('"' + a + '"')));
   Object.entries(sec).forEach(([k, s]) => {
     out[k] = [];
     (Array.isArray(raw[k]) ? raw[k] : []).forEach(row => {
       const ev = row && Array.isArray(row.evidenceIds) ? [...new Set(row.evidenceIds.map(String).filter(id => ids.has(id)))].slice(0, 4) : [];
       const text = row && typeof row.text === 'string' ? row.text.trim() : '';
-      if(out[k].length >= s.max || !ev.length || !text || text.length > 500 || blocked.test(text)){ dropped++; return; }
+      if(out[k].length >= s.max || !ev.length || !text || text.length > 500 || blocked.test(text) || madeUp(text)){ dropped++; return; }
       out[k].push({evidenceIds: ev, text});
     });
   });
@@ -280,9 +319,10 @@ function validate(raw, packet){
 /* 결과 속 가명(학생 03)을 화면용 이름으로 */
 function named(text, roster){
   const map = new Map((roster || []).map(s => [alias(s.num), String(s.name || '') ? s.name + '(' + s.num + '번)' : s.num + '번']));
-  return String(text).replace(/학생 \d{2}/g, m => map.get(m) || m);
+  // 이름 뒤는 늘 「…번)」으로 끝나므로 조사도 받침 있는 쪽으로 붙인다
+  return String(text).replace(/(학생 \d{2,})(?![\d명])(?: ?(과|와|은|는|이|가|을|를)(?=[\s,.]|$))?/g, (m, a, j) => map.has(a) ? map.get(a) + (j ? ({와: '과', 는: '은', 가: '이', 를: '을'}[j] || j) : '') : m);
 }
 
-return {version, LIMIT, KIND, FAST, pct, ymd, weekOf, summary, trend, weeks, flags, unitList, classReport, studentReport,
+return {version, LIMIT, KIND, FAST, pct, ymd, weekOf, summary, trend, weeks, flags, unitList, typeList, classReport, studentReport,
   AI: {sections, studentSections, classPacket, studentPacket, prompt, schema, validate, named, alias}};
 });

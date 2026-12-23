@@ -48,7 +48,7 @@ function forRoster(students,opts){
     return t.replace(/(\d+)/g,(_,n)=>aliasOf(Number(n)));
   }
   function unmask(text){
-    return String(text??'').replace(/학생 ?(\d{2})(?!\d)/g,(m,n)=>{const s=byNum.get(Number(n));return s?s.name:m;});
+    return String(text??'').replace(/학생 ?(\d{2})(?![\d명])/g,(m,n)=>{const s=byNum.get(Number(n));return s?s.name:m;});
   }
   const deep=f=>function walk(v){
     if(typeof v==='string')return f(v);

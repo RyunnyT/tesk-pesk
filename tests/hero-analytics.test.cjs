@@ -76,7 +76,8 @@ test('AI: 가명만 보내고, 근거 없는 항목·진단 표현은 버린다'
     next: [], limits: []}), packet);
   assert.equal(out.focus.length, 1); assert.equal(out.students.length, 1); assert.equal(out.dropped, 2);
   assert.equal(out.limits.length, 1, '한계는 늘 하나 이상');
-  assert.equal(H.AI.named(out.students[0].text, [{num: 3, name: '김하나'}]), '김하나(3번) 과 먼저 이야기해 보세요.');
+  assert.equal(H.AI.named(out.students[0].text, [{num: 3, name: '김하나'}]), '김하나(3번)과 먼저 이야기해 보세요.');
+  assert.equal(H.AI.named('어려워하는 학생 03명, 학생 03 은 다시', [{num: 3, name: '김하나'}]), '어려워하는 학생 03명, 김하나(3번)은 다시', '인원수는 이름으로 바꾸지 않음');
   const sp = H.AI.prompt(H.AI.studentPacket(H.studentReport(s1, null, null, NOW)));
   assert.match(sp.system, /focus 3, next 3, limits 2/);
 });

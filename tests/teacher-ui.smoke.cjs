@@ -28,7 +28,7 @@ const path=require('node:path');
     }
     assert.equal(await frame.locator('#page-workspace #backup-restore-file').count(),1);
     assert.equal(await frame.locator('#writing-entry-content').evaluate(el=>el.tagName),'TEXTAREA');
-    for(const [tab,id] of [['quiz','adventure'],['checklist','checklist'],['myroom','myroom']]){
+    for(const [tab,id] of [['checklist','checklist'],['myroom','myroom']]){
       await frame.evaluate(tab=>showEconTab(tab),tab);
       assert.equal(await frame.locator('.page.active').getAttribute('id'),'page-'+id);
       assert.equal(await frame.locator(`#econ-panel-${tab}`).isVisible(),true);

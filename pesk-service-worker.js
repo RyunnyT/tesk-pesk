@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v73-heroboss';
+const PESK_CACHE = 'pesk-shell-v75-twin';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -8,6 +8,7 @@ const PESK_ASSETS = [
   './avatar-female.js',
   './pet-sprites.js',
   './quiz-bank.js?v=20261005map1',
+  './math-types.js?v=20261223twin1',
   './quiz-rating.js?v=20260912mixed1',
   './rpg-monsters.js?v=20261009fail1',
   './shared/pesk-boss-quest.js?v=20261006split1',

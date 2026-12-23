@@ -21,6 +21,7 @@
 <script src="pet-sprites.js"></script>
 <!-- 모험 학습 문제 생성기 (초등 3~6학년 교육과정) -->
 <script src="quiz-bank.js?v=20261005map1"></script>
+<script src="math-types.js?v=20261223twin1"></script>
 <!-- 학습 RPG: 실력 레이팅·유형별 생성기 / 몬스터·경험치 -->
 <script src="quiz-rating.js?v=20260912mixed1"></script>
 <script src="rpg-monsters.js?v=20261009fail1"></script>
@@ -28,7 +29,7 @@
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
 <script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
-<script src="shared/hero-analytics.js?v=20261210hero1"></script>
+<script src="shared/hero-analytics.js?v=20261223twin1"></script>
 <script src="shared/pesk-hero-store.js?v=20261222two1"></script>
 <script src="shared/pesk-hero-boss.js?v=20261223boss1"></script>
 <script src="shared/pesk-hero-link.js?v=20261210link2"></script>
@@ -931,6 +932,8 @@ function _applyFeatures(raw){
   // 🧪 아르카(베타) 메뉴는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). 예전 설정이 켜져 있어도 열지 않는다.   // 🧪 아르카(베타) — 선생님이 켰을 때만(기본 꺼짐)
   if(v.heroBeta === true) peskFeatures.heroBeta = true;   // 🧪 내가 용사일까?(베타) — 선생님이 켰을 때만(기본 꺼짐)
   const hp = Number(v.heroPart); if(hp >= 1 && hp <= 12) peskFeatures.heroPart = hp;   // 📖 선생님이 연 부(1~12) → hero.html?part=N
+  // ⚔️ 우리 반 사냥터 수학 단원 ["학년-학기-단원"] → hero.html#hu=학기-단원 (비어 있으면 이야기 진도)
+  if(Array.isArray(v.heroUnits)) peskFeatures.heroUnits = v.heroUnits.filter(k => /^[3-6]-[12]-\d{1,2}$/.test(k)).slice(0, 24);
 }
 function writeFirstLocked(){
   if(!peskFeatures.writeFirst || !todoOn('writing')) return false;
@@ -982,7 +985,7 @@ function applyFeatureUI(){
   ['tab-arca','more-tab-arca'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.arcaBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.arcaBeta && writeFirstLocked()); } });
   if(!peskFeatures.arcaBeta) closeArca();
   ['tab-hero','more-tab-hero'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.heroBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.heroBeta && writeFirstLocked()); } });
-  if(!peskFeatures.heroBeta) closeHero(); else heroCatchUpOnce();
+  if(!peskFeatures.heroBeta) closeHero(); else { heroCatchUpOnce(); heroUnitsPush(); }
   // 더보기 안이 모두 꺼졌으면 더보기 버튼도 숨긴다
   const anyMore = !!document.querySelector('#bottom-more-menu .bottom-more-item:not([style*="display: none"])');
   ['tab-more','bottom-tab-more'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = anyMore ? '' : 'none'; });
@@ -2464,13 +2467,21 @@ window.addEventListener('pagehide', () => arcaPush(false));
    · ?p=학급-번호 : 학교 태블릿을 같이 써도 학생마다 저장이 따로 · ?g=학년
    · ☁️ 진행·학습 기록·문제 기록은 학생마다 Pesk 서버에도 저장(shared/pesk-hero-store.js) → 어느 기기에서든 이어 하고, 선생님이 Tesk 에서 분석.
    · 선생님이 「📱 학생 Pesk 메뉴」에서 켰을 때만 보인다(기본 꺼짐). 글쓰기 먼저가 켜져 있으면 글을 낸 뒤 열린다. */
+function heroGrade(){ try { return Number(qzCfg().grade) || 5; } catch(e){ return 5; } }
+/* 지금 학년의 단원만 넘긴다. ? 가 아니라 # 뒤라서 단원을 바꿔도 게임 파일을 다시 받지 않는다 */
+function heroUnitsHash(){ const g = heroGrade() + '-'; return '#hu=' + (peskFeatures.heroUnits || []).filter(k => k.startsWith(g)).map(k => k.slice(2)).join(','); }
+/* 노는 중에 선생님이 단원을 바꾸면 게임에 바로 알린다 */
+function heroUnitsPush(){
+  const f = document.querySelector('#hero-overlay iframe');
+  if(!f || !f.src) return;
+  try { const l = f.contentWindow.location, h = heroUnitsHash(); if(l.hash !== h && /hero\.html|\/hero\b/.test(l.pathname)) l.replace(l.href.split('#')[0] + h); } catch(e){}
+}
 async function openHero(){
   if(!peskFeatures.heroBeta) return showFeedbackNotice('🔒 선생님이 아직 「내가 용사일까?」 체험판을 켜지 않았어요.');
   if(writeFirstLocked()){ showTab('writing'); return showFeedbackNotice('✍️ 오늘 글을 먼저 내면 「내가 용사일까?」가 열려요.'); }
   if(document.getElementById('hero-overlay')) return;
   const prof = (String(roomId || 'room') + '-' + String(myStudentNum || 0)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
-  let g = 5;
-  try { g = Number(qzCfg().grade) || 5; } catch(e){}
+  const g = heroGrade();
   const url = 'hero.html?p=' + encodeURIComponent(prof) + '&g=' + g + (peskFeatures.heroPart ? '&part=' + peskFeatures.heroPart : '');
   const ov = document.createElement('div');
   ov.id = 'hero-overlay';
@@ -2505,7 +2516,7 @@ async function openHero(){
   if(!document.getElementById('hero-overlay')) return;
   ov.querySelector('#hero-wait').remove();
   f.style.display = '';
-  f.src = url;
+  f.src = url + heroUnitsHash();
 }
 /* 게임 안의 최신 진행을 기기에 저장한 뒤, 바뀐 것만 서버로 */
 function heroPush(force){

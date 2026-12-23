@@ -18,7 +18,7 @@
 <script src="shared/record-check.js?v=20261222a"></script>
 <script src="shared/ai-models.js?v=20261117a"></script>
 <script src="shared/ai-request.js?v=20261117a"></script>
-<script src="shared/ai-privacy.js?v=20261116a"></script>
+<script src="shared/ai-privacy.js?v=20261223count"></script>
 <script src="shared/record-prompts.js?v=20261222a"></script>
 <script src="shared/writing-rubric-anchors.js?v=20261117a"></script>
 <script src="shared/writing-rubric.js?v=20261117a"></script>
@@ -44,17 +44,18 @@
 <script src="rpg-monsters.js?v=20261009fail1"></script>
 <script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
 <script src="shared/pesk-boss-quest.js?v=20261006split1"></script>
-<script src="shared/tesk-class-quest-ui.js?v=20261006split1"></script>
+<script src="shared/tesk-class-quest-ui.js?v=20261223twin1"></script>
 <link rel="stylesheet" href="shared/pesk-teacher-adventure.css?v=20260910rpg2">
 <!-- 학습 퀘스트 문제 생성기 (초등 3~6학년 교육과정) -->
 <script src="quiz-bank.js?v=20261004grow1"></script>
+<script src="math-types.js?v=20261223twin1"></script>
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
 <script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
-<script src="shared/hero-analytics.js?v=20261210hero1"></script>
+<script src="shared/hero-analytics.js?v=20261223twin1"></script>
 <script src="shared/pesk-hero-store.js?v=20261222two1"></script>
 <script src="shared/pesk-hero-boss.js?v=20261223boss1"></script>
-<script src="shared/tesk-hero-analysis.js?v=20261217inline"></script>
+<script src="shared/tesk-hero-analysis.js?v=20261223twin1"></script>
 <script src="shared/version.js?v=20261117a"></script>
 <script src="shared/class-erase.js?v=20261118a"></script>
 <script src="shared/student-auth-free-core.js?v=20260930free1"></script>
@@ -1037,7 +1038,7 @@ input, textarea, select, [contenteditable] {
 </style>
 <script src="shared/tesk-jszip.min.js"></script>
 <script src="shared/tesk-xlsx.js?v=20261021"></script>
-<script src="shared/tesk-data-health.js?v=20261021"></script>
+<script src="shared/tesk-data-health.js?v=20261223twin1"></script>
 <script src="shared/checklist-archive.js?v=20261021"></script>
 <script>
 window.addEventListener('error', function(e){
@@ -1064,7 +1065,7 @@ window.addEventListener('error', function(e){
     <button type="button" class="nav-item" onclick="goPage('economy')" data-page="economy"><span class="ni" data-icon="bank" aria-hidden="true"></span><span>학급 경제</span></button>
     <button type="button" class="nav-item" onclick="goPage('myroom')" data-page="myroom"><span class="ni" data-icon="room" aria-hidden="true"></span><span>마이룸 관리</span></button>
     <div class="nav-section-label">수업 · 학습</div>
-    <button type="button" class="nav-item" onclick="goPage('adventure')" data-page="adventure"><span class="ni" data-icon="compass" aria-hidden="true"></span><span>모험 학습</span></button>
+    <button type="button" class="nav-item" onclick="goPage('adventure')" data-page="adventure"><span class="ni" data-icon="compass" aria-hidden="true"></span><span>용사 학습</span></button>
     <button type="button" class="nav-item" onclick="goPage('writing')" data-page="writing"><span class="ni" data-icon="pen" aria-hidden="true"></span><span>글쓰기 지도</span><span class="badge" id="writing-badge" style="display:none;">0</span></button>
     <button type="button" class="nav-item" onclick="goPage('exam')" data-page="exam"><span class="ni" data-icon="file" aria-hidden="true"></span><span>시험지 분석기</span></button>
     <button type="button" class="nav-item" onclick="goPage('literacy')" data-page="literacy"><span class="ni" data-icon="book" aria-hidden="true"></span><span>오늘의 지문</span></button>
@@ -1121,7 +1122,7 @@ window.addEventListener('error', function(e){
         <section class="card attention-card"><div class="card-header"><div class="card-title">먼저 확인해 주세요</div><span class="section-kicker">TO DO</span></div><div id="home-attention" aria-live="polite"></div></section>
         <section class="card quick-actions-card"><div class="card-header"><div class="card-title">자주 하는 일</div><span class="section-kicker">QUICK ACCESS</span></div><div class="quick-action-grid">
           <button onclick="goPage('checklist')"><span data-icon="check" aria-hidden="true"></span><strong>생활 체크</strong><small>오늘의 실천 확인</small></button>
-          <button onclick="goPage('adventure')"><span data-icon="compass" aria-hidden="true"></span><strong>모험 학습</strong><small>문제 · 보스 설정</small></button>
+          <button onclick="goPage('adventure')"><span data-icon="compass" aria-hidden="true"></span><strong>용사 학습</strong><small>정답률 · 쌍둥이 문제</small></button>
           <button onclick="goPage('economy')"><span data-icon="bank" aria-hidden="true"></span><strong>학급 경제</strong><small>상점 · 직업 · 은행</small></button>
           <button onclick="goPage('ai-assist')"><span data-icon="spark" aria-hidden="true"></span><strong>교사 도우미</strong><small>공문 · 가정통신문</small></button>
         </div></section>
@@ -1179,130 +1180,19 @@ window.addEventListener('error', function(e){
         </div>
         <div class="file-panel" data-fpanel="life:seats" hidden><div id="life-seat-host"></div></div>
       </div></section>
-<section class="page" id="page-adventure" aria-label="모험 학습"><div class="page-header"><div class="page-title">모험 학습</div><div class="page-desc">출제 범위부터 우리 반 보스까지, 수업에 맞는 학습 모험을 설계하세요.</div></div><div class="file-tabs" role="tablist" aria-label="모험 학습 메뉴" data-ftabs="adv">
-        <button type="button" class="file-tab active" role="tab" aria-selected="true" data-ftab="pesk" onclick="showFileTab('adv','pesk')">⚔️ Pesk 모험</button>
-        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="hero" onclick="showFileTab('adv','hero')">🗡️ 용사 학습</button>
+<section class="page" id="page-adventure" aria-label="용사 학습"><div class="page-header"><div class="page-title">용사 학습</div><div class="page-desc">학생이 「내가 용사일까?」에서 푼 문제로 약한 단원과 유형을 찾고, 쌍둥이 문제로 다시 연습시켜요.</div></div><div class="file-tabs" role="tablist" aria-label="용사 학습 메뉴" data-ftabs="adv">
+        <button type="button" class="file-tab active" role="tab" aria-selected="true" data-ftab="hero" onclick="showFileTab('adv','hero')">📊 학습 분석</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="units" onclick="showFileTab('adv','units')">⚔️ 학년 · 단원</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="boss" onclick="showFileTab('adv','boss')">🗿 우리 반 보스</button>
       </div>
-      <div class="file-panel" data-fpanel="adv:hero" hidden><div class="card"><div class="card-header"><div><div class="card-title">🗡️ 「내가 용사일까?」 학습 기록</div><div style="font-size:11px;color:var(--sub);margin-top:3px;">학생이 Pesk 「🗡️ 용사(베타)」에서 푼 문제로 단원별 반 약점·학생별 진단·기간별 변화를 보여 줘요. 학생 기록은 「↻ 새로 불러오기」를 눌러야 새로 읽어요.</div></div></div><div id="adv-hero-host"><div style="padding:14px;color:var(--hint);font-size:12px;">불러오는 중…</div></div></div></div>
-      <div id="econ-panel-quiz" class="file-panel" data-fpanel="adv:pesk" style="display:block;"><div class="adventure-admin-hero"><small>OUR CLASS · ADVENTURE STUDIO</small><h2>배움을 모아, 함께 떠나는 모험</h2><p>아이들은 정답으로 공격권을 모아 사냥을 떠나요. 오답에는 몬스터가 반격해 모험 체력이 줄어요. 선생님은 배울 범위와 한 번에 모을 에너지, 우리 반 보스를 정해주세요.</p><div class="adventure-admin-steps"><span>01 출제 범위 정하기</span><span>02 사냥 준비량 설정</span><span>03 우리 반 보스 선택</span></div></div>
-        <div class="economy-grid" style="margin-bottom:16px;">
-          <div class="econ-card"><div class="econ-icon">🎓</div><div class="econ-label">오늘 참여한 학생</div><div class="econ-value" id="qz-today-students">—</div></div>
-          <div class="econ-card"><div class="econ-icon">✏️</div><div class="econ-label">오늘 푼 문제</div><div class="econ-value" id="qz-today-tried">—</div></div>
-          <div class="econ-card"><div class="econ-icon">🪙</div><div class="econ-label">오늘 지급된 화폐</div><div class="econ-value" id="qz-today-coin">—</div></div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div class="card-header"><div class="card-title">📚 출제 범위</div>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <label class="qz-switch"><input type="checkbox" id="qz-enabled" checked> 학생에게 열기</label>
-              <button class="btn btn-sm btn-secondary" onclick="qzPreview()">👀 미리보기</button>
-              <button class="btn btn-sm btn-primary" onclick="qzSaveConfig()">저장</button>
-            </div></div>
-          <div style="padding:12px;">
-            <div class="qz-row">
-              <label class="qz-field"><span>학년</span>
-                <select class="form-input" id="qz-grade" onchange="qzRenderUnits()">
-                  <option value="3">3학년</option><option value="4">4학년</option>
-                  <option value="5" selected>5학년</option><option value="6">6학년</option>
-                </select></label>
-              <label class="qz-field"><span>학기</span>
-                <select class="form-input" id="qz-term" onchange="qzRenderUnits()">
-                  <option value="1">1학기</option><option value="2">2학기</option>
-                </select></label>
-              <label class="qz-field"><span>문제 난이도</span><select class="form-input" id="qz-difficulty"><option value="0">자동</option><option value="1">기초</option><option value="2">표준</option><option value="3">도전</option></select></label>
-              <label class="qz-field"><span>과목</span>
-                <div style="display:flex;gap:10px;padding-top:6px;">
-                  <label class="qz-switch"><input type="checkbox" id="qz-math-on" checked> 📐 수학</label>
-                  <label class="qz-switch"><input type="checkbox" id="qz-eng-on" checked> 🔤 영단어</label>
-
-
-
-                </div></label>
-            </div>
-            <div style="margin-top:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
-                <div style="font-size:12px;font-weight:800;color:var(--sub);">수학 단원 <span style="font-weight:600;color:var(--hint);">(여러 개 고를 수 있어요 · 아무것도 안 고르면 그 학기 전체)</span></div>
-                <div style="display:flex;gap:6px;">
-                  <button class="btn btn-sm btn-secondary" onclick="qzUnitsAll(true)">전체 선택</button>
-                  <button class="btn btn-sm btn-secondary" onclick="qzUnitsAll(false)">전체 해제</button>
-                </div>
-              </div>
-              <div id="qz-units" class="qz-units"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div class="card-header"><div class="card-title">🎁 보상 · 하루 상한</div>
-            <button class="btn btn-sm btn-primary" onclick="qzSaveConfig()">저장</button></div>
-          <div style="padding:12px;">
-            <p style="font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.6;">
-              <b>XP</b>는 마이룸 전용 점수예요. 레벨이 오르고 잠긴 아이템이 열리지만 학급 경제에는 영향이 없어요.<br>
-              <b>학급 화폐</b>는 하루 상한 안에서만 지급되고, 거래 로그와 경제 리포트에 그대로 잡혀요.
-            </p>
-            <div class="qz-row">
-              <label class="qz-field"><span>정답 1개당 XP</span><input class="form-input" type="number" min="0" step="1" id="qz-xp"></label>
-              <label class="qz-field"><span>정답 1개당 화폐</span><input class="form-input" type="number" min="0" step="1" id="qz-coin"></label>
-              <label class="qz-field"><span>한 번의 사냥에 모을 최대 문제 수</span><input class="form-input" type="number" min="1" max="30" id="qz-hunt-limit" value="8"><small>예: 8로 설정해도 6문제만 풀고 출발할 수 있어요.</small></label><label class="qz-field"><span>하루 최대 문제 수 <small>(0=무제한)</small></span><input class="form-input" type="number" min="0" step="1" id="qz-daily-q"></label>
-              <label class="qz-field"><span>하루 최대 화폐</span><input class="form-input" type="number" min="0" step="5" id="qz-daily-coin"></label>
-            </div>
-            <div id="qz-est" style="margin-top:10px;font-size:12px;color:var(--sub);"></div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:16px;">
-          <div class="card-header"><div class="card-title">🔒 아이템 잠금 (마이룸)</div>
-            <button class="btn btn-sm btn-primary" onclick="qzSaveConfig()">저장</button></div>
-          <div style="padding:12px;">
-            <p style="font-size:12px;color:var(--sub);margin-bottom:10px;">
-              부위별로 <b>필요한 학습 레벨</b>을 정해요. 레벨 1이면 처음부터 살 수 있어요.
-              레벨은 XP 100마다 1씩 올라요. (이미 산 아이템은 계속 입을 수 있어요)</p>
-            <div id="qz-locks" class="qz-row"></div>
-          </div>
-        </div>
-
+      <div class="file-panel" data-fpanel="adv:hero"><div class="card" style="padding:14px 16px;"><div id="adv-hero-host"><div style="padding:14px;color:var(--hint);font-size:13px;">불러오는 중…</div></div></div></div>
+      <div class="file-panel" data-fpanel="adv:units" hidden><div id="hero-units-t"></div></div>
+      <div id="econ-panel-quiz" class="file-panel" data-fpanel="adv:boss" hidden>
         <div class="card">
-          <div class="card-header"><div class="card-title">🗿 보스 · 우리 반 보스</div>
-            <div id="boss-status" style="font-size:11px;font-weight:800;color:var(--hint);"></div></div>
+          <div class="card-header"><div class="card-title">🗿 우리 반 보스</div>
+            <div id="boss-status" style="font-size:12px;font-weight:800;color:var(--hint);"></div></div>
           <div id="boss-panel" style="padding:12px;"></div>
           <div id="class-quest-inventory" style="padding:0 12px 12px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">🧩 주간 퀘스트 · 🔁 복수 몬스터</div></div>
-          <div id="quest-panel" style="padding:12px;"></div>
-        </div>
-        <details class="card" hidden style="margin-bottom:16px;"><summary style="cursor:pointer;font-weight:700">이전 문제 수 목표 설정</summary>
-          <div class="card-header"><div class="card-title">기존 학습 목표</div>
-            <div style="display:flex;gap:6px;align-items:center;">
-              
-              <button class="btn btn-sm btn-primary" onclick="qzSaveConfig()">저장</button>
-            </div></div>
-          <div style="padding:12px;">
-            <p style="font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.6;">
-              이전 설정과 구매 조건을 확인하는 보관 영역입니다. 학생의 공동 목표는 보스로 통합되었습니다.<br>새 목표와 개인·전체 보상은 위 보스 설정에서 관리하세요. 기존 기록과 이미 받은 보상은 유지됩니다.
-              잘하는 학생만 앞서가지 않게 해 주는 장치예요. 보상은 <b>XP와 한정 아이템</b>이라 학급 화폐에는 영향이 없어요.
-              기간이 끝나면 합계는 0부터 다시 시작합니다.
-              목표는 <b>최대 3개</b>까지 동시에 걸 수 있고, 목표마다 기간·기준·보상을 따로 정할 수 있어요.
-            </p>
-            <div id="qz-goal-list"></div>
-          </div>
-        </details>
-
-
-
-        <div class="card">
-          <div class="card-header"><div class="card-title">📊 학생별 학습 현황</div>
-            <button class="btn btn-sm btn-secondary" onclick="loadQuiz()">🔄 새로고침</button></div>
-          <div style="padding:12px 12px 0;">
-            <div id="qz-diag-notice"></div>
-            <p style="font-size:11.5px;color:var(--sub);line-height:1.65;margin-bottom:4px;">
-              <b>실력</b>은 지금 어느 수준인지를 나타내는 숨은 값이에요(학생에게는 보이지 않습니다).
-              이 값이 출제 난이도를 정하고, 오르내립니다. <b>레벨</b>은 얼마나 많이 했는지라 절대 내려가지 않아요.<br>
-              <b>복습</b>은 틀려서 다시 나올 차례를 기다리는 유형 수예요.
-            </p>
-          </div>
-          <div id="qz-students" style="padding:12px;font-size:12px;color:var(--sub);">로드하려면 새로고침을 누르세요.</div>
         </div>
       </div></section>
 <section class="page" id="page-myroom" aria-label="마이룸 관리"><div class="page-header"><div class="page-title">마이룸 관리</div><div class="page-desc">학생들의 아바타와 꾸미기 활동, 아이템 가격을 한곳에서 관리하세요.</div></div><div id="econ-panel-myroom" style="display:block;">
@@ -1339,6 +1229,15 @@ window.addEventListener('error', function(e){
               <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--sub);">아이템별로 따로 정하기 (비워두면 부위 기본가)</summary>
               <div id="mr-item-prices" style="margin-top:10px;"></div>
             </details>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><div class="card-title">🔒 아이템 잠금</div>
+            <button class="btn btn-sm btn-primary" id="qz-locks-save" onclick="qzSaveLocks()" disabled>저장</button></div>
+          <div style="padding:12px;">
+            <p style="font-size:12px;color:var(--sub);margin-bottom:10px;">부위별로 <b>필요한 학습 레벨</b>을 정해요. 레벨 1이면 처음부터 살 수 있어요. 이미 산 아이템은 계속 입을 수 있어요.</p>
+            <div id="qz-locks" class="qz-row"></div>
           </div>
         </div>
 
@@ -2177,7 +2076,7 @@ window.addEventListener('error', function(e){
 </div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-cal-event')">취소</button><button class="btn btn-primary" onclick="addCalEventFromModal()">추가</button></div></div></div>
 
 <div class="modal-bg" id="modal-todo-week" onclick="closeOnBg(event,'modal-todo-week')"><div class="modal" style="max-width:640px;"><div class="modal-header"><div class="modal-title">🧒 학생 할 일 요일표</div><button class="modal-close" onclick="closeModal('modal-todo-week')">✕</button></div><div class="modal-body">
-  <p class="insight-help" style="margin:0 0 12px;">체크한 요일에 학생 앱 홈의 <b>오늘 할 일</b>로 떠요. 매주 그대로 반복되고, 바꾸고 싶을 때만 체크를 고치면 그날부터 바로 반영돼요. 체크가 없는 날에도 모험·글쓰기는 학생이 탭에서 자유롭게 할 수 있어요.</p>
+  <p class="insight-help" style="margin:0 0 12px;">체크한 요일에 학생 앱 홈의 <b>오늘 할 일</b>로 떠요. 매주 그대로 반복되고, 바꾸고 싶을 때만 체크를 고치면 그날부터 바로 반영돼요. 체크가 없는 날에도 용사·글쓰기는 학생이 탭에서 자유롭게 할 수 있어요.</p>
   <div id="todo-week-table"></div>
 </div><div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('modal-todo-week')">닫기</button></div></div></div>
 
@@ -4834,7 +4733,7 @@ function addActivity(msg){
 const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험지 분석기',literacy:'오늘의 지문',writing:'글쓰기 지도',
   counsel:'상담 기록',friends:'친구관계 분석',report:'종합 보고서',
   points:'포인트 지급',economy:'학급 경제',missions:'미션 & 배지','ai-assist':'교사 도우미',records:'생활기록부',stats:'학급 통계',
-  checklist:'생활 체크리스트',links:'링크판',adventure:'모험 학습',myroom:'마이룸 관리',workspace:'설정 · 연동'};
+  checklist:'생활 체크리스트',links:'링크판',adventure:'용사 학습',myroom:'마이룸 관리',workspace:'설정 · 연동'};
 
 /* ── 파일철 탭 (shared/tesk-workspace.css 의 .file-tabs) ──
    <div class="file-tabs" data-ftabs="그룹"> 안의 .file-tab[data-ftab] 과 .file-panel[data-fpanel="그룹:키"] 를 짝지어 보이거나 숨긴다 */
@@ -4847,7 +4746,8 @@ const _fileTabHooks = {
   },
   people: k => { if(k==='list' || k==='accounts') renderStudents(); },
   adv: k => {
-    if(k==='pesk') loadQuiz();
+    if(k==='units') renderHeroUnitsT();
+    if(k==='boss') loadBossT();
     if(k==='hero'){ const host=document.getElementById('adv-hero-host'); if(host && window.TeskHeroAnalysis?.mount) TeskHeroAnalysis.mount(host, TESK_ROOM); else if(host) host.innerHTML='<div style="padding:14px;color:var(--hint);font-size:12px;">용사 분석 모듈을 불러오지 못했어요.</div>'; }
   }
 };
@@ -4883,7 +4783,7 @@ function renderPage(id){
   const r={home:renderHome,students:renderStudents,points:renderPoints,economy:renderEconomy,
     missions:renderMissions,'ai-assist':renderAiAssist,records:renderRecords,stats:renderStats,
     exam:renderExam,writing:renderWriting,counsel:renderCounsel,friends:renderFriends,report:renderReport,
-    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();if(_fileTabNow.life==='seats')_fileTabHooks.life('seats');},links:renderClassLinksT,adventure:()=>{ if(_fileTabNow.adv==='hero') _fileTabHooks.adv('hero'); else loadQuiz(); },literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
+    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();if(_fileTabNow.life==='seats')_fileTabHooks.life('seats');},links:renderClassLinksT,adventure:()=>_fileTabHooks.adv(_fileTabNow.adv||'hero'),literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
   if(r[id]) r[id]();
   // 보고서·생활기록부·통계는 학년 전체 글이 필요하다 — 이번 학기만 받은 상태면 전체를 받은 뒤 다시 그린다
   if(['report','records','stats'].includes(id) && writingsScope !== 'all'){
@@ -5478,73 +5378,6 @@ async function confirmLitEssay(num, btn){
 }
 
 /* ══════════════════════════════════════
-   🧩 주간 퀘스트 · 🔁 복수 몬스터 (교사)
-   · 퀘스트는 학생마다 무작위 3개. 선생님은 종류 켜기/끄기, 목표·보상, 모두에게 고정할 퀘스트, 단원을 정한다.
-   · 설정은 pesk-quest-config 에 교사만 쓰고 학생은 읽는다.
-   ══════════════════════════════════════ */
-function questCfgT(){ return window.PeskProgress ? PeskProgress.normalizeQuestCfg(load('pesk-quest-config', null)) : null; }
-function revengeLabelT(key){
-  const P = window.PeskProgress, k = P && P.parseKey(key);
-  if(!k) return key;
-  if(k.subject === 'english') return '🔤 영단어 ' + k.word;
-  const sem = window.QUIZ ? window.QUIZ.curriculum().find(s => s.grade === k.grade && s.term === k.term) : null;
-  const u = sem && sem.units.find(x => x.no === k.unitNo);
-  return '📐 ' + k.grade + '-' + k.term + ' ' + (u ? u.name : k.unitNo + '단원') + ' · 난이도 ' + k.tier;
-}
-function renderQuestT(){
-  const box = document.getElementById('quest-panel');
-  if(!box) return;
-  const P = window.PeskProgress;
-  if(!P){ box.innerHTML = '<div style="color:var(--coral);font-size:12px;">shared/pesk-progression.js 를 불러오지 못했어요.</div>'; return; }
-  const cfg = questCfgT();
-  const c = typeof qzConfig === 'object' && qzConfig ? qzConfig : {grade:5, term:1};
-  const sem = window.QUIZ ? window.QUIZ.curriculum().find(s => s.grade === Number(c.grade) && s.term === Number(c.term)) : null;
-  const units = sem ? sem.units.filter(u => u.supported) : [];
-  const frag = (id, k, v) => '<label style="display:inline-flex;align-items:center;gap:2px;font-size:11px;">' + P.FRAGS[k].icon
-    + '<input class="form-input" type="number" min="0" max="50" data-q-reward="' + id + ':' + k + '" value="' + (v || 0) + '" style="width:52px;padding:4px 6px;font-size:12px;"></label>';
-  const rows = P.QUEST_IDS.map(id => {
-    const q = P.QUESTS[id], t = cfg.types[id];
-    return '<tr><td style="padding:4px 6px;"><label class="qz-switch"><input type="checkbox" data-q-on="' + id + '"' + (t.on ? ' checked' : '') + '> ' + q.icon + ' ' + escHtml(q.name)
-      + (q.needs ? ' <small style="color:var(--hint);">(' + (q.needs === 'literacy' ? '지문 요일이 있을 때' : '보스가 있을 때') + ')</small>' : '') + '</label></td>'
-      + '<td><input class="form-input" type="number" min="1" max="100" data-q-target="' + id + '" value="' + t.target + '" style="width:64px;padding:4px 6px;font-size:12px;"></td>'
-      + '<td style="white-space:nowrap;">' + P.FRAG_IDS.map(k => frag(id, k, t.reward[k])).join(' ') + '</td>'
-      + '<td style="text-align:center;"><input type="checkbox" data-q-pin="' + id + '"' + (cfg.pinned.includes(id) ? ' checked' : '') + ' title="모든 학생에게 이 퀘스트를 먼저 줘요"></td></tr>';
-  }).join('');
-  const unitPick = units.length ? '<div style="margin-top:10px;"><div style="font-size:12px;font-weight:800;margin-bottom:4px;">📐 "문제 맞히기" 퀘스트로 셀 단원 <span style="font-weight:600;color:var(--hint);">(고르지 않으면 모험 문제 전체)</span></div>'
-    + '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + units.map(u => {
-        const key = c.grade + '-' + c.term + '-' + u.no;
-        return '<label class="qz-switch" style="font-size:12px;"><input type="checkbox" data-q-unit="' + key + '" data-q-unit-name="' + escHtml(u.name) + '"' + (cfg.unitKeys.includes(key) ? ' checked' : '') + '> ' + u.no + '. ' + escHtml(u.name) + '</label>';
-      }).join('') + '</div></div>' : '';
-  // 미리보기: 앞 번호 학생 3명이 이번 주에 받는 퀘스트
-  const week = P.weekKey(qzTodayKey());
-  const sched = TodoSchedule.normalize(load('pesk-todo-schedule', null));
-  const ctx = {literacy: (sched.weekly.literacy || []).length > 0, boss: !!(bossCfgT().enabled && bossCfgT().roundId), noHunt: heroBossOnT() || (load('pesk-features', {}) || {}).hunt === false};
-  const sample = students.slice().sort((a,b)=>a.num-b.num).slice(0,3).map(s => '<div style="font-size:11.5px;color:var(--sub);">' + escHtml(s.num + '. ' + s.name) + ': '
-    + P.pickQuests(cfg, week, String(s.num), ctx).map(q => q.icon + ' ' + escHtml(q.name) + ' ' + q.target + (q.unit || '')).join(' · ') + '</div>').join('');
-  // 🔁 자주 틀리는 유형 — 지금 복수 몬스터로 기다리는 학생 수
-  const count = {};
-  Object.entries(qzProgress || {}).forEach(([num, p]) => {
-    if(!/^\d+$/.test(num) || !p) return;
-    P.revengeNormalize(p.revenge).forEach(x => { count[x.k] = (count[x.k] || 0) + 1; });
-    (Array.isArray(p.review) ? p.review : []).forEach(x => { if(x && x.code){ const k = 'r:' + x.code; count[k] = (count[k] || 0) + 1; } });
-  });
-  const top = Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const weekKills = Object.values(qzProgress || {}).reduce((a, p) => a + (p && p.wk && p.wk.week === week ? Number(p.wk.revenge) || 0 : 0), 0);
-  const mistakes = '<div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);">'
-    + '<div style="font-size:13px;font-weight:800;margin-bottom:6px;">🔁 자주 틀리는 유형 <span style="font-weight:600;color:var(--hint);font-size:11px;">지금 복수 몬스터로 다시 풀어야 하는 학생 수 · 이번 주 처치 ' + weekKills + '번</span></div>'
-    + (top.length ? '<ol style="margin:0;padding-left:20px;font-size:12px;line-height:1.8;">' + top.map(([k, n]) => '<li>' + escHtml(k.startsWith('r:') ? '📐 ' + ((window.QRATE && window.QRATE.TYPES[k.slice(2)] && window.QRATE.TYPES[k.slice(2)].name) || k.slice(2)) : revengeLabelT(k)) + ' · <b>' + n + '명</b></li>').join('') + '</ol>'
-      : '<div style="font-size:12px;color:var(--hint);">아직 기록이 없어요. 학생이 틀린 문제는 1일·3일·7일 뒤 복수 몬스터로 다시 나와요.</div>')
-    + '</div>';
-  box.innerHTML = '<label class="qz-switch" style="margin-bottom:8px;"><input type="checkbox" id="q-enabled"' + (cfg.enabled ? ' checked' : '') + '> 주간 퀘스트 켜기</label>'
-    + '<p class="insight-help" style="margin:0 0 8px;">월요일마다 학생마다 <b>무작위로 ' + cfg.count + '개</b>가 나와요. 📌을 체크한 퀘스트는 모든 학생에게 먼저 들어가요(최대 3개). 받은 조각은 도감에서 제작 아이템을 만드는 데만 써요.</p>'
-    + '<div style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;border-collapse:collapse;"><thead><tr style="color:var(--sub);font-size:11px;text-align:left;"><th style="padding:4px 6px;">퀘스트</th><th>목표</th><th>보상 (📖 지식 · 🔁 극복 · 🔥 용기)</th><th>📌 고정</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-    + unitPick
-    + '<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;"><button class="btn btn-sm btn-primary" onclick="saveQuestT()">퀘스트 설정 저장</button>'
-    + '<span style="font-size:11px;color:var(--hint);">이번 주(' + week.slice(5).replace('-','/') + '~) 예시</span></div>'
-    + '<div style="margin-top:6px;">' + (sample || '<div style="font-size:11.5px;color:var(--hint);">학생이 없어요</div>') + '</div>'
-    + mistakes;
-}
-/* ══════════════════════════════════════
    📱 학생 Pesk 메뉴 켜기·끄기
    · pesk-features {adventure:false, ...} 에 끈 메뉴만 false 로 남긴다. 없는 항목은 켜진 것.
    · 학생 앱은 실시간으로 받아 탭·더보기·오늘 할 일에서 숨기고, 열려 있던 화면이면 오늘로 돌려보낸다.
@@ -5576,7 +5409,7 @@ function renderPeskFeaturesT(){
     // 🗡️ 내가 용사일까? 체험판 — 아르카 체험판과 같은 방식의 베타(5~6학년판, 옆 폴더 hero-hunt). 처음엔 꺼져 있다.
     + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:#c9a24a;">'
     + '<input type="checkbox" data-feat-hero' + (cur.heroBeta === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~12부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). 켜면 ⚔️ 모험 사냥은 닫히고, 🗿 우리 반 보스를 용사에서 함께 잡아요(📖 지문 · 🧩 주간 퀘스트는 그대로). 코인에는 영향이 없어요. 학년은 「📚 출제 범위」의 학년을 따르고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
+    + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~12부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). 켜면 ⚔️ 모험 사냥은 닫히고, 🗿 우리 반 보스를 용사에서 함께 잡아요(📖 지문 · 🧩 주간 퀘스트는 그대로). 코인에는 영향이 없어요. 학년은 「용사 학습 → 학년 · 단원」에서 정하고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
     + '<a href="hero.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a></small></span></label>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">'
     // 📖 열린 부(2026-12-16 1년 설계): 선생님이 직접 연다. 학생은 이 부까지만 넘어갈 수 있다(레벨 문은 따로). 0 = 제한 없음
@@ -5584,8 +5417,71 @@ function renderPeskFeaturesT(){
     + '<select data-feat-hero-part onchange="savePeskFeaturesT(this)" class="btn btn-sm" style="padding:2px 6px;">'
     + ['<option value="0">제한 없음</option>'].concat(Array.from({length: 12}, (_, i) => '<option value="' + (i + 1) + '"' + (Number(cur.heroPart) === i + 1 ? ' selected' : '') + '>' + (i + 1) + '부까지</option>')).join('')
     + '</select></label>'
-    + '<button type="button" class="btn btn-sm" onclick="goPage(\'adventure\');showFileTab(\'adv\',\'hero\')">📊 용사 학습 분석 (모험 학습 → 용사 학습 탭)</button>'
+    + '<button type="button" class="btn btn-sm" onclick="goPage(\'adventure\')">📊 용사 학습 열기</button>'
     + '<button type="button" class="btn btn-sm" onclick="heroEraseT()" style="color:var(--hint);">🗑 용사 기록 지우기</button></div>';
+}
+/* ⚔️ 우리 반 사냥터 수학 단원 — pesk-features.heroUnits ["학년-학기-단원"]. 비어 있으면 예전처럼 학생마다 이야기 진도의 단원.
+   학년·학기는 이 화면에서 정한다(pesk-quiz-config 의 grade·term). 학년을 함께 적어 두므로 학년을 바꾸면 예전에 고른 단원은 쓰이지 않는다. */
+let _heroGradeT = 0, _heroTermT = 1;
+async function renderHeroUnitsT(){
+  const box = document.getElementById('hero-units-t');
+  if(!box || !window.QUIZ) return;
+  if(!_heroGradeT){
+    try {
+      const s = window._db && await window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-quiz-config'));
+      if(!_heroGradeT){ const v = s && s.exists() && s.data().value || {}; _heroGradeT = Number(v.grade) || 5; _heroTermT = Number(v.term) || 1; }   // 읽는 사이 학년을 저장했으면 그 학년
+    } catch(e){ box.innerHTML = '<p class="insight-help">학년을 읽지 못해 단원을 고를 수 없어요. <button type="button" class="btn btn-sm" onclick="renderHeroUnitsT()">다시 읽기</button></p>'; return; }
+  }
+  const g = _heroGradeT, sel = new Set(_heroUnitsNow());
+  const now = [...sel].length;
+  const opt = (list, cur, unit) => list.map(v => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + v + unit + '</option>').join('');
+  box.innerHTML = '<div class="card" style="margin-bottom:16px;padding:14px;">'
+    + '<b style="font-size:13px;">🎓 우리 반 학년 · 학기</b>'
+    + '<div style="display:flex;gap:8px;margin:8px 0 4px;"><select class="form-input" id="hero-grade-t" aria-label="학년" style="width:auto;" onchange="saveHeroGradeT()">' + opt([3,4,5,6], g, '학년') + '</select>'
+    + '<select class="form-input" id="hero-term-t" aria-label="학기" style="width:auto;" onchange="saveHeroGradeT()">' + opt([1,2], _heroTermT, '학기') + '</select></div>'
+    + '<p class="insight-help" style="margin:0;">용사에서 나오는 문제의 학년이에요. 고르면 바로 저장돼요.</p></div>'
+    + '<div class="card" style="margin-bottom:16px;padding:14px;">'
+    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:13px;">⚔️ 사냥터 수학 단원 <small style="color:var(--hint);">' + g + '학년</small></b>'
+    + '<span id="hero-units-now" role="status" style="font-size:12px;font-weight:700;color:var(--tesk);">' + (now ? '우리 반 단원 ' + now + '개' : '이야기 진도대로') + '</span>'
+    + (now ? '<button type="button" class="btn btn-sm" onclick="saveHeroUnitsT(true)">이야기 진도로 되돌리기</button>' : '') + '</div>'
+    + ((load('pesk-features', {}) || {}).heroBeta === true ? '' : '<p class="insight-help" style="margin:4px 0 0;">🔒 아직 「내가 용사일까?」가 꺼져 있어요. 설정 · 연동의 「학생 Pesk 메뉴」에서 켜면 고른 단원이 쓰여요.</p>')
+    + '<p class="insight-help" style="margin:4px 0 8px;">지금 배우는 단원을 고르면 <b>반 전체 사냥터에 그 단원만</b> 열려요. 우리 반 보스의 수학 문제도 이 단원과 바로 앞 두 단원에서 나와요. 고르지 않으면 학생마다 이야기 진도의 단원이 열려요.</p>'
+    + window.QUIZ.curriculum().filter(s => s.grade === g).map(s => '<div style="font-size:12px;font-weight:800;color:var(--sub);margin:8px 0 6px;">' + s.term + '학기</div><div class="qz-units">'
+      + s.units.map(u => u.supported
+        ? '<label class="qz-unit"><input type="checkbox" data-hero-unit="' + g + '-' + s.term + '-' + u.no + '"' + (sel.has(g + '-' + s.term + '-' + u.no) ? ' checked' : '') + ' onchange="saveHeroUnitsT()"><span><b>' + u.no + '단원</b> ' + escHtml(u.name) + '</span></label>'
+        : '<label class="qz-unit off" title="아직 문제가 없는 단원이에요"><input type="checkbox" disabled><span><b>' + u.no + '단원</b> ' + escHtml(u.name) + '<i>준비 중</i></span></label>').join('') + '</div>').join('')
+    + '</div>';
+}
+async function saveHeroGradeT(){
+  const grade = Number(document.getElementById('hero-grade-t')?.value) || 5, term = Number(document.getElementById('hero-term-t')?.value) || 1;
+  const focus = document.activeElement?.id;
+  try{
+    // 단원 번호는 학년·학기마다 뜻이 다르므로 옛 출제 단원은 비운다(비면 그 학기 전체)
+    await qzPatchConfig({grade, term, mathUnits: []});
+    _heroGradeT = grade; _heroTermT = term;
+    showToast('✅ ' + grade + '학년 ' + term + '학기로 바꿨어요'); addActivity('🎓 우리 반 학년 ' + grade + '-' + term);
+  }catch(e){ showToast('❌ 저장 실패: ' + e.message); }
+  await renderHeroUnitsT();
+  if(focus) document.getElementById(focus)?.focus();
+}
+function _heroUnitsNow(){
+  const a = (load('pesk-features', {}) || {}).heroUnits;
+  return Array.isArray(a) ? a.filter(k => String(k).startsWith(_heroGradeT + '-')) : [];
+}
+function saveHeroUnitsT(clear){
+  const box = document.getElementById('hero-units-t');
+  if(!box) return;
+  const on = clear ? [] : [...box.querySelectorAll('[data-hero-unit]:checked')];
+  const next = Object.assign({}, load('pesk-features', {}) || {});
+  delete next.heroUnits;
+  if(on.length) next.heroUnits = on.map(el => el.dataset.heroUnit);
+  save('pesk-features', next);
+  const key = document.activeElement?.dataset?.heroUnit;
+  const names = on.map(el => el.closest('label').querySelector('span').textContent.trim());
+  renderHeroUnitsT();
+  if(key) box.querySelector('[data-hero-unit="' + key + '"]')?.focus();
+  showToast(on.length ? '⚔️ 사냥터에 ' + names.slice(0, 2).join(', ') + (names.length > 2 ? ' 외 ' + (names.length - 2) + '개' : '') + '만 열려요' : '⚔️ 사냥터 단원이 학생마다 이야기 진도를 따라가요');
+  addActivity('⚔️ 용사 사냥터 단원 ' + (names.length ? names.join(', ') : '이야기 진도대로'));
 }
 /* 🗡️ 용사(베타) 서버 기록 지우기 — 진행·학습 기록·문제 기록 문서 모두 (shared/pesk-hero-store.js). 학생 기기 저장은 남는다. */
 async function heroEraseT(){
@@ -5678,6 +5574,8 @@ function savePeskFeaturesT(input){
   if(box.querySelector('[data-feat-hero]')?.checked) next.heroBeta = true;
   const heroPart = Number(box.querySelector('[data-feat-hero-part]')?.value) || 0;
   if(heroPart >= 1 && heroPart <= 12) next.heroPart = heroPart;
+  const units = (load('pesk-features', {}) || {}).heroUnits;   // 단원은 saveHeroUnitsT 가 따로 저장
+  if(Array.isArray(units) && units.length) next.heroUnits = units;
   save('pesk-features', next);
   if(input && input.hasAttribute('data-feat-hero-part')){
     showToast(heroPart ? '📖 「내가 용사일까?」 ' + heroPart + '부까지 열었어요 — 레벨이 되는 학생은 넘어갈 수 있어요' : '📖 「내가 용사일까?」 부 제한을 없앴어요');
@@ -5704,27 +5602,6 @@ function savePeskFeaturesT(input){
     showToast((input.checked ? '✅ ' : '🔒 ') + f[1] + ' 메뉴를 ' + (input.checked ? '켰어요' : '껐어요') + ' — 학생 화면에 바로 반영돼요');
     addActivity('📱 Pesk 메뉴 ' + f[1] + ' ' + (input.checked ? '켜기' : '끄기'));
   }
-}
-function saveQuestT(){
-  const box = document.getElementById('quest-panel');
-  if(!box || !window.PeskProgress) return;
-  const P = window.PeskProgress, types = {};
-  P.QUEST_IDS.forEach(id => {
-    const reward = {};
-    P.FRAG_IDS.forEach(k => { const v = parseInt(box.querySelector('[data-q-reward="' + id + ':' + k + '"]')?.value, 10); if(v > 0) reward[k] = Math.min(50, v); });
-    types[id] = {on: !!box.querySelector('[data-q-on="' + id + '"]')?.checked,
-      target: Math.max(1, Math.min(100, parseInt(box.querySelector('[data-q-target="' + id + '"]')?.value, 10) || P.QUESTS[id].target)), reward};
-  });
-  const pinned = P.QUEST_IDS.filter(id => box.querySelector('[data-q-pin="' + id + '"]')?.checked);
-  if(pinned.length > 3) return showToast('⚠️ 고정 퀘스트는 3개까지예요');
-  const unitBoxes = [...box.querySelectorAll('[data-q-unit]:checked')];
-  const cfg = {enabled: !!document.getElementById('q-enabled')?.checked, count: 3, types, pinned,
-    unitKeys: unitBoxes.map(b => b.dataset.qUnit), unitLabel: unitBoxes.map(b => b.dataset.qUnitName).join('·').slice(0, 40),
-    updatedAt: new Date().toISOString()};
-  save('pesk-quest-config', cfg);
-  showToast('🧩 주간 퀘스트 설정을 저장했어요');
-  addActivity('🧩 주간 퀘스트 설정 저장');
-  renderQuestT();
 }
 /* ══════════════════════════════════════
    홈
@@ -5884,8 +5761,7 @@ async function copyClassCode(){
 
 /* ── 오늘의 학급: 먼저 확인할 일 ──
    이미 불러온 학급 자료만 모아 건수로 보여준다. 처리할 것이 있는 항목만 나온다.
-   모험 참여 현황만 따로 읽어 오며(2분 캐시), 모험 설정 화면의 값은 건드리지 않는다. */
-let _homeQz = null, _homeQzAt = 0, _homeQzLoading = false;
+   */
 function _homeTodayKey(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
@@ -5909,41 +5785,8 @@ function buildHomeTodoRows({unreadWritings=0, pendingCounsels=0}){
     {page:'economy', icon:'bank', title:'상점 사용 승인', desc:'학생이 물건 사용 승인을 기다리고 있어요.', count:approvals},
     {page:'records', icon:'book', title:'생활기록부 AI 초안 검토', desc:names(drafts.map(nameOf)) + ' · 초안을 확인하고 적용해 주세요.', count:drafts.length}
   ];
-  const quiz = _homeQuizRow(nameOf, names);
-  if(quiz) rows.push(quiz);
   return rows.filter(r=>r.count>0);
 }
-/* 평일 낮 12시 이후에만 보여준다 — 아침에는 모두 미참여라 할 일로 의미가 없다 */
-function _homeQuizRow(nameOf, names){
-  if(!_homeQz || _homeQz.cfg?.enabled===false || !students.length) return null;
-  const now = new Date();
-  if(now.getDay()===0 || now.getDay()===6 || now.getHours()<12) return null;
-  const key = qzTodayKey();
-  const idle = students.filter(s=>{
-    const p = _homeQz.progress[s.num] || _homeQz.progress[String(s.num)];
-    return !Number(p?.daily?.[key]?.tried || 0);
-  });
-  if(!idle.length) return null;
-  return {page:'adventure', icon:'compass', title:'오늘 모험 학습 미참여', desc:names(idle.map(s=>s.name||s.num+'번')), count:idle.length, unit:'명'};
-}
-async function _homeLoadQuizProgress(){
-  if(_homeQzLoading || Date.now()-_homeQzAt < 120000) return;
-  if(!window._fbReady || !window._db) return;
-  _homeQzLoading = true;
-  try{
-    // 홈은 오늘 푼 수만 보면 되므로 반 요약 하나만 읽는다 (학생별 기록은 몇 분 늦게 올라올 수 있다)
-    const [c, p] = await Promise.all([window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-quiz-config')), quizStoreT().loadSummary()]);
-    _homeQz = {cfg:qzNormalize(c.exists() ? c.data().value : null), progress:p || {}};
-    _homeQzAt = Date.now();
-    if(document.getElementById('page-home')?.classList.contains('active')) renderHome();
-  }catch(e){
-    console.warn('home quiz progress load failed', e);
-    _homeQzAt = Date.now();   // 실패해도 곧바로 다시 요청하지 않는다
-  }finally{
-    _homeQzLoading = false;
-  }
-}
-
 /* Ctrl+K 검색에서 학생 이름·번호로 찾기 → 종합 보고서에서 그 학생을 연다 */
 function searchStudentsForMenu(q){
   const key = String(q||'').replace(/\s/g,'').toLocaleLowerCase();
@@ -6003,7 +5846,6 @@ function renderHome(){
   if(pointSubEl) pointSubEl.textContent=`총 ${totalPts.toLocaleString()} ${C()} · 지급 화면으로`;
 
   window.TeskUI?.renderAttention({rows:[...buildDataHealthRows(), ...buildHomeTodoRows({unreadWritings,pendingCounsels})],studentCount:students.length});
-  _homeLoadQuizProgress();
 
   // 달력 렌더링
   renderCalendar();
@@ -6928,7 +6770,6 @@ function showEconTab(tab){
   if(tab==='fund')renderClassFundPanel(true);
   if(tab==='auction')renderAuctionPanel(true);
   if(tab==='myroom')loadMyRoom();
-  if(tab==='quiz')loadQuiz();
   if(tab==='tax'){
     renderTax();
     (async()=>{
@@ -9333,7 +9174,7 @@ async function deleteShopItem(i){
   showToast('🗑️ 상품 삭제됨');
 }
 /* ─────────────────────────────────────────
-   🎓 모험 학습 관리 — 출제 범위·보상 설정 + 학생 현황 (교사용)
+   🎓 문제 설정(pesk-quiz-config)·우리 반 보스 (교사용). 모험 설정 화면은 2026-12-23에 뺐다
 ───────────────────────────────────────── */
 const QZ_DEFAULT = {
   enabled:true, grade:5, term:1, mathUnits:[], mathOn:true, englishOn:true,
@@ -9605,246 +9446,8 @@ function qzPeriodInfoT(period, base, range){
   return {period:'week', key:_qzYmdT(s), start:_qzYmdT(s), end:_qzYmdT(e),
           label:'이번 주', unit:'주간', reset:'다음 주 월요일'};
 }
-/* 이번 기간 학급 합계 + 학생별 기여.
-   보상 수령 기록 키는 학생앱 qzGoalClaimKey() 와 같은 규칙 ('main' 목표만 옛 키를 그대로 씀) */
-function qzGoalStats(metric, period, goalId, range){
-  const m = metric==='tried' ? 'tried' : 'correct';
-  const P = qzPeriodInfoT(period, null, range);
-  const cKey = (!goalId || String(goalId)==='main') ? P.key : (goalId + '#' + P.key);
-  let total=0; const per=[];
-  students.forEach(stu=>{
-    const p = qzProgress[stu.num] || qzProgress[String(stu.num)] || null;
-    let sum=0;
-    if(p && p.daily) Object.keys(p.daily).forEach(d=>{
-      if(d < P.start || d > P.end) return;
-      const r=p.daily[d]; if(r) sum += Number(r[m]||0);
-    });
-    total += sum;
-    per.push({stu, sum, claimed: !!(p && p.goalClaimed && p.goalClaimed[cKey])});
-  });
-  return {total, per: per.sort((a,b)=>b.sum-a.sum), joined: per.filter(x=>x.sum>0).length, period:P};
-}
-/* 아바타 아이템 선택 목록 (한정 보상용) — 목표마다 하나씩 있으므로 전부 채운다 */
-function qzGoalItemOptions(){
-  const M = window.AV_MANIFEST || {};
-  const cats = [['hat','모자'],['weapon','소지품'],['top','상의'],['bottom','하의'],['shoes','신발'],['hair','헤어']];
-  let html = '<option value="">— 없음 (XP만) —</option>';
-  cats.forEach(([c,label])=>{
-    const list = M[c] || [];
-    if(!list.length) return;
-    html += '<optgroup label="' + label + '">'
-      + list.map(it=>'<option value="' + it.id + '">' + escHtml(it.name) + '</option>').join('')
-      + '</optgroup>';
-  });
-  return html;
-}
-function qzFillGoalItems(){
-  const opts = qzGoalItemOptions();
-  document.querySelectorAll('#qz-goal-list select[data-goal-item]').forEach(sel=>{
-    const want = sel.getAttribute('data-goal-item') || '';
-    sel.innerHTML = opts;
-    sel.value = want;
-  });
-}
-
-/* ── 목표 편집기 (최대 3개) ── */
-let qzGoalDraft = [];
-/* 화면에 입력된 값을 그대로 목표 배열로 — 추가/삭제해도 쓰던 값이 날아가지 않게 */
-function qzGoalsFromForm(){
-  const out = [];
-  document.querySelectorAll('#qz-goal-list [data-goal-idx]').forEach(box=>{
-    const i = box.getAttribute('data-goal-idx');
-    const el = k => document.getElementById('qz-g'+i+'-'+k);
-    out.push(qzGoalNormT({
-      id: box.getAttribute('data-goal-id'),
-      enabled: !!el('on')?.checked,
-      title: el('title')?.value || '',
-      period: el('period')?.value || 'week',
-      start: el('start')?.value || '',
-      end: el('end')?.value || '',
-      metric: el('metric')?.value || 'correct',
-      target: parseInt(el('target')?.value,10) || 1,
-      rewardXp: parseInt(el('xp')?.value,10) || 0,
-      rewardItemId: el('item')?.value || '',
-      note: el('note')?.value || ''
-    }, Number(i)));
-  });
-  return out;
-}
 function qzGoalTitleT(g, i){
   return g.title || (qzPeriodInfoT(g.period, null, g).unit + ' 목표' + (i>0 ? ' ' + (i+1) : ''));
-}
-function qzRenderGoals(){
-  const box = document.getElementById('qz-goal-list');
-  if(!box) return;
-  const list = qzGoalDraft.length ? qzGoalDraft : [qzGoalNormT({enabled:false}, 0)];
-  box.innerHTML = list.map((g,i)=>{
-    const P = qzPeriodInfoT(g.period, null, g);
-    const sel = (v,cur)=> v===cur ? ' selected' : '';
-    return '<div data-goal-idx="' + i + '" data-goal-id="' + escHtml(g.id) + '"'
-      + ' style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface);">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">'
-      +   '<label class="qz-switch"><input type="checkbox" id="qz-g' + i + '-on"' + (g.enabled?' checked':'') + ' onchange="qzGoalPreview()"> 목표 ' + (i+1) + ' 사용</label>'
-      +   (list.length > 1 ? '<button class="btn btn-sm" style="color:var(--coral);border-color:var(--coral);" onclick="qzRemoveGoal(' + i + ')">목표 삭제</button>' : '')
-      + '</div>'
-      + '<div class="qz-row">'
-      +   '<label class="qz-field"><span>목표 이름</span>'
-      +     '<input class="form-input" id="qz-g' + i + '-title" maxlength="20" placeholder="예: 수학 목표" value="' + escHtml(g.title||'') + '" oninput="qzGoalPreview()"></label>'
-      +   '<label class="qz-field"><span>목표 기간</span>'
-      +     '<select class="form-input" id="qz-g' + i + '-period" onchange="qzOnPeriodChange(' + i + ')">'
-      +       '<option value="week"' + sel('week',g.period) + '>주 (월~일)</option>'
-      +       '<option value="month"' + sel('month',g.period) + '>달 (1일~말일)</option>'
-      +       '<option value="semester"' + sel('semester',g.period) + '>학기 (3~8월 / 9~2월)</option>'
-      +       '<option value="custom"' + sel('custom',g.period) + '>📅 직접 지정</option>'
-      +     '</select></label>'
-      +   '<label class="qz-field" id="qz-g' + i + '-range-s" style="' + (g.period==='custom'?'':'display:none;') + '"><span>시작일</span>'
-      +     '<input class="form-input" type="date" id="qz-g' + i + '-start" value="' + escHtml(g.start||'') + '" onchange="qzGoalPreview()"></label>'
-      +   '<label class="qz-field" id="qz-g' + i + '-range-e" style="' + (g.period==='custom'?'':'display:none;') + '"><span>종료일</span>'
-      +     '<input class="form-input" type="date" id="qz-g' + i + '-end" value="' + escHtml(g.end||'') + '" onchange="qzGoalPreview()"></label>'
-      +   '<label class="qz-field"><span>목표 기준</span>'
-      +     '<select class="form-input" id="qz-g' + i + '-metric" onchange="qzGoalPreview()">'
-      +       '<option value="correct"' + sel('correct',g.metric) + '>맞힌 문제 수</option>'
-      +       '<option value="tried"' + sel('tried',g.metric) + '>푼 문제 수</option>'
-      +     '</select></label>'
-      +   '<label class="qz-field"><span id="qz-g' + i + '-target-label">' + P.unit + ' 목표치</span>'
-      +     '<input class="form-input" type="number" min="1" step="10" id="qz-g' + i + '-target" value="' + g.target + '" oninput="qzGoalPreview()"></label>'
-      +   '<label class="qz-field"><span>달성 보상 XP</span>'
-      +     '<input class="form-input" type="number" min="0" step="10" id="qz-g' + i + '-xp" value="' + g.rewardXp + '" oninput="qzGoalPreview()"></label>'
-      +   '<label class="qz-field"><span>한정 아이템 (선택)</span>'
-      +     '<select class="form-input" id="qz-g' + i + '-item" data-goal-item="' + escHtml(g.rewardItemId||'') + '" onchange="qzGoalPreview()"></select></label>'
-      + '</div>'
-      + '<label class="qz-field" style="margin-top:10px;"><span>학생에게 보여줄 한마디</span>'
-      +   '<input class="form-input" id="qz-g' + i + '-note" maxlength="60" placeholder="예: 다 같이 300문제! 성공하면 왕관을 드려요" value="' + escHtml(g.note||'') + '" oninput="qzGoalPreview()"></label>'
-      + '<div id="qz-g' + i + '-status" style="margin-top:10px;"></div>'
-      + '</div>';
-  }).join('');
-  qzFillGoalItems();
-  qzGoalPreview();
-}
-function qzAddGoal(){
-  const cur = qzGoalsFromForm();
-  if(cur.length >= QZ_MAX_GOALS) return showToast('⚠️ 공동 목표는 최대 ' + QZ_MAX_GOALS + '개까지예요');
-  cur.push(qzGoalNormT({enabled:true, title:'', period:'week', metric:'correct', target:300, rewardXp:50}, cur.length));
-  qzGoalDraft = cur;
-  qzRenderGoals();
-  showToast('목표를 추가했어요 · [저장]을 눌러야 학생 화면에 나와요');
-}
-function qzRemoveGoal(i){
-  const cur = qzGoalsFromForm();
-  cur.splice(i,1);
-  qzGoalDraft = cur;
-  qzRenderGoals();
-  showToast('목표를 지웠어요 · [저장]을 눌러야 반영돼요');
-}
-/* 기간 드롭다운을 바꿨을 때 — '직접 지정'이면 날짜칸을 열어주고,
-   비어 있으면 오늘~2주 뒤를 기본으로 채워 바로 쓸 수 있게 한다 */
-function qzOnPeriodChange(i){
-  const period = document.getElementById('qz-g'+i+'-period')?.value || 'week';
-  const custom = period === 'custom';
-  ['s','e'].forEach(k=>{
-    const el = document.getElementById('qz-g'+i+'-range-'+k);
-    if(el) el.style.display = custom ? '' : 'none';
-  });
-  if(custom){
-    const sEl = document.getElementById('qz-g'+i+'-start');
-    const eEl = document.getElementById('qz-g'+i+'-end');
-    const ymd = d => d.getFullYear()+'-'+_pad2(d.getMonth()+1)+'-'+_pad2(d.getDate());
-    if(sEl && !sEl.value) sEl.value = ymd(new Date());
-    if(eEl && !eEl.value){ const d=new Date(); d.setDate(d.getDate()+13); eEl.value = ymd(d); }
-  }
-  qzGoalPreview();
-}
-
-/* 목표마다 진행 상황 미리보기 — 입력이 바뀔 때마다 전체를 다시 그린다 */
-function qzGoalPreview(){
-  document.querySelectorAll('#qz-goal-list [data-goal-idx]').forEach(el=>{
-    qzGoalPreviewOne(Number(el.getAttribute('data-goal-idx')), el.getAttribute('data-goal-id'));
-  });
-}
-function qzGoalPreviewOne(i, goalId){
-  const box = document.getElementById('qz-g'+i+'-status');
-  if(!box) return;
-  const on = !!document.getElementById('qz-g'+i+'-on')?.checked;
-  const metric = document.getElementById('qz-g'+i+'-metric')?.value || 'correct';
-  const period = document.getElementById('qz-g'+i+'-period')?.value || 'week';
-  const target = Math.max(1, Number(document.getElementById('qz-g'+i+'-target')?.value||1));
-  const range = {start: document.getElementById('qz-g'+i+'-start')?.value || '',
-                 end:   document.getElementById('qz-g'+i+'-end')?.value   || ''};
-  const P = qzPeriodInfoT(period, null, range);
-  // '주간 목표치' → '월간/학기 목표치' 로 라벨도 같이 바꿔준다
-  const tLabel = document.getElementById('qz-g'+i+'-target-label');
-  if(tLabel) tLabel.textContent = P.unit + ' 목표치';
-  if(!on){ box.innerHTML = '<div style="font-size:12px;color:var(--hint);">이 목표는 꺼져 있어요. 켜면 학생 화면 맨 위에 진행 막대가 보여요.</div>'; return; }
-  const st = qzGoalStats(metric, period, goalId, range);
-  // 직접 지정인데 날짜가 아직 유효하지 않으면 주간으로 되돌아가므로 그걸 알려준다
-  if(period === 'custom' && !P.custom){
-    box.innerHTML = '<div style="font-size:12px;color:var(--coral);">📅 시작일과 종료일을 정해주세요. '
-      + '(종료일이 시작일보다 빠르면 안 돼요)</div>';
-    return;
-  }
-  const pct = Math.min(100, Math.round(st.total/target*100));
-  const label = metric==='tried' ? '푼 문제' : '맞힌 문제';
-  const top = st.per.slice(0,5).filter(x=>x.sum>0);
-  box.innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:baseline;">'
-    + '<b style="font-size:13px;">' + P.label + ' 진행 (' + P.start + ' ~ ' + P.end + ')</b>'
-    + '<b style="font-size:14px;color:' + (st.total>=target?'var(--tesk-m)':'var(--gold)') + ';">'
-    + st.total.toLocaleString() + ' / ' + target.toLocaleString() + ' ' + label + '</b></div>'
-    + '<div style="margin-top:7px;height:12px;border-radius:99px;background:var(--bg);overflow:hidden;">'
-    + '<div style="height:100%;width:' + pct + '%;border-radius:99px;background:'
-    + (st.total>=target?'linear-gradient(90deg,#34d399,#059669)':'linear-gradient(90deg,var(--tesk-m),var(--gold))') + ';"></div></div>'
-    + '<div style="margin-top:6px;font-size:11.5px;color:var(--sub);">'
-    + (st.total>=target ? '🎉 목표 달성! 참여한 학생이 각자 보상 받기 버튼을 누르면 지급돼요. '
-                        : '남은 ' + label + ' <b>' + Math.max(0,target-st.total).toLocaleString() + '개</b>. ')
-    + '참여 ' + st.joined + ' / ' + students.length + '명'
-    + ' · 보상 받은 학생 ' + st.per.filter(x=>x.claimed).length + '명'
-    + ' · ' + P.reset + '에 0부터 다시 시작</div>'
-    + (top.length ? '<div style="margin-top:8px;font-size:11.5px;color:var(--sub);">' + P.label + ' 많이 푼 친구: '
-        + top.map(x=>escHtml(x.stu.name)+' '+x.sum).join(' · ') + '</div>' : '');
-}
-
-/* 학년/학기에 맞는 단원 체크박스 그리기 */
-function qzRenderUnits(){
-  const box = document.getElementById('qz-units');
-  if(!box) return;
-  if(!window.QUIZ){ box.innerHTML = '<div style="color:var(--coral);font-size:12px;">quiz-bank.js 를 불러오지 못했어요.</div>'; return; }
-  const g = Number(document.getElementById('qz-grade').value);
-  const t = Number(document.getElementById('qz-term').value);
-  const sem = window.QUIZ.curriculum().find(s=>s.grade===g && s.term===t);
-  if(!sem){ box.innerHTML='<div style="font-size:12px;color:var(--hint);">단원 정보가 없어요.</div>'; return; }
-  const sel = new Set(qzConfig.mathUnits.map(Number));
-  box.innerHTML = sem.units.map(u=>{
-    if(!u.supported){
-      return '<label class="qz-unit off" title="그림을 보고 답하는 단원이라 자동 출제가 어려워요">'
-        + '<input type="checkbox" disabled>'
-        + '<span><b>' + u.no + '단원</b> ' + escHtml(u.name) + '<i>준비 중</i></span></label>';
-    }
-    return '<label class="qz-unit">'
-      + '<input type="checkbox" data-unit="' + u.no + '"' + (sel.has(u.no)?' checked':'') + ' onchange="qzSyncUnits()">'
-      + '<span><b>' + u.no + '단원</b> ' + escHtml(u.name) + '</span></label>';
-  }).join('');
-  qzSyncUnits();
-
-}
-function qzSyncUnits(){
-  const picked = [...document.querySelectorAll('#qz-units input[data-unit]:checked')].map(el=>Number(el.dataset.unit));
-  qzConfig.mathUnits = picked;
-  const est = document.getElementById('qz-est');
-  if(est){
-    const q = Math.max(0, Number(document.getElementById('qz-daily-q')?.value||0));
-    const cpc = Math.max(0, Number(document.getElementById('qz-coin')?.value||0));
-    const cap = Math.max(0, Number(document.getElementById('qz-daily-coin')?.value||0));
-    const xp = Math.max(0, Number(document.getElementById('qz-xp')?.value||0));
-    const maxCoin = q>0 ? Math.min(q*cpc, cap) : cap;
-    est.innerHTML = '한 학생이 하루에 최대 <b>' + (q>0?q+'문제':'무제한') + '</b>' + (q>0?'를':'으로') + ' 풀고, '
-      + '<b style="color:var(--gold);">' + maxCoin.toLocaleString() + C() + '</b> 까지 받을 수 있어요. '
-      + (q>0 && xp>0 ? '(모두 맞히면 XP ' + (q*xp) + ' → 레벨 약 ' + (q*xp/100).toFixed(1) + '개 상승)' : '')
-      + (picked.length ? '<br>선택한 단원: <b>' + picked.sort((a,b)=>a-b).join(', ') + '단원</b>' : '<br>선택한 단원 없음 → <b>그 학기 전체</b>에서 출제돼요.');
-  }
-}
-function qzUnitsAll(on){
-  document.querySelectorAll('#qz-units input[data-unit]').forEach(el=>{ el.checked = on; });
-  qzSyncUnits();
 }
 function qzRenderLocks(){
   const box = document.getElementById('qz-locks');
@@ -9854,209 +9457,44 @@ function qzRenderLocks(){
     + '<input class="form-input" type="number" min="1" max="99" step="1" id="qz-lock-' + id + '" value="'
     + (Number(qzConfig.lockLevels[id])||1) + '"></label>').join('');
 }
-function qzFillForm(){
-  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=v; };
-  const chk=(id,v)=>{ const el=document.getElementById(id); if(el) el.checked=!!v; };
-  set('qz-hunt-limit',qzConfig.huntQuestionLimit||8);set('qz-difficulty',qzConfig.difficulty||0);set('qz-grade', qzConfig.grade); set('qz-term', qzConfig.term);
-  set('qz-xp', qzConfig.xpPerCorrect); set('qz-coin', qzConfig.coinPerCorrect);
-  set('qz-daily-q', qzConfig.dailyQuestionLimit); set('qz-daily-coin', qzConfig.dailyCoinCap);
-  chk('qz-enabled', qzConfig.enabled !== false);
-  chk('qz-math-on', qzConfig.mathOn !== false);
-  chk('qz-eng-on', qzConfig.englishOn !== false);
-  ['korean','science','social'].forEach(id=>chk('qz-'+id+'-on',qzConfig[id+'On']===true));
-  // 공동 목표 (최대 3개)
-  qzGoalDraft = (Array.isArray(qzConfig.goals) && qzConfig.goals.length)
-    ? qzConfig.goals.map((g,i)=>qzGoalNormT(g,i))
-    : [qzGoalNormT(Object.assign({}, qzConfig.goal, {id: qzConfig.goal.id || 'main'}), 0)];
-  qzRenderGoals();
-  qzRenderLocks(); qzRenderUnits();
-  ['qz-xp','qz-coin','qz-daily-q','qz-daily-coin'].forEach(id=>{
-    const el=document.getElementById(id); if(el) el.oninput = qzSyncUnits;
-  });
+/* 문제 설정(pesk-quiz-config) 일부만 바꿔 저장 — 화면에 없는 옛 모험 설정(보상·상한·목표)은 그대로 둔다 */
+async function qzPatchConfig(change){
+  if(!window._fbReady || !window._db) throw new Error('서버에 연결되지 않았어요');
+  const ref = window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-quiz-config');
+  const snap = await window._fsGetDoc(ref);
+  const cur = snap.exists() ? snap.data().value : null;
+  const next = Object.assign({}, qzNormalize(cur), change);
+  await window._fsSetDoc(ref, {value: next, updatedAt: new Date().toISOString()});
+  qzConfig = qzNormalize(next);
 }
-function qzCollect(){
-  const num=(id,d)=>{ const el=document.getElementById(id); const v=el?parseInt(el.value,10):NaN; return Number.isFinite(v)&&v>=0?v:d; };
-  const locks={};
-  QZ_CATS.forEach(([id])=>{ locks[id]=Math.max(1, num('qz-lock-'+id, 1)); });
-  const goals = qzGoalsFromForm().slice(0, QZ_MAX_GOALS);
-  return {
-    enabled: !!document.getElementById('qz-enabled')?.checked,
-    huntQuestionLimit:Math.max(1,Math.min(30,Number(document.getElementById('qz-hunt-limit')?.value)||8)),
-    difficulty:Number(document.getElementById('qz-difficulty')?.value)||0,
-    koreanOn:!!document.getElementById('qz-korean-on')?.checked,scienceOn:!!document.getElementById('qz-science-on')?.checked,socialOn:!!document.getElementById('qz-social-on')?.checked,
-    subjectUnits:typeof qzCollectSubjectUnits==='function'?qzCollectSubjectUnits():{},
-    grade: Number(document.getElementById('qz-grade').value),
-    term: Number(document.getElementById('qz-term').value),
-    mathUnits: [...document.querySelectorAll('#qz-units input[data-unit]:checked')].map(el=>Number(el.dataset.unit)).sort((a,b)=>a-b),
-    mathOn: !!document.getElementById('qz-math-on')?.checked,
-    englishOn: !!document.getElementById('qz-eng-on')?.checked,
-    xpPerCorrect: num('qz-xp',10), coinPerCorrect: num('qz-coin',5),
-    dailyQuestionLimit: num('qz-daily-q',20), dailyCoinCap: num('qz-daily-coin',50),
-    lockLevels: locks,
-    goals: goals,
-    // 예전 학생앱(캐시된 화면)도 첫 번째 목표는 그대로 볼 수 있게 goal 도 함께 저장
-    goal: Object.assign({}, goals[0] || QZ_DEFAULT.goal)
-  };
+async function qzSaveLocks(){
+  const lockLevels = Object.assign({}, qzConfig.lockLevels);
+  QZ_CATS.forEach(([id])=>{ lockLevels[id] = Math.max(1, Math.min(99, parseInt(document.getElementById('qz-lock-'+id)?.value,10) || 1)); });
+  try{ await qzPatchConfig({lockLevels}); qzRenderLocks(); showToast('✅ 아이템 잠금을 저장했어요'); addActivity('🔒 마이룸 아이템 잠금 변경'); }
+  catch(e){ showToast('❌ 저장 실패: ' + e.message); }
 }
-async function qzSaveConfig(){
-  const next = qzCollect();
-  if(!window.PeskSubjects.enabled(next).length)return showToast('⚠️ 과목을 하나 이상 켜 주세요');
+/* 마이룸 관리를 열 때: 저장된 잠금 레벨을 읽어 칸을 채운다. 읽기 전에는 저장 버튼을 잠가 기본값으로 덮어쓰지 않게 한다 */
+async function qzLoadLocks(){
+  const btn = document.getElementById('qz-locks-save'), box = document.getElementById('qz-locks');
+  if(btn) btn.disabled = true;
+  if(!box || !window._fbReady || !window._db) return;
   try{
-    if(!window._fbReady||!window._db) return showToast('⚠️ Firebase 미연결');
-    await window._fsSetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-quiz-config'),
-      {value: next, updatedAt: new Date().toISOString()});
-    qzConfig = qzNormalize(next);
-    // 저장된 목표(id 확정)로 편집기를 다시 그리고, 매점 뱃지도 새 목표 이름으로 갱신
-    qzGoalDraft = qzConfig.goals.map((g,i)=>qzGoalNormT(g,i));
-    qzRenderGoals();
-    if(typeof renderEconomy === 'function') renderEconomy();
-    showToast('✅ 모험 학습 설정을 저장했어요');
-    addActivity('🎓 모험 학습 관리 설정 변경 (' + next.grade + '-' + next.term
-      + (next.mathUnits.length ? ' ' + next.mathUnits.join(',') + '단원' : ' 전체') + ')');
-    qzSyncUnits();
-  }catch(e){ showToast('❌ 저장 실패: ' + e.message); }
+    const snap = await window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-quiz-config'));
+    qzConfig = qzNormalize(snap.exists() ? snap.data().value : null);
+    qzRenderLocks();
+    if(btn) btn.disabled = false;
+  }catch(e){ box.textContent = '잠금 설정을 불러오지 못했어요: ' + e.message; }
 }
-
-/* 교사가 실제 출제될 문제를 눈으로 확인 */
-function qzPreview(){
-  if(!window.QUIZ) return showToast('⚠️ quiz-bank.js 를 불러오지 못했어요');
-  const c = qzCollect();
-  const rows = [];
-  const subjects = window.PeskSubjects.enabled(c).map(s=>s.id);
-  if(!subjects.length) return showToast('⚠️ 과목을 하나 이상 켜 주세요');
-  (Number(c.difficulty)?[({1:1,2:4,3:8})[c.difficulty]]:[1,5,9]).forEach(lv=>subjects.forEach(sj=>{
-    for(let k=0;k<2;k++){
-      const q = window.PeskSubjects.CUSTOM.includes(sj)?window.PeskSubjects.make(qzBankRows,c,sj,'preview'+lv+k+Date.now(),window.QUIZ):window.QUIZ.makeQuestion({subject:sj, grade:c.grade, term:c.term,
-        unitNos: sj==='math'?c.mathUnits:null, level:lv, seed:'prev'+lv+sj+k+Date.now()});
-      if(q) rows.push(q);
-    }
-  }));
-  const w = window.open('','_blank');
-  if(!w) return showToast('⚠️ 팝업이 차단됐어요');
-  w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8">
-    <title>모험 학습 문제 미리보기</title><style>
-    body{font-family:'Pretendard','Malgun Gothic',sans-serif;margin:24px;color:#222;max-width:820px;}
-    h1{font-size:19px;margin:0 0 4px;} p.sub{font-size:12px;color:#666;margin:0 0 18px;}
-    .q{border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin-bottom:12px;}
-    .u{display:inline-block;font-size:11px;font-weight:700;color:#2d7a47;background:#e8f5ec;
-       padding:2px 8px;border-radius:99px;margin-bottom:8px;}
-    .t{font-size:16px;font-weight:700;white-space:pre-line;line-height:1.6;margin-bottom:10px;}
-    ol{margin:0 0 8px 18px;padding:0;} li{font-size:14px;margin:3px 0;}
-    li.a{font-weight:800;color:#1a7f37;}
-    .e{font-size:12px;color:#666;border-top:1px dashed #e5e7eb;padding-top:7px;}
-    @media print{.q{break-inside:avoid;}}
-    </style></head><body>
-    <h1>🎓 모험 학습 관리 미리보기</h1>
-    <p class="sub">${c.grade}학년 ${c.term}학기 · ${c.mathUnits.length?c.mathUnits.join(', ')+'단원':'전체 단원'} · ${c.difficulty?'선택 난이도 '+c.difficulty:'난이도 1/2/3'} · 등록 문제가 없는 과목은 표시되지 않아요.</p>
-    ${rows.map(q=>`<div class="q"><span class="u">${escHtml(q.unit)} · 난이도 ${q.tier}</span>
-      <div class="t">${escHtml(q.q)}</div>
-      ${q.responseMode==='short'?`<p>✏️ 직접 입력 · ${q.inputKind==='word'?'영어 단어':'숫자'}<br>답: ____________________</p><p><b>정답: ${escHtml(String(q.answer))}</b></p>`:`<ol>${q.options.map(o=>`<li class="${String(o)===String(q.answer)?'a':''}">${escHtml(String(o))}${String(o)===String(q.answer)?' ✓':''}</li>`).join('')}</ol>`}
-      <div class="e">${escHtml(q.explain||'')}</div></div>`).join('')}
-    </body></html>`);
-  w.document.close();
-}
-
-/* 학생별 현황 */
-async function loadQuiz(){
-  const box = document.getElementById('qz-students');
-  if(!box) return;
-  box.textContent = '⏳ 로딩 중...';
+/* 우리 반 보스 탭: 학생들이 넣은 피해를 읽고 그린다 */
+async function loadBossT(){
+  renderBoss();
+  if(!window._fbReady || !window._db) return;
   try{
-    if(!window._fbReady||!window._db){ box.textContent='⚠️ Firebase 미연결'; return; }
-    const [cSnap, all] = await Promise.all([
-      window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-quiz-config')),
-      quizStoreT().loadAllFull()
-    ]);
-    qzConfig  = qzNormalize(cSnap.exists() ? cSnap.data().value : null);
-    qzProgress = all || {};
-    qzFillForm();
-    renderBoss();
-    renderQuestT();
-
-    const today = qzTodayKey();
-    const rows = students.slice().sort((a,b)=>a.num-b.num).map(stu=>{
-      const p = qzProgress[stu.num] || qzProgress[String(stu.num)] || null;
-      const d = (p && p.daily && p.daily[today]) || {tried:0, correct:0, coin:0};
-      const xp = Number(p?.xp||0);
-      const game = window.RPG ? window.RPG.normalizeGame(p && p.game) : null;
-      return {stu, p, xp, lv: window.QUIZ ? window.QUIZ.levelOfXp(xp) : 1,
-              tried:Number(p?.tried||0), correct:Number(p?.correct||0),
-              dTried:Number(d.tried||0), dCorrect:Number(d.correct||0), dCoin:Number(d.coin||0),
-              // 실력 레이팅은 학생에게 안 보이지만 선생님은 봐야 한다 —
-              // 이 값이 출제 난이도를 정하고, 0 이면 아직 진단을 안 본 것이다
-              rating: Math.max(0, Number(p?.rating) || 0),
-              gLv: game && window.RPG ? window.RPG.gameLevel(game.gxp) : 1,
-              kills: game && window.RPG ? window.RPG.totalKills(game) : 0,
-              review: Array.isArray(p?.review) ? p.review.length : 0};
-    });
-    const el=id=>document.getElementById(id);
-    if(el('qz-today-students')) el('qz-today-students').textContent = rows.filter(r=>r.dTried>0).length + ' / ' + students.length + '명';
-    if(el('qz-today-tried'))    el('qz-today-tried').textContent    = rows.reduce((s,r)=>s+r.dTried,0).toLocaleString() + '개';
-    if(el('qz-today-coin'))     el('qz-today-coin').textContent     = rows.reduce((s,r)=>s+r.dCoin,0).toLocaleString() + ' ' + C();
-
-    // 진단을 안 본 학생은 옛 방식(레벨→난이도)으로 문제를 받는다. 눈에 띄게 알린다.
-    const noDiag = rows.filter(r => r.rating <= 0);
-    const notice = document.getElementById('qz-diag-notice');
-    if(notice){
-      notice.innerHTML = noDiag.length
-        ? '<div style="padding:10px 12px;border-radius:10px;background:var(--gold-l);color:var(--gold);'
-          + 'font-size:12px;font-weight:700;line-height:1.6;margin-bottom:10px;">'
-          + '🧭 <b>' + noDiag.length + '명</b>이 아직 실력 진단(10문항)을 보지 않았어요 — '
-          + escHtml(noDiag.slice(0, 8).map(r => r.stu.name).join(', '))
-          + (noDiag.length > 8 ? ' 외 ' + (noDiag.length - 8) + '명' : '')
-          + '<br>진단 전에는 예전 방식으로 문제가 나가서 수준이 안 맞을 수 있어요. '
-          + '학생 앱 <b>마이룸 → ⚔️ 모험</b>에서 볼 수 있어요.</div>'
-        : '';
-    }
-
-    if(!students.length){ box.innerHTML='<div style="padding:12px;text-align:center;color:var(--hint);">등록된 학생이 없어요.</div>'; return; }
-
-    box.innerHTML = '<table class="student-table"><thead><tr>'
-      + '<th>번호</th><th>학생</th><th>레벨</th><th>실력<br><span style="font-weight:600;font-size:9px;">(학생 비공개)</span></th>'
-      + '<th>⚔️ 모험</th><th>오늘</th><th>누적 정답률</th><th>복습</th><th>약한 단원</th>'
-      + '</tr></thead><tbody>'
-      + rows.map(r=>{
-          const acc = r.tried ? Math.round(r.correct/r.tried*100) : null;
-          const accColor = acc==null ? 'var(--hint)' : acc>=80 ? 'var(--tesk-m)' : acc>=60 ? 'var(--gold)' : 'var(--coral)';
-          // 정답률이 가장 낮은 단원 (5문제 이상 푼 것 중)
-          let weak = '—';
-          const bu = r.p?.byUnit;
-          if(bu && typeof bu==='object'){
-            const cand = Object.entries(bu).map(([k,v])=>({k, t:Number(v.tried||0), c:Number(v.correct||0)}))
-              .filter(x=>x.t>=5).map(x=>({k:x.k, a:x.c/x.t})).sort((a,b)=>a.a-b.a);
-            if(cand.length && cand[0].a < 0.8) weak = qzUnitLabel(cand[0].k) + ' ' + Math.round(cand[0].a*100) + '%';
-          }
-          return '<tr><td><span class="num">' + r.stu.num + '</span></td>'
-            + '<td>' + escHtml(r.stu.name) + '</td>'
-            + '<td style="font-weight:800;color:var(--tesk-m);">Lv.' + r.lv
-            +   '<div style="font-size:10px;color:var(--hint);font-weight:600;">' + r.xp.toLocaleString() + ' XP</div></td>'
-            + '<td>' + (r.rating > 0
-                ? '<b style="color:var(--purple);">' + r.rating + '</b>'
-                : '<span style="font-size:10.5px;font-weight:700;color:var(--gold);">진단 전</span>') + '</td>'
-            + '<td style="font-size:11.5px;">' + (r.kills > 0 || r.gLv > 1
-                ? '<b>Lv.' + r.gLv + '</b><div style="font-size:10px;color:var(--hint);">' + r.kills + '마리</div>'
-                : '<span style="color:var(--hint);">—</span>') + '</td>'
-            + '<td>' + (r.dTried ? r.dCorrect + '/' + r.dTried + '문제<div style="font-size:10px;color:var(--gold);font-weight:700;">+' + r.dCoin.toLocaleString() + C() + '</div>' : '<span style="color:var(--hint);">—</span>') + '</td>'
-            + '<td style="font-weight:800;color:' + accColor + ';">' + (acc==null?'—':acc+'%') + '<div style="font-size:10px;color:var(--sub);font-weight:600;">' + r.correct + '/' + r.tried + '</div></td>'
-            + '<td style="font-size:11.5px;">' + (r.review > 0
-                ? '<b style="color:#1d4ed8;">' + r.review + '</b><div style="font-size:10px;color:var(--hint);">틀린 유형</div>'
-                : '<span style="color:var(--hint);">—</span>') + '</td>'
-            + '<td style="font-size:11px;color:var(--sub);">' + escHtml(weak) + '</td></tr>';
-        }).join('')
-      + '</tbody></table>';
-  }catch(e){
-    box.innerHTML = '<div style="padding:12px;color:var(--coral);">❌ 로드 실패: ' + escHtml(e.message) + '</div>';
+    qzProgress = await quizStoreT().loadAllFull() || {};
+    // 기록이 늦게 왔을 때 선생님이 이미 설정을 적고 있으면 다시 그리지 않는다(적던 값이 지워진다)
+    if(!document.getElementById('boss-panel')?.contains(document.activeElement)) renderBoss();
   }
-}
-/* 'g-t-no' 또는 'english' → 사람이 읽는 이름 */
-function qzUnitLabel(key){
-  if(key === 'english') return '영단어';
-  if(String(key).includes(':')){const [subject,range]=String(key).split(':');const [grade,term,no]=range.split('-').map(Number);const q=(typeof qzBankRows==='undefined'?[]:qzBankRows).find(x=>x.subject===subject&&x.grade===grade&&x.term===term&&x.unitNo===no);return (window.PeskSubjects.SUBJECTS.find(x=>x.id===subject)?.label||subject)+' '+no+'단원'+(q?' '+q.unitName:'');}
-  const m = String(key).match(/^(\d+)-(\d+)-(\d+)$/);
-  if(!m || !window.QUIZ) return key;
-  const sem = window.QUIZ.curriculum().find(s=>s.grade===Number(m[1]) && s.term===Number(m[2]));
-  const u = sem && sem.units.find(x=>x.no===Number(m[3]));
-  return u ? (m[3] + '단원 ' + u.name) : key;
+  catch(e){ showToast('보스 기록을 불러오지 못했어요: ' + e.message); }
 }
 
 /* ─────────────────────────────────────────
@@ -10228,6 +9666,7 @@ function _mrRows(all){
 }
 
 async function loadMyRoom(){
+  qzLoadLocks();
   const gal = document.getElementById('mr-gallery');
   const log = document.getElementById('mr-log');
   if(!gal) return;

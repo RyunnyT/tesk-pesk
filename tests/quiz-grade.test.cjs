@@ -38,14 +38,4 @@ test('explicit unsupported unit or grade returns no question instead of widening
   assert.equal(Q.makeQuestion({grade:2,term:1}),null);
   assert.equal(Q.makeQuestion({grade:3,term:1,unitNos:[99]}),null);
 });
-test('teacher UI renders and collects the selected third-grade units',()=>{
-  const source=fs.readFileSync(require('node:path').join(__dirname,'../tesk_teacher_v2.html'),'utf8');
-  const elements={'qz-grade':{value:'3'},'qz-term':{value:'2'},'qz-units':{innerHTML:''},'qz-enabled':{checked:true},'qz-math-on':{checked:true},'qz-eng-on':{checked:false}};
-  const box=elements['qz-units'];const selected=()=>[...box.innerHTML.matchAll(/data-unit="(\d+)" checked/g)].map(m=>({dataset:{unit:m[1]}}));
-  const context={window:{QUIZ:Q},document:{getElementById:id=>elements[id],querySelectorAll:selected},escHtml:x=>x,QZ_CATS:[],qzGoalsFromForm:()=>[],QZ_MAX_GOALS:3,QZ_DEFAULT:{goal:{}},qzConfig:{mathUnits:[2,4]}};
-  vm.createContext(context);
-  vm.runInContext(source.slice(source.indexOf('function qzRenderUnits(){'),source.indexOf('function qzRenderLocks(){')),context);
-  vm.runInContext(source.slice(source.indexOf('function qzCollect(){'),source.indexOf('async function qzSaveConfig(){')),context);
-  context.qzRenderUnits();assert.match(box.innerHTML,/4단원<\/b> 분수/);assert.doesNotMatch(box.innerHTML,/분수의 덧셈/);
-  const cfg=context.qzCollect();assert.equal(cfg.grade,3);assert.equal(cfg.term,2);assert.deepEqual(Array.from(cfg.mathUnits),[2,4]);
-});
+// 교사 화면의 학년·단원 고르기는 tests/hero-analysis.smoke.cjs · hero-units.smoke.cjs 에서 본다(모험 설정 화면은 2026-12-23 에 뺐다)

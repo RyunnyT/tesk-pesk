@@ -69,7 +69,7 @@ async function renderClassQuestInventoryT(){
           + (done ? '<span>✅ 제공 완료</span>' : '<button class="btn btn-sm btn-primary" data-class-reward="'+escHtml(p.id)+'">제공 완료로 표시</button>')+'</div>';
       }).join('') : '<p class="insight-help">아직 획득한 공동 보상이 없어요. 보스를 처치하면 여기에 표시됩니다.</p>');
     box.querySelectorAll('[data-class-reward]').forEach(button => button.addEventListener('click', () => completeClassRewardT(button.dataset.classReward)));
-  }catch(e){box.textContent='공동 보상을 불러오지 못했어요. 모험 학습을 다시 열어주세요.';}
+  }catch(e){box.textContent='공동 보상을 불러오지 못했어요. 우리 반 보스 화면을 다시 열어 주세요.';}
 }
 async function completeClassRewardT(id){
   if(!await openAppConfirmModal({title:'공동 보상 제공 완료',message:'우리 반과 이 활동을 진행했나요? 완료하면 모든 학생에게 제공 완료로 표시됩니다.',submitText:'제공 완료'})) return;

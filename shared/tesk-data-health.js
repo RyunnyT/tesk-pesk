@@ -21,7 +21,7 @@ const LABELS = {
   'tesk-bank-settings':'은행 설정','tesk-wealth-tax':'재산세','tesk-stock-index':'주가 지수','tesk-econ-snapshots':'경제 지표 기록',
   'pesk-purchases':'구매 물품','pesk-purchase-log':'거래 로그','pesk-portfolios':'주식 보유','pesk-peer-survey':'교우관계 설문',
   'tesk-teacher-notif':'교사 알림','tesk-stock-raw-prices':'주식 원시 시세','pesk-avatars':'아바타','pesk-avatar-prices':'아바타 가격',
-  'pesk-quiz-config':'모험 설정','pesk-class-fund':'학급 기금','pesk-auctions':'경매'
+  'pesk-quiz-config':'문제 설정','pesk-class-fund':'학급 기금','pesk-auctions':'경매'
 };
 /* 스스로 오래된 것부터 지우는 자료 — 정해 둔 크기까지 차는 게 정상이라 그 아래에서는 경고하지 않는다.
    거래 로그: 850,000바이트(약 81%)에서 정리, 지난 주는 pesk-econ-archive-주차 문서로 보관. */
