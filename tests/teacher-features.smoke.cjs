@@ -120,14 +120,14 @@ const JSZip=require('jszip');
       await page.screenshot({path:path.join(output,'reports.png'),animations:'disabled'});
     });
     await check('record draft targets original student, supports review, and detects concurrent edits',async()=>{
-      await frame.evaluate(()=>{selectedRecordStudent=1;goPage('records');_ensureRecord(1).fields.comprehensive='기존 관찰';callTeachAIJson=()=>new Promise(resolve=>window._resolveRecord=resolve);});
+      await frame.evaluate(()=>{selectedRecordStudent=1;goPage('records');_ensureRecord(1).fields.comprehensive='기존 관찰';_ensureRecord(1).notes=[{id:'n0',date:RecordCheck.schoolYear()+'-09-01',areaTags:['comprehensive'],text:'맡은 청소를 끝까지 함'}];callTeachAIJson=()=>new Promise(resolve=>window._resolveRecord=resolve);});
       await frame.locator('#record-draft-btn').click();await frame.waitForFunction(()=>!!window._resolveRecord);
-      await frame.evaluate(()=>selectRecordStudent(2));await frame.evaluate(()=>window._resolveRecord({comprehensive:'근거에 따라 작성한 새 문장임.'}));
+      await frame.evaluate(()=>selectRecordStudent(2));await frame.evaluate(()=>window._resolveRecord({comprehensive:[{text:'맡은 청소를 끝까지 해냄.',refs:['E1','E2','E3','E4','E5']},{text:'근거 번호가 없는 문장임.',refs:[]}]}));
       await frame.waitForFunction(()=>!!records[1]?.aiDraft);
       assert.equal(await frame.evaluate(()=>records[2]?.fields.comprehensive||''),'');assert.equal(await frame.evaluate(()=>records[1].fields.comprehensive),'기존 관찰');
       await frame.evaluate(()=>selectRecordStudent(1));assert.equal(await frame.locator('[data-record-pick="comprehensive"]').isChecked(),false);
       await frame.locator('[data-record-pick="comprehensive"]').check();await frame.locator('#record-apply-draft').click();
-      assert.equal(await frame.evaluate(()=>records[1].fields.comprehensive),'근거에 따라 작성한 새 문장임.');
+      assert.equal(await frame.evaluate(()=>records[1].fields.comprehensive),'맡은 청소를 끝까지 해냄.');
       await frame.evaluate(()=>{TeskInsights.stageRecordDraft(1,{comprehensive:'다음 초안'},{...records[1].fields});records[1].fields.comprehensive='교사가 나중에 직접 수정';});
       await frame.locator('[data-record-pick="comprehensive"]').check();await frame.locator('#record-apply-draft').click();assert.equal(await frame.evaluate(()=>records[1].fields.comprehensive),'교사가 나중에 직접 수정');
       await page.screenshot({path:path.join(output,'records.png'),animations:'disabled'});
@@ -141,7 +141,7 @@ const JSZip=require('jszip');
       await frame.evaluate(()=>setRecordGradeBand('1-2'));
       assert.equal(await frame.locator('#rf-subj_integ_joy').count(),1);assert.equal(await frame.locator('#rf-subj_english').count(),0);
       await frame.evaluate(()=>setRecordGradeBand(''));
-      assert.match(await frame.evaluate(()=>buildRecordDraftPrompt(students[0],'')),/3~4학년 영역 13개/);
+      assert.equal(await frame.evaluate(()=>RECORD_FIELDS.length),13);
 
       // 지난 학년도 기록 알림과 이름이 다른 기록 알림
       await frame.evaluate(()=>{records[5]={fields:{comprehensive:'작년 기록임.'},notes:[],year:2020,name:'옛학생'};records[2]={fields:{comprehensive:'맡은 일을 끝까지 성실히 수행하는 책임감이 돋보임.'},notes:[],year:RecordCheck.schoolYear(),name:'다른이름'};selectRecordStudent(2);});
@@ -165,13 +165,13 @@ const JSZip=require('jszip');
       await frame.waitForFunction(()=>records[1]?.aiDraft?.values?.comprehensive);
       const refinePrompt=await frame.evaluate(()=>window._refinePrompt);
       assert.match(refinePrompt,/수상 실적/);assert.ok(!refinePrompt.includes(name));assert.ok(!refinePrompt.includes(given+'이는'));
-      await frame.evaluate(()=>{callTeachAIJson=async p=>{window._draftPrompt=p;return {subj_korean:'토론 수업에서 근거를 들어 의견을 말함.'};};});
+      await frame.evaluate(()=>{callTeachAIJson=async p=>{window._draftPrompt=p;return {subj_korean:[{text:'토론 수업에서 근거를 들어 의견을 말함.',refs:['E1','E2','E3']}]};};});
       await frame.evaluate(()=>{delete records[1].aiDraft;return TeskInsights.generateRecords(false);});
       const draftPrompt=await frame.evaluate(()=>window._draftPrompt);
       assert.ok(!draftPrompt.includes(name));assert.ok(draftPrompt.includes('○○이는'));
 
       // 여러 학생 초안: 근거가 없는 학생은 AI를 부르지 않고, 검토 대기 초안은 덮어쓰지 않습니다.
-      const batch=await frame.evaluate(async()=>{let calls=0;callTeachAIJson=async()=>{calls++;return {subj_math:'분수의 크기를 그림으로 비교하여 설명함.'};};
+      const batch=await frame.evaluate(async()=>{let calls=0;callTeachAIJson=async()=>{calls++;return {subj_math:[{text:'분수의 크기를 그림으로 비교하여 설명함.',refs:['E1','E2']}]};};
         _ensureRecord(3).notes=[{id:'n3',date:'2026-09-02',areaTags:['subj_math'],text:'분수 크기 비교를 설명함'}];
         const res=await TeskInsights.generateRecordsBatch([1,3,4],false);return {calls,res:res.map(r=>r.status)};});
       assert.deepEqual(batch.res,['skip','ok','skip']);assert.equal(batch.calls,1);

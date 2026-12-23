@@ -1482,29 +1482,40 @@ window.addEventListener('error', function(e){
 
       <!-- 포인트 지급 / 차감 (옛 「포인트 지급」 메뉴를 학급 경제 첫 탭으로 합침) -->
       <div id="econ-panel-points" style="display:none;">
-        <div class="page-desc" id="points-desc" style="margin:0 0 12px;">학생에게 메소를 지급하거나 차감해요.</div>
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;">
-          <div class="card"><div class="card-header"><div class="card-title">학생별 포인트</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button><button class="btn btn-sm btn-gold" onclick="openModal('modal-bulk-point')">포인트 지급</button></div></div><div id="point-selection-tools" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:11px;color:var(--sub);"></div><div style="overflow-x:auto;"><table class="student-table" id="point-table"></table></div></div>
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            <div class="card">
-              <div class="card-header" style="margin-bottom:8px;">
-                  <div class="card-title" style="margin:0;">빠른 지급</div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button><button class="btn btn-sm btn-secondary" onclick="addQuickPointPreset()">+ 추가</button></div>
-              </div>
+        <div class="page-desc" id="points-desc" style="margin:0 0 12px;">번호를 눌러 학생을 고르고, 한 번에 주거나 빼요.</div>
+        <div class="card point-board">
+          <div class="card-header"><div class="card-title">누구에게 줄까요?</div><button class="btn btn-sm btn-secondary" onclick="refreshPointsPageFromServer()">🔄 새로고침</button></div>
+          <div id="point-selection-tools" class="pb-tools"></div>
+          <div id="point-board" class="pb-grid" role="group" aria-label="포인트를 줄 학생 고르기"></div>
+          <div class="pb-give">
+            <div id="point-presets" class="pb-presets" role="group" aria-label="빠른 지급"></div>
+            <form class="pb-direct" onsubmit="event.preventDefault();grantDirectPoint();">
+              <input class="form-input" type="number" step="1" id="point-direct-amount" placeholder="±금액" aria-label="직접 줄 금액. 빼려면 음수">
+              <input class="form-input" id="point-direct-reason" maxlength="60" placeholder="내용 (예: 발표 보상)" aria-label="지급 내용">
+              <button class="btn btn-secondary" type="submit" data-needs-pick>직접 주기</button>
+            </form>
+          </div>
+          <div id="point-undo" class="pb-undo" aria-live="polite"></div>
+        </div>
+        <details class="card pb-more"><summary>📊 학생별 자산 보기</summary><div style="overflow-x:auto;"><table class="student-table" id="point-table"></table></div></details>
+        <details class="card pb-more"><summary>⚙️ 빠른 지급 목록과 화폐 설정</summary>
+          <div class="pb-settings">
+            <div>
+              <div class="card-header" style="margin-bottom:8px;"><div class="card-title" style="margin:0;">빠른 지급 목록</div><button class="btn btn-sm btn-secondary" onclick="addQuickPointPreset()">+ 추가</button></div>
               <div id="quick-point-list" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
-            <div class="card">
+            <div>
               <div class="card-title">💰 학급 화폐 설정</div>
-              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">화폐 이름</label><input class="form-input" id="setting-currency-name" placeholder="예: 메소, 별사탕, 도토리" oninput="updateCurrencyPreview()"></div>
-              <div class="form-group" style="margin-bottom:10px;"><label class="form-label">화폐 아이콘 (이모지)</label><input class="form-input" id="setting-currency-icon" placeholder="예: 🪙 💎 ⭐ 🌟 🍀" oninput="updateCurrencyPreview()"></div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label" for="setting-currency-name">화폐 이름</label><input class="form-input" id="setting-currency-name" placeholder="예: 메소, 별사탕, 도토리" oninput="updateCurrencyPreview()"></div>
+              <div class="form-group" style="margin-bottom:10px;"><label class="form-label" for="setting-currency-icon">화폐 아이콘 (이모지)</label><input class="form-input" id="setting-currency-icon" placeholder="예: 🪙 💎 ⭐ 🌟 🍀" oninput="updateCurrencyPreview()"></div>
               <div style="padding:12px;background:var(--surface);border-radius:10px;margin-bottom:12px;">
-                <div style="font-size:10px;font-weight:700;color:var(--sub);margin-bottom:4px;">미리보기</div>
+                <div style="font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px;">미리보기</div>
                 <div style="font-size:15px;font-weight:700;" id="currency-preview">100 🪙 (메소)</div>
               </div>
               <button class="btn btn-primary btn-sm" style="width:100%;" onclick="saveCurrencySettings()">💰 화폐 설정 저장</button>
             </div>
           </div>
-        </div>
+        </details>
       </div>
 
       <!-- 상점 -->
@@ -2129,7 +2140,7 @@ window.addEventListener('error', function(e){
   <div style="font-size:11px;color:var(--sub);margin-top:4px;">시작 번호부터 순서대로 번호가 부여됩니다. 이미 있는 번호는 건너뜁니다.</div>
 </div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-bulk-add-student')">취소</button><button class="btn btn-primary" onclick="bulkAddStudents()">일괄 추가</button></div></div></div>
 
-<div class="modal-bg" id="modal-bulk-point" onclick="closeOnBg(event,'modal-bulk-point')"><div class="modal"><div class="modal-header"><div class="modal-title">포인트 지급</div><button class="modal-close" onclick="closeModal('modal-bulk-point')">✕</button></div><div class="modal-body"><div class="form-group"><label class="form-label">포인트</label><input class="form-input" type="number" id="bulk-pt-val" placeholder="10"></div><div class="form-group"><label class="form-label">사유</label><input class="form-input" id="bulk-pt-reason" placeholder="출석 완료"></div><div id="bulk-pt-target-hint" style="padding:10px 12px;background:var(--surface);border-radius:10px;font-size:12px;color:var(--sub);font-weight:700;">학생별 포인트 목록에서 체크한 학생에게만 지급할 수 있어요.</div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-bulk-point')">취소</button><button class="btn btn-primary" onclick="bulkPoint('selected')">선택 학생 지급</button><button class="btn btn-gold" onclick="bulkPoint('all')">전체 지급</button></div></div></div>
+
 
 <div class="modal-bg" id="modal-add-mission" onclick="closeOnBg(event,'modal-add-mission')"><div class="modal"><div class="modal-header"><div class="modal-title">미션 출제</div><button class="modal-close" onclick="closeModal('modal-add-mission')">✕</button></div><div class="modal-body"><div class="form-group"><label class="form-label">미션 이름</label><input class="form-input" id="mission-name" placeholder="수업 노트 정리하기"></div><div class="form-group"><label class="form-label">설명</label><input class="form-input" id="mission-desc-inp" placeholder="핵심 내용 3가지 작성"></div><div class="form-group"><label class="form-label">보상 포인트</label><input class="form-input" type="number" id="mission-reward" placeholder="30"></div><div class="form-group"><label class="form-label">아이콘</label><input class="form-input" id="mission-icon" placeholder="📖"></div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-add-mission')">취소</button><button class="btn btn-primary" onclick="addMission()">출제</button></div></div></div>
 
@@ -3844,7 +3855,7 @@ function saveCurrencySettings(){
   if(cName) settings.currencyName=cName;
   if(cIcon) settings.currencyIcon=cIcon;
   save('tesk-settings',settings);
-  document.getElementById('points-desc').textContent='학생에게 '+settings.currencyName+'를 지급하거나 차감해요.';
+  document.getElementById('points-desc').textContent='번호를 눌러 학생을 고르고, '+settings.currencyName+' 포인트를 한 번에 주거나 빼요.';
   renderPoints();
   showToast('💰 화폐 설정이 저장됐어요! ('+settings.currencyIcon+' '+settings.currencyName+')');
 }
@@ -6277,54 +6288,42 @@ function printAccountCards(){
 
 /* ── 포인트 ── */
 function renderPoints(){
-  document.getElementById('points-desc').textContent='학생에게 '+settings.currencyName+'를 지급하거나 차감해요.';
   const cur = C();
   const validNums = new Set(students.map(s=>Number(s.num)));
   pointSelectedNums = new Set([...pointSelectedNums].filter(n=>validNums.has(Number(n))));
-  const selectedCount = pointSelectedNums.size;
-  const tools = document.getElementById('point-selection-tools');
-  if(tools){
-    tools.innerHTML = `<b style="color:var(--text);">선택 ${selectedCount}명</b>
-      <button class="btn btn-sm btn-secondary" onclick="selectPointStudents('all')">전체 선택</button>
-      <button class="btn btn-sm btn-secondary" onclick="selectPointStudents('clear')">선택 해제</button>
-      <button class="btn btn-sm btn-primary" onclick="openModal('modal-bulk-point')" ${selectedCount?'':'disabled'}>선택 지급</button>`;
-  }
-  document.getElementById('point-table').innerHTML=`<thead style="font-size:11px;"><tr><th>선택</th><th>번호</th><th>이름</th><th>포인트</th><th>주식 평가액</th><th>예금</th><th>총 자산</th><th>직접 입력</th><th>빠른 지급</th></tr></thead><tbody>${
-    students.map((s,i)=>{
-      const pts = Number(s.points||0);
-      const a = computeStudentAssets(s.num);
-      const total = pts + a.stockValue + a.depositTotal;
-      const stockCell = a.stockValue>0
-        ? `<span class="point-badge" style="background:#fef3c7;color:#92400e;font-size:11px;padding:4px 8px;">${a.stockValue.toLocaleString()} ${cur}</span>`
-        : `<span style="color:var(--sub);font-size:11px;">-</span>`;
-      const depositCell = a.depositTotal>0
-        ? `<span class="point-badge" style="background:#dbeafe;color:#1e40af;font-size:11px;padding:4px 8px;">${a.depositTotal.toLocaleString()} ${cur}</span>`
-        : `<span style="color:var(--sub);font-size:11px;">-</span>`;
-      const checked = pointSelectedNums.has(Number(s.num)) ? 'checked' : '';
-      return `<tr><td><input type="checkbox" ${checked} onchange="togglePointStudent(${s.num},this.checked)" aria-label="${escHtml(s.name)} 선택"></td><td><span class="num">${s.num}</span></td><td class="student-name">${s.name}</td>
-        <td><span class="point-badge" style="font-size:11px;padding:4px 8px;">${pts.toLocaleString()} ${cur}</span></td>
-        <td>${stockCell}</td>
-        <td>${depositCell}</td>
-        <td><span style="font-weight:800;color:var(--text);font-size:12px;">${total.toLocaleString()} ${cur}</span></td>
-        <td><div style="display:flex;gap:4px;align-items:center;min-width:124px;">
-          <input class="form-input" type="number" id="pt-custom-${i}" placeholder="±금액" style="width:68px;padding:5px 6px;font-size:11px;border-radius:8px;">
-          <button class="pt-btn plus" style="font-size:10px;padding:5px 8px;" onclick="giveCustomPoint(${i})">적용</button>
-        </div></td>
-        <td><div class="point-btns" style="display:flex;flex-wrap:wrap;gap:4px;max-width:310px;">
-          ${quickPointPresets.map(p=>`<button class="pt-btn ${Number(p.amount)>=0?'plus':'minus'}" title="${escHtml((p.reason||'빠른 지급')+' · 전체 빠른 지급 메뉴와 연동')}" style="font-size:10px;line-height:1.12;padding:5px 7px;min-width:52px;max-width:70px;" onclick="applyQuickPointPreset('${p.id}',${i})"><span style="display:block;font-weight:900;">${Number(p.amount)>0?'+':''}${Number(p.amount)}</span><span style="display:block;font-size:9px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(p.reason||'빠른 지급')}</span></button>`).join('')}
-          <button class="pt-btn" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-size:10px;padding:5px 8px;" onclick="promptQuickPointForStudent(${i})">직접</button>
-        </div></td></tr>`;
-    }).join('')
-  }</tbody>`;
+  const roster = students.slice().sort((a,b)=>Number(a.num)-Number(b.num));
+  document.getElementById('points-desc').textContent='번호를 눌러 학생을 고르고, '+settings.currencyName+' 포인트를 한 번에 주거나 빼요.';
+  document.getElementById('point-selection-tools').innerHTML=`<b id="point-picked" aria-live="polite"></b>
+    <button class="btn btn-sm btn-secondary" onclick="selectPointStudents('all')">전체 고르기</button>
+    <button class="btn btn-sm btn-secondary" onclick="selectPointStudents('invert')">반대로</button>
+    <button class="btn btn-sm btn-secondary" onclick="selectPointStudents('clear')">모두 풀기</button>`;
+  document.getElementById('point-board').innerHTML=roster.map(s=>`<button type="button" class="pb-tile" data-num="${Number(s.num)}" onclick="togglePointStudent(${Number(s.num)})"><span class="num">${escHtml(s.num)}</span><b>${escHtml(s.name)}</b><small>${Number(s.points||0).toLocaleString()} ${escHtml(cur)}</small></button>`).join('')
+    || '<p class="pb-empty">먼저 학생을 등록해 주세요.</p>';
+  document.getElementById('point-presets').innerHTML=quickPointPresets.map(p=>{
+    const amt=Number(p.amount||0);
+    return `<button type="button" class="${amt<0?'minus':''}" data-needs-pick onclick="applyQuickPointPreset('${escHtml(p.id)}')"><b>${amt>0?'+':''}${amt}</b> ${escHtml(p.reason||'빠른 지급')}</button>`;
+  }).join('');
+  document.getElementById('point-table').innerHTML=`<thead><tr><th>번호</th><th>이름</th><th>포인트</th><th>주식 평가액</th><th>예금</th><th>총 자산</th></tr></thead><tbody>${roster.map(s=>{
+    const pts=Number(s.points||0), a=computeStudentAssets(s.num), money=v=>v>0?`${v.toLocaleString()} ${escHtml(cur)}`:'-';
+    return `<tr><td><span class="num">${escHtml(s.num)}</span></td><td class="student-name">${escHtml(s.name)}</td><td>${pts.toLocaleString()} ${escHtml(cur)}</td><td>${money(a.stockValue)}</td><td>${money(a.depositTotal)}</td><td><b>${(pts+a.stockValue+a.depositTotal).toLocaleString()} ${escHtml(cur)}</b></td></tr>`;
+  }).join('')}</tbody>`;
+  _syncPointPick();
+  _renderPointUndo();
   initCurrencyInputs();
   renderQuickPointList();
   renderChallengePanel();
 }
-function togglePointStudent(num, checked){
+// 고른 학생 표시만 바꾼다. 번호판을 다시 그리지 않아 키보드 초점이 그대로 남는다.
+function _syncPointPick(){
+  document.querySelectorAll('#point-board .pb-tile').forEach(b=>b.setAttribute('aria-pressed', String(pointSelectedNums.has(Number(b.dataset.num)))));
+  const n=pointSelectedNums.size, picked=document.getElementById('point-picked');
+  if(picked) picked.textContent = n ? n+'명 골랐어요' : '학생을 골라 주세요';
+  document.querySelectorAll('.point-board [data-needs-pick]').forEach(b=>{ b.disabled=!n; });
+}
+function togglePointStudent(num){
   const n=Number(num);
-  if(checked) pointSelectedNums.add(n);
-  else pointSelectedNums.delete(n);
-  renderPoints();
+  if(!pointSelectedNums.delete(n)) pointSelectedNums.add(n);
+  _syncPointPick();
 }
 function selectPointStudents(mode){
   if(mode==='all') pointSelectedNums = new Set(students.map(s=>Number(s.num)));
@@ -6334,7 +6333,7 @@ function selectPointStudents(mode){
     students.forEach(s=>{ const n=Number(s.num); if(!pointSelectedNums.has(n)) next.add(n); });
     pointSelectedNums = next;
   }
-  renderPoints();
+  _syncPointPick();
 }
 async function refreshPointsPageFromServer(){
   if(!window._fbReady || !window._db){
@@ -6362,42 +6361,6 @@ async function refreshPointsPageFromServer(){
     showToast('❌ 새로고침 실패: '+e.message);
   }
 }
-async function giveCustomPoint(idx){
-  const inp=document.getElementById('pt-custom-'+idx);
-  const amt=parseInt(inp?.value)||0;
-  if(amt===0)return showToast('⚠️ 금액을 입력하세요');
-  const target = students[idx];
-  const form = await openAppFormModal({
-    title:`${target?.name||'학생'} 포인트 ${amt>0?'지급':'차감'}`,
-    help:`적용 금액: ${amt>0?'+':''}${amt}${C()}`,
-    submitText:'적용',
-    fields:[{name:'reason',label:'내용',value:amt>0?'개별 지급':'개별 차감',placeholder:'예: 발표 보상',required:true}]
-  });
-  if(!form) return;
-  const reason = String(form.reason||'').trim();
-  if(!reason) return showToast('⚠️ 지급/차감 내용을 입력하세요');
-  await givePoint(idx,amt,reason);
-  if(inp)inp.value='';
-}
-async function promptQuickPointForStudent(idx){
-  const target = students[idx];
-  if(!target) return showToast('⚠️ 학생 정보를 찾지 못했어요');
-  const form = await openAppFormModal({
-    title:`${target.name} 직접 포인트 조정`,
-    help:'차감은 음수로 입력하세요. 이 변경은 거래 로그에도 남아요.',
-    submitText:'적용',
-    fields:[
-      {name:'amount',label:'금액',type:'number',value:'10',placeholder:'10',required:true},
-      {name:'reason',label:'내용',value:'개별 지급',placeholder:'예: 도우미 활동 보상',required:true}
-    ]
-  });
-  if(!form) return;
-  const amount=parseInt(form.amount,10);
-  if(!Number.isFinite(amount) || amount===0) return showToast('⚠️ 0이 아닌 금액을 입력하세요');
-  const reason=String(form.reason||'').trim();
-  if(!reason) return showToast('⚠️ 지급/차감 내용을 입력하세요');
-  await givePoint(idx, amount, reason);
-}
 // 같은 지급이 처리 중일 때 다시 누르면 무시합니다(태블릿 두 번 탭으로 두 번 지급되는 것 방지).
 const _pointBusy = new Set();
 async function _withPointLock(key, fn){
@@ -6411,27 +6374,66 @@ async function givePoint(idx,amt,reason){
   if(!target) return showToast('⚠️ 학생 정보를 찾지 못했어요');
   return _withPointLock('stu:'+Number(target.num), ()=>_givePointNow(target,amt,reason));
 }
-async function _givePointNow(target,amt,reason){
-  const logs = [];
-  await updateStudentsAtomic((stuList)=>{
-    const stu = stuList.find(s=>Number(s.num)===Number(target.num));
-    if(!stu) return;
-    const before = Number(stu.points||0);
-    stu.points = before + amt;
-    logs.push({
-      type:'teacher_adjust',
-      studentNum:stu.num,
-      studentName:stu.name||target.name||'',
-      delta:Number(stu.points - before),
-      balanceBefore:before,
-      balanceAfter:Number(stu.points||0),
-      detail:'포인트 조정: '+reason
+/* 포인트 변경은 모두 여기로 모은다. 저장이 겹치면 updater 가 다시 불리므로 기록을 매번 비우고 새로 쌓는다. */
+async function _changePoints(nums, amount, detail){
+  const targets=new Set(nums.map(Number)), logs=[];
+  await updateStudentsAtomic(list=>{
+    logs.length=0;
+    list.forEach(s=>{
+      if(!targets.has(Number(s.num))) return;
+      const before=Number(s.points||0);
+      s.points=before+amount;
+      logs.push({type:'teacher_adjust',studentNum:s.num,studentName:s.name||'',delta:amount,balanceBefore:before,balanceAfter:s.points,detail});
     });
   });
   await pushTeacherEconLogs(logs);
+  return logs.map(l=>Number(l.studentNum));
+}
+async function _givePointNow(target,amt,reason){
+  await _changePoints([target.num], amt, '포인트 조정: '+reason);
   renderPage(document.querySelector('.nav-item.active')?.getAttribute('onclick')?.match(/'(\w+)'/)?.[1]||'points');
   const updated = students.find(s=>Number(s.num)===Number(target.num)) || target;
   showToast(`${amt>0?C():'⚠️'} ${updated.name} ${reason}`);
+}
+/* 번호판에서 고른 학생에게 준다. 고른 학생이 없으면 아무 일도 하지 않는다(전체 지급으로 바뀌지 않게). */
+let _lastPointGrant = null;
+async function grantSelectedPoints(amount, reason){
+  const nums=[...pointSelectedNums].map(Number);
+  if(!nums.length) return showToast('먼저 번호판에서 학생을 골라 주세요');
+  if(!Number.isInteger(amount) || amount===0) return showToast('0이 아닌 금액을 입력해 주세요');
+  await _withPointLock('group', async ()=>{
+    let done;
+    try{ done=await _changePoints(nums, amount, '포인트 조정: '+reason); }catch(e){ return; }   // 안내는 updateStudentsAtomic 이 띄운다
+    _lastPointGrant={nums:done, amount, reason};
+    pointSelectedNums=new Set();
+    renderPoints();
+    showToast(`✅ ${done.length}명에게 ${amount>0?'+':''}${amount}${C()} (${reason})`);
+  });
+}
+async function undoLastPointGrant(){
+  const last=_lastPointGrant;
+  if(!last) return;
+  await _withPointLock('group', async ()=>{
+    try{ await _changePoints(last.nums, -last.amount, '지급 취소: '+last.reason); }catch(e){ return; }
+    _lastPointGrant=null;
+    renderPoints();
+    showToast(`↩ ${last.nums.length}명의 "${last.reason}"을 되돌렸어요`);
+  });
+}
+function _renderPointUndo(){
+  const el=document.getElementById('point-undo'), last=_lastPointGrant;
+  if(!el) return;
+  if(!last){ el.textContent=''; return; }
+  const names=last.nums.map(n=>students.find(s=>Number(s.num)===n)?.name||n+'번');
+  el.innerHTML=`<span>방금 <b>${escHtml(names.slice(0,3).join(', '))}${names.length>3?' 외 '+(names.length-3)+'명':''}</b>에게 ${last.amount>0?'+':''}${last.amount} · ${escHtml(last.reason)}</span><button type="button" class="btn btn-sm btn-secondary" onclick="undoLastPointGrant()">↩ 되돌리기</button>`;
+}
+async function grantDirectPoint(){
+  const amt=document.getElementById('point-direct-amount'), why=document.getElementById('point-direct-reason');
+  const amount=Number(amt.value), reason=why.value.trim();
+  if(!reason){ showToast('무엇 때문인지 내용을 적어 주세요'); why.focus(); return; }
+  const before=_lastPointGrant;
+  await grantSelectedPoints(amount, reason);
+  if(_lastPointGrant!==before){ amt.value=''; why.value=''; }
 }
 function saveQuickPointPresets(){
   save('tesk-quick-points',quickPointPresets);
@@ -6445,10 +6447,8 @@ function renderQuickPointList(){
   }
   el.innerHTML=quickPointPresets.map(p=>{
     const amt=Number(p.amount||0);
-    const btnClass=amt>=0?'btn-primary':'btn-secondary';
-    const danger=amt<0?'color:var(--coral);border-color:var(--coral);':'';
-    return `<div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
-      <button class="btn ${btnClass}" style="width:100%;${danger}" onclick="applyQuickPointPreset('${p.id}',null)">${amt>0?'+':''}${amt} ${escHtml(p.reason||'빠른 지급')}</button>
+    return `<div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;font-size:13px;">
+      <span><b>${amt>0?'+':''}${amt}</b> ${escHtml(p.reason||'빠른 지급')}</span>
       <div style="display:flex;gap:4px;">
         <button class="btn btn-sm btn-secondary" onclick="editQuickPointPreset('${p.id}')" title="수정">✏️</button>
         <button class="btn btn-sm btn-secondary" style="color:var(--coral);" onclick="deleteQuickPointPreset('${p.id}')" title="삭제">×</button>
@@ -6459,7 +6459,7 @@ function renderQuickPointList(){
 async function addQuickPointPreset(){
   const form = await openAppFormModal({
     title:'빠른 지급 추가',
-    help:'학생별 빠른 지급 버튼에도 같은 목록이 자동으로 반영돼요.',
+    help:'번호판 아래 버튼으로 바로 나와요.',
     submitText:'추가',
     fields:[
       {name:'amount',label:'금액',type:'number',value:'10',placeholder:'10',required:true},
@@ -6480,7 +6480,7 @@ async function editQuickPointPreset(id){
   if(!p) return;
   const form = await openAppFormModal({
     title:'빠른 지급 수정',
-    help:'수정하면 전체 빠른 지급과 학생별 빠른 지급 버튼이 함께 바뀝니다.',
+    help:'번호판 아래 버튼도 함께 바뀌어요.',
     submitText:'저장',
     fields:[
       {name:'amount',label:'금액',type:'number',value:String(p.amount),required:true},
@@ -6504,92 +6504,10 @@ async function deleteQuickPointPreset(id){
   saveQuickPointPresets();
   renderPoints();
 }
-async function applyQuickPointPreset(id, idx){
+async function applyQuickPointPreset(id){
   const p=quickPointPresets.find(x=>x.id===id);
   if(!p) return showToast('⚠️ 빠른 지급 항목을 찾지 못했어요');
-  const amount=Number(p.amount||0);
-  const reason=p.reason||'빠른 지급';
-  if(idx==null){
-    const selectedNums = [...pointSelectedNums].map(Number).filter(n=>students.some(s=>Number(s.num)===n));
-    if(selectedNums.length){
-      if(!await openAppConfirmModal({
-        title:'선택 빠른 지급',
-        message:`선택한 ${selectedNums.length}명에게 ${amount>0?'+':''}${amount}${C()} (${reason}) 적용할까요?`,
-        submitText:'선택 적용'
-      })) return;
-      const selectedSet = new Set(selectedNums);
-      const logs=[];
-      if(_pointBusy.has('group')) return showToast('⏳ 처리 중이에요. 잠시만 기다려 주세요');
-      await _withPointLock('group', ()=>updateStudentsAtomic((stuList)=>{
-        stuList.forEach(s=>{
-          if(!selectedSet.has(Number(s.num))) return;
-          const before=Number(s.points||0);
-          s.points=before+amount;
-          logs.push({type:'teacher_adjust',studentNum:s.num,studentName:s.name||'',delta:Number(s.points-before),balanceBefore:before,balanceAfter:Number(s.points||0),detail:'선택 빠른 지급: '+reason});
-        });
-      }));
-      await pushTeacherEconLogs(logs);
-      renderPoints();
-      showToast(`✅ 선택 학생 ${selectedNums.length}명 ${amount>0?'+':''}${amount}${C()} 적용`);
-      return;
-    }
-    if(!await openAppConfirmModal({
-      title:'전체 빠른 지급',
-      message:`전체 학생에게 ${amount>0?'+':''}${amount}${C()} (${reason}) 적용할까요?`,
-      submitText:'전체 적용'
-    })) return;
-    const logs=[];
-    if(_pointBusy.has('group')) return showToast('⏳ 처리 중이에요. 잠시만 기다려 주세요');
-    await _withPointLock('group', ()=>updateStudentsAtomic((stuList)=>{
-      stuList.forEach(s=>{
-        const before=Number(s.points||0);
-        s.points=before+amount;
-        logs.push({type:'teacher_adjust',studentNum:s.num,studentName:s.name||'',delta:Number(s.points-before),balanceBefore:before,balanceAfter:Number(s.points||0),detail:'빠른 지급: '+reason});
-      });
-    }));
-    await pushTeacherEconLogs(logs);
-    renderPoints();
-    showToast(`✅ 전체 학생 ${amount>0?'+':''}${amount}${C()} 적용`);
-    return;
-  }
-  await givePoint(idx,amount,reason);
-}
-async function bulkPoint(scope='selected'){
-  const v=parseInt(document.getElementById('bulk-pt-val').value)||0;
-  const r=document.getElementById('bulk-pt-reason').value||'일괄 지급';
-  if(v===0) return showToast('⚠️ 0이 아닌 포인트를 입력하세요');
-  const targetNums = scope==='all'
-    ? students.map(s=>Number(s.num))
-    : [...pointSelectedNums].map(Number).filter(n=>students.some(s=>Number(s.num)===n));
-  if(scope!=='all' && targetNums.length===0) return showToast('⚠️ 먼저 포인트를 지급할 학생을 선택하세요');
-  if(scope==='all' && !await openAppConfirmModal({
-    title:'전체 포인트 지급',
-    message:`전체 학생 ${students.length}명에게 ${v>0?'+':''}${v}${C()} (${r}) 적용할까요?`,
-    submitText:'전체 지급'
-  })) return;
-  const targetSet = new Set(targetNums);
-  const logs = [];
-  if(_pointBusy.has('group')) return showToast('⏳ 처리 중이에요. 잠시만 기다려 주세요');
-  await _withPointLock('group', ()=>updateStudentsAtomic((stuList)=>{
-    stuList.forEach(s=>{
-      if(!targetSet.has(Number(s.num))) return;
-      const before = Number(s.points||0);
-      s.points=before+v;
-      logs.push({
-      type:'teacher_adjust',
-      studentNum:s.num,
-      studentName:s.name||'',
-      delta:Number(s.points-before),
-      balanceBefore:before,
-      balanceAfter:Number(s.points||0),
-      detail:'일괄 포인트 조정: '+r
-      });
-    });
-  }));
-  await pushTeacherEconLogs(logs);
-  closeModal('modal-bulk-point');
-  renderPoints();
-  showToast(`${C()} ${scope==='all'?'전체 학생':`선택 학생 ${targetNums.length}명`} ${v>0?'+':''}${v} (${r})`);
+  await grantSelectedPoints(Number(p.amount||0), p.reason||'빠른 지급');
 }
 
 function saveClassChallenges(){
@@ -6969,13 +6887,13 @@ function econNameFindApply(){
   const page=document.getElementById('page-economy'); if(!page) return;
   const q=String(document.getElementById('econ-name-find')?.value||'').trim().replace(/\s+/g,'').toLowerCase();
   let shown=0;
-  page.querySelectorAll('table tbody tr').forEach(tr=>{
+  page.querySelectorAll('table tbody tr, .pb-tile').forEach(tr=>{
     const hit=!q || tr.textContent.replace(/\s+/g,'').toLowerCase().includes(q);
     tr.style.display=hit?'':'none';
-    if(hit && tr.offsetParent) shown++;
+    if(hit && tr.offsetParent && !tr.closest('#point-table')) shown++;
   });
   const c=document.getElementById('econ-name-find-count');
-  if(c) c.textContent=q ? shown+'줄 찾음' : '';
+  if(c) c.textContent=q ? shown+'개 찾음' : '';
 }
 let _econFindObs=null;
 function _econFindWatch(){
@@ -10872,9 +10790,8 @@ function renderTeacherChecklistPanel(){
   const rows=students.slice().sort((a,b)=>Number(a.num)-Number(b.num)).map(s=>{
     const cells=activeItems.map(item=>{
       const rec=checklistDay(date)?.[item.id]?.[s.num] || checklistDay(date)?.[item.id]?.[String(s.num)];
-      return `<td onclick="teacherToggleChecklist('${item.id}',${s.num})" style="cursor:pointer;" title="클릭하면 교사가 직접 확인/해제합니다">${rec?.checked
-        ? `<span style="display:inline-block;padding:3px 8px;border-radius:99px;background:var(--tesk-l);color:var(--tesk);font-weight:800;font-size:11px;">완료</span><div style="font-size:10px;color:var(--sub);margin-top:3px;">${escHtml(rec.checkerName||'확인자')} · ${rec.checkedAt?new Date(rec.checkedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):''}</div>`
-        : '<span style="color:var(--hint);font-size:11px;">미체크 <span style="opacity:.45;">✎</span></span>'}</td>`;
+      const who=rec?.checked?`${rec.checkerName||'확인자'}${rec.checkedAt?' · '+new Date(rec.checkedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):''}`:'';
+      return `<td><button type="button" class="ck-cell" data-check="${escHtml(item.id)}:${Number(s.num)}" aria-pressed="${!!rec?.checked}" aria-label="${escHtml(s.name+' '+item.title)}" onclick="teacherToggleChecklist('${escHtml(item.id)}',${Number(s.num)})">${rec?.checked?'✓ 완료':'미체크'}</button>${who?`<small class="ck-who">${escHtml(who)}</small>`:''}</td>`;
     }).join('');
     return `<tr><td><span class="num">${s.num}</span></td><td class="student-name">${escHtml(s.name)}</td>${cells}</tr>`;
   }).join('');
@@ -10890,33 +10807,57 @@ function renderTeacherChecklistPanel(){
       </div>
       <div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <div style="font-size:11px;font-weight:800;color:var(--sub);">날짜별 체크 현황 <span style="font-weight:500;color:var(--hint);">· 셀 클릭 = 교사가 직접 확인</span></div>
+          <div style="font-size:11px;font-weight:800;color:var(--sub);">날짜별 체크 현황 <span style="font-weight:500;color:var(--hint);">· 누르면 바로 바뀌어요</span></div>
           <input class="form-input" id="teacher-checklist-date" type="date" value="${date}" onchange="renderTeacherChecklistPanel()" style="width:150px;padding:7px 10px;font-size:12px;">
         </div>
         ${activeItems.length
-          ? `<div style="overflow:auto;border:1px solid var(--border);border-radius:10px;"><table class="student-table" style="margin:0;"><thead><tr><th>번호</th><th>학생</th>${activeItems.map(i=>`<th>${escHtml(i.title)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
+          ? `<div style="overflow:auto;border:1px solid var(--border);border-radius:10px;"><table class="student-table" style="margin:0;"><thead><tr><th>번호</th><th>학생</th>${activeItems.map(i=>{const done=_checkedNums(i.id,date).length;return `<th><div class="ck-head"><span>${escHtml(i.title)} <b>${done}/${students.length}</b></span><span><button type="button" class="btn btn-sm btn-secondary" onclick="teacherCheckAll('${escHtml(i.id)}')" ${done>=students.length?'disabled':''}>모두 완료</button><button type="button" class="btn btn-sm btn-secondary" onclick="pointsForChecked('${escHtml(i.id)}')" ${done?'':'disabled'}>포인트 주기</button></span></div></th>`;}).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`
           : '<div style="padding:18px;text-align:center;color:var(--hint);font-size:12px;border:1px solid var(--border);border-radius:10px;">활성화된 체크 항목이 없어요.</div>'}
       </div>
     </div>`;
 }
 
 // 교사가 직접 아침활동/청소 등 체크리스트를 확인/해제 (셀 클릭)
+function _checkedNums(itemId, date){
+  const day=checklistDay(date)?.[itemId]||{};
+  return students.map(s=>Number(s.num)).filter(n=>day[n]?.checked);
+}
 async function teacherToggleChecklist(itemId, stuNum){
   const date = document.getElementById('teacher-checklist-date')?.value || _todayISO();
+  await _setChecklist(itemId, [Number(stuNum)], !_checkedNums(itemId, date).includes(Number(stuNum)), date);
+  document.querySelector(`[data-check="${CSS.escape(itemId+':'+Number(stuNum))}"]`)?.focus({preventScroll:true});
+}
+/* 아직 안 된 학생을 한 번에 완료로. 빠진 학생만 다시 눌러 풀면 된다. */
+async function teacherCheckAll(itemId){
+  const date = document.getElementById('teacher-checklist-date')?.value || _todayISO();
+  const done=new Set(_checkedNums(itemId, date)), left=students.map(s=>Number(s.num)).filter(n=>!done.has(n));
+  const title=checklistItems.find(i=>String(i.id)===String(itemId))?.title||'체크 항목';
+  if(!left.length) return;
+  if(!await openAppConfirmModal({title:'모두 완료',message:`${date} "${title}"에서 아직 체크되지 않은 ${left.length}명을 완료로 바꿀까요?\n못 한 학생은 그다음에 눌러서 풀어 주세요.`,submitText:'모두 완료'})) return;
+  await _setChecklist(itemId, left, true, date);
+}
+/* 완료한 학생을 고른 채로 포인트 지급 화면을 연다. 지급은 교사가 눌러야 된다. */
+function pointsForChecked(itemId){
+  const date = document.getElementById('teacher-checklist-date')?.value || _todayISO();
+  const nums=_checkedNums(itemId, date);
+  if(!nums.length) return;
+  pointSelectedNums=new Set(nums);
+  goPage('points');
+  renderPoints();
+  document.getElementById('point-direct-reason').value=checklistItems.find(i=>String(i.id)===String(itemId))?.title||'';
+  document.getElementById('point-direct-amount').focus();
+}
+async function _setChecklist(itemId, nums, want, date){
   const teacherName = (settings && settings.teacherName) ? settings.teacherName : '교사';
-  const key = String(stuNum);
-  const cur = checklistDay(date)?.[itemId]?.[key] || checklistDay(date)?.[itemId]?.[stuNum];
-  const want = !(cur && cur.checked);
   const archivedMonth = window.ChecklistArchive && checklistArchiveMonths.includes(ChecklistArchive.monthOf(date)) ? ChecklistArchive.monthOf(date) : ''; // 원하는 최종 상태(토글). 재시도에도 동일하게 적용되도록 명시
+  const checkedAt = new Date().toISOString();
   const apply = (recs)=>{
     recs[date] = recs[date] || {};
     recs[date][itemId] = recs[date][itemId] || {};
-    delete recs[date][itemId][stuNum]; // 숫자/문자 키 중복 제거
-    if(want){
-      recs[date][itemId][key] = { checked:true, checkerName:teacherName, checkedAt:new Date().toISOString(), by:'teacher' };
-    } else {
-      delete recs[date][itemId][key];
-    }
+    nums.forEach(n=>{
+      if(!want) delete recs[date][itemId][n];
+      else if(!recs[date][itemId][n]?.checked) recs[date][itemId][n] = { checked:true, checkerName:teacherName, checkedAt, by:'teacher' };   // 학생이 먼저 체크한 기록은 그대로 둔다
+    });
     return recs;
   };
   // 낙관적 로컬 반영
@@ -17345,7 +17286,7 @@ function saveApiSettings(){
 .qz-unit.off:hover{border-color:var(--border);}
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
-<link rel="stylesheet" href="shared/tesk-workspace.css?v=20261222a">
+<link rel="stylesheet" href="shared/tesk-workspace.css?v=20261222b">
 <script src="shared/tesk-workspace.js?v=20261217tabs"></script>
 <script src="shared/tesk-hwpx.js?v=20260914f2"></script>
 <script src="shared/tesk-form-editor.js?v=20260927ref"></script>
