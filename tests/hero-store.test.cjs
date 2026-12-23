@@ -9,7 +9,7 @@ const NOW = Date.parse('2026-12-10T09:00:00+09:00');
 
 function memStorage(init){
   const m = new Map(Object.entries(init || {}));
-  return {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m};
+  return {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i], get length(){ return m.size; }, _m: m};
 }
 function fakeServer(){
   const docs = new Map();
@@ -104,4 +104,70 @@ test('선생님: 반 요약 읽기·학생 원본 읽기·지우기', async () =
   const one = await S.loadStudent(api, 'r', 2);
   assert.equal(one.log.recent.length, 1); assert.equal(one.data, null);
   assert.equal(await S.eraseClass(api, 'r'), 4);
+});
+
+test('인터넷이 끊긴 채 끝난 기록: 다음에 로그인하면 올라간다', async () => {
+  const {api, docs} = fakeServer(), set = api._fsSetDoc, get = api._fsGetDoc;
+  const ls = memStorage({'hero-v1@r-1': gameSave(2), 'hero-log@r-1': gameLog([row('2026-12-09', 1)])});
+  api._fsSetDoc = api._fsGetDoc = async () => { throw new Error('unavailable'); };
+  assert.equal(await S.create(api, 'r', 1, {prof: 'r-1', storage: ls, now: () => NOW}).flush(false), 'fail');
+  api._fsSetDoc = set; api._fsGetDoc = get;
+  const st = S.create(api, 'r', 1, {prof: 'r-1', storage: ls, now: () => NOW});   // 앱을 새로 연 것
+  assert.equal(st.pending(), true);
+  assert.equal(await st.flush(false), 'saved');
+  assert.equal(st.pending(), false);
+  assert.equal(docs.get('classrooms/r/data/hero-save/students/1').solved, 2);
+});
+
+test('진행이 갈려도 학습 기록은 남는다: 올릴 때 합치고, 다른 기기 진행을 골라도 버리지 않는다', async () => {
+  const {api, docs} = fakeServer(), mk = (ls, o) => S.create(api, 'r', 1, Object.assign({prof: 'r-1', storage: ls, now: () => NOW}, o));
+  const a = memStorage({'hero-v1@r-1': gameSave(3), 'hero-log@r-1': gameLog([row('2026-12-08', 1)])});
+  const sa = mk(a); await sa.prepare(); await sa.flush(false);
+  const b = memStorage(), sb = mk(b); await sb.prepare();
+  b.setItem('hero-v1@r-1', gameSave(9)); await sb.flush(false);
+  a.setItem('hero-v1@r-1', gameSave(4)); a.setItem('hero-log@r-1', gameLog([row('2026-12-08', 1), row('2026-12-10', 1)]));
+  let c = null; const s2 = mk(a, {onConflict: x => { c = x; }});
+  assert.equal(await s2.flush(false), 'conflict');
+  const log = docs.get('classrooms/r/data/hero-log/students/1');
+  assert.equal(JSON.parse(log.json).recent.length, 2);
+  assert.equal(docs.get('classrooms/r/data/hero-save/students/1').solved, 9, '진행은 덮지 않음');
+  a.setItem('hero-log@r-1', gameLog([row('2026-12-08', 1), row('2026-12-10', 1), row('2026-12-10', 0)]));   // 고르기 전에 한 문제 더
+  assert.equal(await s2.resolve(true, c), 'reload');
+  assert.equal(JSON.parse(a.getItem('hero-v1@r-1')).solved, 9);
+  assert.equal(JSON.parse(a.getItem('hero-log@r-1')).recent.length, 3);
+  assert.equal(await s2.flush(false), 'saved');
+});
+
+test('문제 기록은 바뀌었을 때만 올린다', async () => {
+  const {api, docs} = fakeServer(), k = 'classrooms/r/data/hero-data/students/1';
+  const ls = memStorage({'hero-v1@r-1': gameSave(1), 'hero-log@r-1': gameLog([]), 'hero-data@r-1': JSON.stringify({v: 1, rows: [{ts: '1', d: '2026-12-09', m: 'hunt', ok: 1}], agg: {}})});
+  const st = S.create(api, 'r', 1, {prof: 'r-1', storage: ls, now: () => NOW});
+  await st.prepare(); await st.flush(false);
+  ls.setItem('hero-v1@r-1', gameSave(2)); assert.equal(await st.flush(false), 'saved');
+  assert.equal(docs.get(k).rev, 1);
+  ls.setItem('hero-data@r-1', JSON.stringify({v: 1, rows: [{ts: '1', d: '2026-12-09', m: 'hunt', ok: 1}, {ts: '2', d: '2026-12-09', m: 'hunt', ok: 0}], agg: {}}));
+  await st.flush(false);
+  assert.equal(docs.get(k).rev, 2);
+});
+
+test('태블릿이 차면: 다 올라간 다른 학생 사본만 치우고, 안 올라간 학생은 남긴다', async () => {
+  const {api} = fakeServer(), ls = memStorage();
+  for(const n of [1, 2, 3]){
+    ls.setItem('hero-v1@r-' + n, gameSave(n)); ls.setItem('hero-log@r-' + n, gameLog([row('2026-12-09', 1, 'x'.repeat(3000))]));
+    await S.create(api, 'r', n, {prof: 'r-' + n, storage: ls, now: () => NOW + n}).flush(false);
+  }
+  ls.setItem('hero-v1@r-1', gameSave(50));   // 1번은 아직 안 올라간 진행이 있음
+  await S.create(api, 'r', 3, {prof: 'r-3', storage: ls, now: () => NOW, localMax: 1000}).prepare();
+  assert.equal(JSON.parse(ls.getItem('hero-v1@r-1')).solved, 50);
+  assert.equal(ls.getItem('hero-v1@r-2'), null);
+  assert.ok(ls.getItem('hero-v1@r-3'));
+  const back = await S.create(api, 'r', 2, {prof: 'r-2', storage: ls, now: () => NOW}).prepare();
+  assert.equal(back.from, 'server'); assert.equal(JSON.parse(ls.getItem('hero-v1@r-2')).solved, 2);
+});
+
+test('기기에 쓸 자리가 없으면 알린다', async () => {
+  const {api} = fakeServer(), ls = memStorage({'hero-v1@r-1': gameSave(1)}), set = ls.setItem, seen = [];
+  ls.setItem = (k, v) => { if(String(v).length > 10000) throw new Error('QuotaExceededError'); set(k, v); };
+  await S.create(api, 'r', 1, {prof: 'r-1', storage: ls, now: () => NOW, onState: s => seen.push(s)}).flush(false);
+  assert.equal(seen.at(-1), 'full');
 });

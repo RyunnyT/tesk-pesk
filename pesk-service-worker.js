@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v72-seatsex';
+const PESK_CACHE = 'pesk-shell-v73-heroboss';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -28,11 +28,11 @@ const PESK_ASSETS = [
   './shared/peer-survey.js?v=20260920',
   './shared/pesk-combat.js?v=20261005arena1',
   './shared/pesk-shooter.js?v=20261005map1',
-  './shared/pesk-boss-catalog.js?v=20260910rpg2',
+  './shared/pesk-boss-catalog.js?v=20261223pix1',
   './shared/pesk-subjects.js',
   './shared/todo-schedule.js?v=20261004todo2',
   './shared/literacy-core.js?v=20261117b',
-  './shared/pesk-progression.js?v=20261004grow1',
+  './shared/pesk-progression.js?v=20261223hero1',
   './shared/economy-ownership.js?v=20260930bank1',
   './shared/pesk-student-auth-free.js?v=20261001app1',
   './shared/student-auth-free-core.js?v=20260930free1',

@@ -6,7 +6,7 @@
 <script src="shared/todo-schedule.js?v=20261004todo2"></script>
 <script src="shared/class-links.js?v=20261202links1"></script>
 <script src="shared/literacy-core.js?v=20261117b"></script>
-<script src="shared/pesk-progression.js?v=20261004grow1"></script>
+<script src="shared/pesk-progression.js?v=20261223hero1"></script>
 <link rel="stylesheet" href="shared/tesk-teaching.css?v=20261001counsel3">
 <script src="shared/peer-survey.js?v=20260929class1"></script>
 <script src="shared/peer-analysis.js?v=20260920"></script>
@@ -42,7 +42,7 @@
 <script src="avatar-female.js"></script>
 <!-- 우리 반 보스 계산 (학생앱과 같은 규칙을 쓴다) -->
 <script src="rpg-monsters.js?v=20261009fail1"></script>
-<script src="shared/pesk-boss-catalog.js?v=20260910rpg2"></script>
+<script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
 <script src="shared/pesk-boss-quest.js?v=20261006split1"></script>
 <script src="shared/tesk-class-quest-ui.js?v=20261006split1"></script>
 <link rel="stylesheet" href="shared/pesk-teacher-adventure.css?v=20260910rpg2">
@@ -52,7 +52,8 @@
 <script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
 <script src="shared/hero-analytics.js?v=20261210hero1"></script>
-<script src="shared/pesk-hero-store.js?v=20261210hero1"></script>
+<script src="shared/pesk-hero-store.js?v=20261222two1"></script>
+<script src="shared/pesk-hero-boss.js?v=20261223boss1"></script>
 <script src="shared/tesk-hero-analysis.js?v=20261217inline"></script>
 <script src="shared/version.js?v=20261117a"></script>
 <script src="shared/class-erase.js?v=20261118a"></script>
@@ -5517,7 +5518,7 @@ function renderQuestT(){
   // 미리보기: 앞 번호 학생 3명이 이번 주에 받는 퀘스트
   const week = P.weekKey(qzTodayKey());
   const sched = TodoSchedule.normalize(load('pesk-todo-schedule', null));
-  const ctx = {literacy: (sched.weekly.literacy || []).length > 0, boss: !!(bossCfgT().enabled && bossCfgT().roundId)};
+  const ctx = {literacy: (sched.weekly.literacy || []).length > 0, boss: !!(bossCfgT().enabled && bossCfgT().roundId), noHunt: heroBossOnT() || (load('pesk-features', {}) || {}).hunt === false};
   const sample = students.slice().sort((a,b)=>a.num-b.num).slice(0,3).map(s => '<div style="font-size:11.5px;color:var(--sub);">' + escHtml(s.num + '. ' + s.name) + ': '
     + P.pickQuests(cfg, week, String(s.num), ctx).map(q => q.icon + ' ' + escHtml(q.name) + ' ' + q.target + (q.unit || '')).join(' · ') + '</div>').join('');
   // 🔁 자주 틀리는 유형 — 지금 복수 몬스터로 기다리는 학생 수
@@ -5550,7 +5551,7 @@ function renderQuestT(){
    ══════════════════════════════════════ */
 const PESK_FEATURES_T = [
   ['adventure','⚔️ 모험','학습 모험 · 📖 오늘의 지문 · 🧩 주간 퀘스트'],
-  ['hunt','⚔️ 모험 사냥 · 🗿 보스','끄면 모험의 사냥·전투와 보스만 숨겨요 (📖 오늘의 지문 · 🧩 주간 퀘스트는 그대로, 🗡️ 용사로 옮길 때)'],
+  ['hunt','⚔️ 모험 사냥','🗡️ 용사를 켜면 저절로 닫혀요(보스는 용사에서 잡아요). 용사를 안 쓰는 반에서 끄면 모험의 사냥·전투와 보스만 숨겨요 (📖 오늘의 지문 · 🧩 주간 퀘스트는 그대로, 🗡️ 용사로 옮길 때)'],
   ['boss','🗿 보스','우리 반 보스 도전'],
   ['shop','🏪 매점','상품 구매 · 경매'],
   ['myroom','🧍 마이룸','아바타 꾸미기 · 펫 · 도감'],
@@ -5575,7 +5576,7 @@ function renderPeskFeaturesT(){
     // 🗡️ 내가 용사일까? 체험판 — 아르카 체험판과 같은 방식의 베타(5~6학년판, 옆 폴더 hero-hunt). 처음엔 꺼져 있다.
     + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:#c9a24a;">'
     + '<input type="checkbox" data-feat-hero' + (cur.heroBeta === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~6부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). ⚔️ 모험과는 따로라 코인·경험치·모험 기록에 영향이 없어요. 학년은 「📚 출제 범위」의 학년을 따르고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
+    + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~12부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). 켜면 ⚔️ 모험 사냥은 닫히고, 🗿 우리 반 보스를 용사에서 함께 잡아요(📖 지문 · 🧩 주간 퀘스트는 그대로). 코인에는 영향이 없어요. 학년은 「📚 출제 범위」의 학년을 따르고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
     + '<a href="hero.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a></small></span></label>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">'
     // 📖 열린 부(2026-12-16 1년 설계): 선생님이 직접 연다. 학생은 이 부까지만 넘어갈 수 있다(레벨 문은 따로). 0 = 제한 없음
@@ -9397,8 +9398,26 @@ function bossCfgT(){
 function bossStateT(){
   return window.RPG ? window.RPG.bossState(bossCfgT(), qzProgress, students) : null;
 }
-function bossCharacterGrid(selected){return '<div class="boss-character-grid">'+window.PeskBosses.LIST.map(c=>'<button type="button" class="boss-character'+(c.id===selected?' selected':'')+'" aria-pressed="'+(c.id===selected)+'" data-boss="'+c.id+'" onclick="chooseBossCharacter(\''+c.id+'\')"><img src="'+window.PeskBosses.url(c.id)+'" alt=""><span>'+c.name+'</span></button>').join('')+'</div>';}
+function bossCharacterGrid(selected){return '<div class="boss-character-grid">'+window.PeskBosses.PICK.map(c=>'<button type="button" class="boss-character'+(c.id===selected?' selected':'')+'" aria-pressed="'+(c.id===selected)+'" data-boss="'+c.id+'" onclick="chooseBossCharacter(\''+c.id+'\')"><img src="'+window.PeskBosses.url(c.id)+'" alt="" style="image-rendering:pixelated"><span>'+c.name+'</span></button>').join('')+'</div>';}
 function chooseBossCharacter(id){const c=window.PeskBosses.find(id);document.getElementById('boss-character').value=c.id;document.getElementById('boss-icon').value=c.icon;document.getElementById('boss-name').value=c.name;document.querySelectorAll('[data-boss]').forEach(el=>{const selected=el.dataset.boss===id;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));});}
+/* 용사를 켠 반은 보스를 용사에서 잡는다 (shared/pesk-hero-boss.js) */
+function heroBossOnT(){ return (load('pesk-features', {}) || {}).heroBeta === true; }
+/* 추천 체력: 용사 학습 기록 요약의 레벨 평균으로 계산해 칸에 넣는다(저장은 선생님이) */
+async function suggestBossHpT(btn){
+  const el = document.getElementById('boss-hp');
+  if(!el || !window.PeskHeroBoss) return;
+  if(btn) btn.disabled = true;
+  let lv = 1, known = 0;
+  try {
+    const all = Object.values(await window.PeskHeroStore.loadClass(window, TESK_ROOM)).map(x => Number(x.lv) || 0).filter(x => x > 0);
+    known = all.length;
+    if(known) lv = all.reduce((a, b) => a + b, 0) / known;
+  } catch(e){ console.warn('용사 레벨을 읽지 못함', e); }
+  const hp = window.PeskHeroBoss.suggestHp(students.length, lv, 5);
+  el.value = hp;
+  if(btn) btn.disabled = false;
+  showToast('체력 ' + hp.toLocaleString() + ' — ' + students.length + '명 · ' + (known ? '용사 평균 레벨 ' + lv.toFixed(1) : '아직 용사 기록이 없어 레벨 1') + ' 기준이에요. 저장을 눌러야 적용돼요');
+}
 function renderBoss(){
   const box = document.getElementById('boss-panel');
   if(!box) return;
@@ -9436,20 +9455,25 @@ function renderBoss(){
       + '</div>' : '';
 
   box.innerHTML = live+bossPersonalRewardFormT(c)+classBossRewardSummaryT()+'<h3 style="margin:0;font-size:17px">우리 반을 기다리는 보스</h3><p style="font-size:12px;color:var(--sub);margin-top:6px">그림을 고르면 바로 사용할 수 있어요. 이름과 체력은 아래에서 바꿀 수 있어요.</p>'+bossCharacterGrid(c.character)
-    + '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;">'
+    + (heroBossOnT() ? '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;">'
+    + '보스는 <b>🗡️ 용사</b> 마을의 「보스의 문」에서 잡아요. 학생은 그날 의뢰를 하나 끝내면 <b>하루 한 번</b> 도전하고, 수학·영어·지문 문제로 여섯 번 공격해요.<br>'
+    + '맞히면 기본 피해 12, 틀려도 4예요. 레벨이 하나 오를 때마다 5%씩 커지고, 날마다 바뀌는 약점·어려운 문제·스킬로 3배까지 세져요.<br>'
+    + '못 깨면 보스는 사라지지 않고 그대로 남습니다. 새 보스를 내야 체력이 초기화돼요.</p>'
+    : '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;">'
     + '보스는 모험 몬스터와 분리돼 있어요. 학생은 <b>보스</b> 탭에서 <b>하루 한 번</b> 보스에게 도전해요. 친구들과 같은 시간에 접속할 필요는 없어요.<br>'
     + '모험에서 모은 공격권은 보스에 쓰지 않아요. 보스전은 아래 <b>하루 공격 횟수</b>만큼 공격하고, 공격 1회 기본 피해는 12예요.<br>'
     + '<b>도전 조건</b>은 "오늘 푼 문제 수" <b>또는</b> "오늘 모험에서 몬스터 1마리 처치" <b>또는</b> "오늘의 지문 완료"입니다. 매일 리셋되니 뒤처진 학생도 오늘 풀면 바로 들어와요.<br>'
-    + '못 깨면 보스는 사라지지 않고 그대로 남습니다. 새 보스를 내야 체력이 초기화돼요.</p>'
+    + '못 깨면 보스는 사라지지 않고 그대로 남습니다. 새 보스를 내야 체력이 초기화돼요.</p>')
     + '<div class="qz-row">'
     + '<label class="qz-field"><span>보스 이름</span>'
     +   '<input class="form-input" id="boss-name" maxlength="20" value="' + escHtml(c.name) + '" placeholder="예: 돌골렘"></label>'
     + '<input type="hidden" id="boss-icon" value="'+escHtml(c.icon)+'"><input type="hidden" id="boss-character" value="'+c.character+'">'
     + '<label class="qz-field"><span>체력</span>'
-    +   '<input class="form-input" type="number" min="100" step="100" id="boss-hp" value="' + c.maxHp + '"></label>'
-    + '<label class="qz-field"><span>도전 조건 (오늘 푼 문제)</span>'
+    +   '<input class="form-input" type="number" min="100" step="100" id="boss-hp" value="' + c.maxHp + '">'
+    +   (heroBossOnT() ? '<button type="button" class="btn btn-sm btn-secondary" style="margin-top:5px;" onclick="suggestBossHpT(this)">일주일쯤 걸리는 체력 넣기</button>' : '') + '</label>'
+    + '<label class="qz-field"' + (heroBossOnT() ? ' style="display:none"' : '') + '><span>도전 조건 (오늘 푼 문제)</span>'
     +   '<input class="form-input" type="number" min="0" max="50" id="boss-entry" value="' + c.entryNeed + '"></label>'
-    + '<label class="qz-field"><span>하루 공격 횟수 (보스전 1회)</span>'
+    + '<label class="qz-field"' + (heroBossOnT() ? ' style="display:none"' : '') + '><span>하루 공격 횟수 (보스전 1회)</span>'
     +   '<input class="form-input" type="number" min="1" max="30" id="boss-ammo" value="' + c.dailyAmmo + '"></label>'
     + '<label class="qz-field"><span>목표 날짜 (선택 · 이날까지 못 잡으면 실패)</span>'
     +   '<input class="form-input" type="date" id="boss-deadline" value="' + escHtml(c.deadline) + '"></label>'
@@ -9481,7 +9505,7 @@ function bossRankingT(c){
     + '<div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">🏆 이번 판 순위 <span style="font-weight:600;color:var(--hint);font-size:11px;">굵게 = 학생에게 공개되는 상위 5명</span></div>'
     + '<div style="display:flex;gap:12px;flex-wrap:wrap;">'
     + col('🔥 꾸준상 (참여일)', r.steady, v => v + '일')
-    + col('🎯 정확상 (참여한 날 정답률, 10문제 이상)', r.accurate, v => v + '%')
+    + (heroBossOnT() ? '' : col('🎯 정확상 (참여한 날 정답률, 10문제 이상)', r.accurate, v => v + '%'))
     + col('📈 성장상 (지난 판보다)', r.growth, v => '+' + v + '일')
     + '</div>' + tiers
     + (r.absent.length ? '<div style="margin-top:8px;font-size:11.5px;color:var(--coral);">아직 참여하지 않은 학생 ' + r.absent.length + '명: ' + r.absent.map(x => escHtml(x.name)).join(', ') + '</div>' : '')

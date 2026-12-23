@@ -112,11 +112,12 @@ function normalizeQuestCfg(raw){
   return {enabled:r.enabled!==false,count:int(r.count,1,5,3),types,pinned,unitKeys,unitLabel:String(r.unitLabel||'').slice(0,40)};
 }
 function rng(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
-/* ctx: {literacy, boss} — 이번 주에 열려 있는 활동만 퀘스트로 낸다 */
+/* ctx: {literacy, boss, noHunt} — 이번 주에 열려 있는 활동만 퀘스트로 낸다. noHunt = 모험을 닫은 반(용사로 옮김) */
+const HUNT_QUESTS=['unit','revenge','adv_days','acc_days'];
 function pickQuests(cfgRaw,week,studentKey,ctx={}){
   const cfg=normalizeQuestCfg(cfgRaw);
   if(!cfg.enabled)return [];
-  const ok=id=>cfg.types[id].on&&(!QUESTS[id].needs||ctx[QUESTS[id].needs]);
+  const ok=id=>cfg.types[id].on&&!(ctx.noHunt&&HUNT_QUESTS.includes(id))&&(!QUESTS[id].needs||ctx[QUESTS[id].needs]);
   const out=cfg.pinned.filter(ok);
   const pool=QUEST_IDS.filter(id=>ok(id)&&!out.includes(id));
   const r=rng(week+'|'+studentKey);

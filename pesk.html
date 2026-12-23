@@ -29,7 +29,8 @@
 <script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
 <script src="shared/hero-analytics.js?v=20261210hero1"></script>
-<script src="shared/pesk-hero-store.js?v=20261210hero1"></script>
+<script src="shared/pesk-hero-store.js?v=20261222two1"></script>
+<script src="shared/pesk-hero-boss.js?v=20261223boss1"></script>
 <script src="shared/pesk-hero-link.js?v=20261210link2"></script>
 <script src="shared/stock-list.js?v=20261116names"></script>
 <script src="shared/version.js?v=20261117a"></script>
@@ -49,9 +50,9 @@
 <script src="shared/pesk-subjects.js"></script>
 <script src="shared/todo-schedule.js?v=20261004todo2"></script>
 <script src="shared/literacy-core.js?v=20261117b"></script>
-<script src="shared/pesk-progression.js?v=20261004grow1"></script>
+<script src="shared/pesk-progression.js?v=20261223hero1"></script>
 <script src="shared/economy-ownership.js?v=20260930bank1"></script>
-<script src="shared/pesk-boss-catalog.js?v=20260910rpg2"></script>
+<script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
 <script src="shared/pesk-boss-quest.js?v=20261006split1"></script>
 <script src="shared/pesk-class-quest-ui.js?v=20261009fail1"></script>
 <link rel="stylesheet" href="shared/pesk-combat.css?v=20260918tablet1">
@@ -920,7 +921,8 @@ let classLinks = [];   // 🔗 선생님이 올린 링크 (tesk-links, 교사만
    writeFirst: 글쓰기 요일에는 오늘 글을 내야 나머지 메뉴가 열린다 (탭은 보이되 잠김). */
 const PESK_FEATURE_IDS = ['adventure','hunt','boss','shop','myroom','counsel','stock','checklist','challenge'];
 let peskFeatures = {};
-function featOn(id){ return !PESK_FEATURE_IDS.includes(id) || peskFeatures[id] !== false; }
+/* ⚔️ 모험 사냥은 용사를 켠 반에서는 닫는다(2026-12-23 선생님 결정: 게임은 용사 하나로). 지난 기록은 지우지 않는다. 📖 지문·🧩 주간 퀘스트는 남고, 🗿 보스는 용사에서 잡는다 */
+function featOn(id){ if(id === 'hunt' && peskFeatures.heroBeta) return false; return !PESK_FEATURE_IDS.includes(id) || peskFeatures[id] !== false; }
 function _applyFeatures(raw){
   const v = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
   peskFeatures = {};
@@ -980,7 +982,7 @@ function applyFeatureUI(){
   ['tab-arca','more-tab-arca'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.arcaBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.arcaBeta && writeFirstLocked()); } });
   if(!peskFeatures.arcaBeta) closeArca();
   ['tab-hero','more-tab-hero'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.heroBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.heroBeta && writeFirstLocked()); } });
-  if(!peskFeatures.heroBeta) closeHero();
+  if(!peskFeatures.heroBeta) closeHero(); else heroCatchUpOnce();
   // 더보기 안이 모두 꺼졌으면 더보기 버튼도 숨긴다
   const anyMore = !!document.querySelector('#bottom-more-menu .bottom-more-item:not([style*="display: none"])');
   ['tab-more','bottom-tab-more'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = anyMore ? '' : 'none'; });
@@ -2496,6 +2498,7 @@ async function openHero(){
   } else heroSyncState('local');
   if(!document.getElementById('hero-overlay')) return;   // 불러오는 동안 닫았으면
   ov._prof = prof;
+  heroBossSend();                // 지난번에 못 보낸 보스 피해 (기다리지 않음)
   await heroTakeGear(prof);      // 지난번 용사에서 얻은 장비 → Pesk 옷장·장비함
   heroTakeFrags(prof);           // 지난번 용사 기록 → 🧩 조각 (기다리지 않음)
   heroWritePayload(prof);        // 지금 Pesk 옷장·펫 → 용사
@@ -2509,6 +2512,7 @@ function heroPush(force){
   const ov = document.getElementById('hero-overlay');
   if(!ov || !ov._store || ov._conflict) return;   // 어느 기기 진행으로 할지 고르는 동안은 올리지 않음
   try { const w = ov.querySelector('iframe').contentWindow; if(w && typeof w.arcaSaveNow === 'function') w.arcaSaveNow(); } catch(e){}
+  heroBossSend();   // 못 보낸 보스 피해가 있을 때만 일한다
   ov._store.flush(!!force).catch(() => heroSyncState('offline'));
 }
 function heroSyncState(s){
@@ -2517,8 +2521,54 @@ function heroSyncState(s){
   const t = new Date(), hm = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
   el.textContent = {ready: '☁️ Pesk 에 저장돼요', saving: '☁️ 저장하는 중…', saved: '☁️ 저장됨 ' + hm,
     offline: '⚠️ 인터넷이 없어 이 기기에 저장 중 (다시 연결되면 올라가요)', error: '⚠️ 서버 저장이 안 돼서 이 기기에 저장 중',
+    full: '⚠️ 이 태블릿에 저장할 자리가 없어요. 선생님께 알려 주세요',
     local: '이 기기에 저장돼요', conflict: '⚠️ 다른 기기에서 이어 했어요'}[s] || '';
 }
+/* 지난번에 인터넷이 끊긴 채 끝나 이 기기에만 남은 용사 기록 올리기 — 로그인한 뒤 한 번, 인터넷이 돌아올 때.
+   화면에는 아무것도 띄우지 않는다. 진행이 갈렸으면 학습 기록만 합쳐 올리고, 고르기는 용사를 열 때 한다. */
+let _heroCaught = '';
+async function heroCatchUp(){
+  heroBossSend();
+  if(document.getElementById('hero-overlay')) return heroPush(false);
+  if(!window.PeskHeroStore || !window._db || !roomId || !(Number(myStudentNum) > 0) || !peskFeatures.heroBeta) return;
+  const prof = (String(roomId) + '-' + String(myStudentNum)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+  try {
+    const st = window.PeskHeroStore.create(window, roomId, Number(myStudentNum), {prof});
+    if(st.pending()) await st.flush(false);
+  } catch(e){ console.warn('용사 밀린 기록 올리기 실패', e); }
+}
+function heroCatchUpOnce(){
+  const who = roomId + '-' + myStudentNum;
+  if(_heroCaught === who || !peskFeatures.heroBeta || !(Number(myStudentNum) > 0)) return;
+  _heroCaught = who;
+  setTimeout(heroCatchUp, 3000 + Math.random() * 12000);   // 반 전체가 한꺼번에 로그인해도 몰리지 않게
+}
+/* 🗿 반 보스 ↔ 용사(src/73-classboss.js) — 게임이 부모 창의 이 두 함수를 부른다.
+   heroBossInfo(true): 반 요약 문서 하나를 새로 읽어 남은 체력을 알려 준다(읽기 1번). false 면 이미 받아 둔 값만.
+   heroBossSend(): 기기의 "hero-bossq" 줄에 적힌 결과를 반 보스에 더하고, 더한 것만 줄에서 뺀다. */
+async function heroBossInfo(fresh){
+  if(!window.PeskHeroBoss || !window.RPG || !peskFeatures.heroBeta || !featOn('boss')) return {on:false};
+  if(fresh && window._db && roomId) receiveQuizProgress(withMyQuiz(await quizStore().loadSummary()));
+  return window.PeskHeroBoss.info(window.RPG, bossNow(), allQuizProgress || {}, Number(myStudentNum), qzToday());
+}
+function heroBossKey(){ return 'hero-bossq@' + (String(roomId || 'room') + '-' + String(myStudentNum || 0)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60); }
+function heroBossQueue(key){ try { const q = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(q) ? q : []; } catch(e){ return []; } }
+let _heroBossRun = null;
+function heroBossSend(){ return _heroBossRun || (_heroBossRun = _heroBossSend().finally(() => { _heroBossRun = null; })); }
+async function _heroBossSend(){
+  const B = window.PeskHeroBoss, key = heroBossKey();
+  if(!B || !window.RPG || !heroBossQueue(key).length || rpgBusy || qzBusy) return;
+  rpgBusy = true; qzBusy = true;
+  try {
+    for(const at of heroBossQueue(key)){
+      await rpgMutateProgress((current, all, cfg) => B.apply(window.RPG, cfg, window.RPG.bossState(cfg, all, students), current, at, qzToday()).record);
+      localStorage.setItem(key, JSON.stringify(heroBossQueue(key).filter(x => x.id !== at.id)));
+    }
+  } catch(e){ console.warn('보스 피해 올리기 실패 — 기기에 남겨 두고 다음에 다시', e); }
+  finally { rpgBusy = false; qzBusy = false; }
+  try { await bossClaimTitle(); } catch(e){}
+}
+window.addEventListener('online', () => setTimeout(heroCatchUp, 1000 + Math.random() * 5000));
 function heroNote(msg, buttons){
   const el = document.getElementById('hero-note');
   if(!el) return;
@@ -2680,6 +2730,7 @@ window.addEventListener('pagehide', () => heroPush(false));
 let advMode = 'rpg';          // 모험 탭 안의 화면: 'rpg'(모험) | 'lit'(오늘의 지문)
 let _litOpening = false;
 function openAdventure(sub){
+  if(sub === 'boss' && peskFeatures.heroBeta && featOn('boss')) return openHero();
   if(!featOn('hunt')) return sub === 'boss' ? showFeedbackNotice('🔒 선생님이 보스를 잠시 꺼두셨어요.') : openLiteracy();
   if(sub === 'boss') return showTab('boss');
   advMode = 'rpg';
@@ -2720,8 +2771,13 @@ function buildTodayTasks(me){
       pct: Math.min(100, Math.round(tried / limit * 100))
     });
   }
-  // 우리 반 보스
+  // 우리 반 보스 — 용사를 켠 반은 용사의 「보스의 문」에서 잡는다
   try{
+    if(window.RPG && peskFeatures.heroBeta && featOn('boss') && bossOn() && !bossNow().cleared && !bossNow().failed){
+      const used = window.RPG.normalizeBossRec(qzState().boss), mine = used.roundId === bossCfg.roundId && used.days.includes(today);
+      tasks.push(mine ? {icon:'🗿', done:true, go:'openHero()', title:'오늘 보스 도전 완료', desc:'남은 체력 ' + bossNow().pct + '% · 내일 또 함께 때려요.'}
+        : {icon:'🗿', go:'openHero()', hot:true, title:'우리 반 보스에게 도전하기', desc:'용사에서 의뢰를 하나 끝내면 보스의 문이 열려요. 남은 체력 ' + bossNow().pct + '%'});
+    }
     if(window.RPG && featOn('hunt') && bossOn() && !bossNow().cleared && !bossNow().failed && todoOn('adventure')){
       const e = bossEntry();
       if(e.usedToday) tasks.push({icon:'🤝', done:true, go:"openAdventure('boss')", title:'오늘 보스 도전 완료', desc:'보스는 하루에 한 번 도전할 수 있어요.'});
@@ -9564,7 +9620,7 @@ function mySetFx(eq){
     : {wrongDmg:12, petCharge:0, power:0, expPct:0, campHeal:0, royal:0, fragBonus:0, active:[]};
 }
 function questCtx(){
-  return {literacy: !!(todoSchedule && (todoSchedule.weekly.literacy || []).length), boss: typeof bossOn === 'function' && bossOn()};
+  return {literacy: !!(todoSchedule && (todoSchedule.weekly.literacy || []).length), boss: typeof bossOn === 'function' && bossOn() && featOn('boss'), noHunt: !featOn('hunt')};
 }
 function myQuests(){
   if(!PG()) return [];

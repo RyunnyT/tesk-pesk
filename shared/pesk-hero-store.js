@@ -12,10 +12,13 @@
    게임(hero.html, 같은 사이트)은 서버를 모른다. 게임은 ?p=학급-번호 를 보고 저장 이름 뒤에 "@학급-번호" 를 붙인다
    (hero-v1@p · hero-log@p · hero-data@p, ../hero-hunt/src/00-pesk-beta.js). 이 파일이 그 기기 저장을
    ① 열기 전에 서버 것과 비교해 채워 두고 ② 노는 동안 60초마다·창을 숨길 때·닫을 때 바뀐 것만 올린다.
+   ③ 끊긴 채 끝난 기록은 다음에 Pesk 에 로그인할 때·인터넷이 돌아올 때 올린다(pending, pesk.html heroCatchUp).
+   ④ 태블릿 하나를 여러 학생이 쓰면 기기 저장이 차므로, 서버에 다 올라간 다른 학생의 사본만 오래된 것부터 치운다(evict).
    학습 기록은 1년(365일) 지난 것을 올릴 때 뺀다. 실패해도 게임은 기기 저장으로 계속된다. */
 (function(root){
 'use strict';
 const SAVE = 'hero-save', LOG = 'hero-log', DATA = 'hero-data', KEEP_DAYS = 365;
+const LOCAL_MAX = 2500000;  // 이 기기에 두는 용사 저장 글자 수(브라우저 한도 약 500만 자의 절반)
 const MAX_BYTES = 700000;   // 문서 하나 1MiB 한도보다 넉넉히 작게
 const A = () => root.HeroAnalytics || (typeof require === 'function' ? require('./hero-analytics.js') : null);
 
@@ -99,6 +102,24 @@ function choose(local, server, meta){
     : {save: server.save, log, data, from: 'server', note: '다른 기기의 진행(맞힌 문제 ' + ss + '개)으로 이어 해요. 이 기기 진행은 ' + ls + '개였어요.'};
 }
 
+/* 서버에 다 올라간 다른 학생의 사본 치우기 — 아직 안 올라간 기록이 있는 학생과 지금 학생은 절대 건드리지 않는다. 치운 학생 수를 돌려준다 */
+function evict(ls, keep, max){
+  if(typeof ls.key !== 'function') return 0;
+  const names = [];
+  for(let i = 0; i < ls.length; i++){ const k = ls.key(i); if(k && k.startsWith('hero-')) names.push(k); }
+  let size = names.reduce((s, k) => s + (ls.getItem(k) || '').length, 0), n = 0;
+  if(size <= max) return 0;
+  const list = names.filter(k => k.startsWith('hero-sync@')).map(k => ({p: k.slice(10), m: parse(ls.getItem(k)) || {}}))
+    .filter(x => x.p !== keep && x.m.h && x.m.h === hash(bundle({save: ls.getItem('hero-v1@' + x.p), log: ls.getItem('hero-log@' + x.p), data: ls.getItem('hero-data@' + x.p)})))
+    .sort((a, b) => (a.m.at || 0) - (b.m.at || 0));
+  for(const x of list){
+    if(size <= max) break;
+    ['hero-v1@', 'hero-log@', 'hero-data@', 'hero-sync@'].forEach(k => { size -= (ls.getItem(k + x.p) || '').length; ls.removeItem(k + x.p); });
+    n++;
+  }
+  return n;
+}
+
 function create(api, roomId, num, opts){
   opts = opts || {};
   const ls = opts.storage || root.localStorage;
@@ -113,6 +134,14 @@ function create(api, roomId, num, opts){
   const local = () => ({save: ls.getItem(K.save), log: ls.getItem(K.log), data: ls.getItem(K.data)});
   const put = (k, v) => { if(v != null && v !== ls.getItem(k)) ls.setItem(k, v); };
 
+  const clean = () => { try{ return evict(ls, prof, opts.localMax || LOCAL_MAX); }catch(e){ return 0; } };
+  /* 기기에 더 쓸 자리가 있는지: 게임은 저장이 실패해도 조용하므로 여기서 써 보고 알린다 */
+  function roomOk(){
+    try{ ls.setItem('hero-probe@' + prof, '0'.repeat(50000)); ls.removeItem('hero-probe@' + prof); return true; }catch(e){ return false; }
+  }
+  /* 서버에 아직 안 올라간 것이 있나 */
+  function pending(){ const l = local(); return !!(l.save || l.log || l.data) && hash(bundle(l)) !== meta.h; }
+
   /* ① 열기 전: 서버를 읽어 기기 저장을 맞춘다. 서버에 못 닿으면(4초) 기기 저장 그대로 */
   async function prepare(){
     const srv = {save: null, log: null, data: null, rev: 0, logRev: 0, dataRev: 0};
@@ -126,11 +155,13 @@ function create(api, roomId, num, opts){
       onState('offline');
       return {from: 'local', offline: true};
     }
+    clean();
     const pick = choose(local(), srv, meta);
     put(K.save, pick.save); put(K.log, pick.log); put(K.data, pick.data);
     // 서버에서 그대로 가져왔으면 지문을 맞춰 두고, 기기 것이면 비워서 다음 올리기에서 올라가게
-    setMeta({rev: srv.rev, logRev: srv.logRev, dataRev: srv.dataRev, h: pick.from === 'server' && !pick.note ? hash(bundle(pick)) : ''});
-    onState('ready');
+    setMeta({rev: srv.rev, logRev: srv.logRev, dataRev: srv.dataRev, h: pick.from === 'server' && !pick.note ? hash(bundle(pick)) : '',
+      hd: srv.data && pick.data === srv.data ? hash(pick.data) : '', at: now()});
+    onState(roomOk() ? 'ready' : 'full');
     return pick;
   }
 
@@ -173,17 +204,23 @@ function create(api, roomId, num, opts){
     try{
       const t = now(), save = parse(loc.save), pl = prune(parse(loc.log), t), pd = compactData(parse(loc.data), t), HA = A();
       const r1 = loc.save ? await writeDoc(SAVE, 'rev', {json: loc.save, solved: Number(save && save.solved) || 0}) : 'ok';
-      if(r1 && r1.conflict){ onState('conflict'); onConflict(r1); return 'conflict'; }
+      const clash = r1 && r1.conflict ? r1 : null;
+      // 진행이 갈렸어도 학습 기록은 잃지 않게 먼저 합쳐 올린다. 요약의 레벨·진도는 서버에 있는 진행 기준
+      const sv = clash ? parse(clash.json) : save;
       const r2 = loc.log ? await writeMerged(LOG, 'logRev', pl, mergeLog,
-        lg => ({json: JSON.stringify(lg), sum: HA ? HA.summary(lg, save, pd, t) : {}})) : 'ok';
-      const r3 = loc.data ? await writeMerged(DATA, 'dataRev', pd, (a, b) => compactData(mergeData(a, b), t),
+        lg => ({json: JSON.stringify(lg), sum: HA ? HA.summary(lg, sv, pd, t) : {}})) : 'ok';
+      // 문제 기록은 커서(수백 KB) 바뀌었을 때만 올린다
+      const hd = hash(loc.data), r3 = loc.data && (force || hd !== meta.hd) ? await writeMerged(DATA, 'dataRev', pd, (a, b) => compactData(mergeData(a, b), t),
         dt => ({json: JSON.stringify(dt)})) : 'ok';
+      if(r3 === 'ok' && loc.data) setMeta({hd});
+      if(clash){ onState('conflict'); onConflict(clash); return 'conflict'; }
       if(r1 !== 'ok' || r2 !== 'ok' || r3 !== 'ok'){
         onState([r1, r2, r3].includes('offline') ? 'offline' : 'error');
         return 'fail';
       }
-      setMeta({h});
-      onState('saved');
+      setMeta({h, at: t});
+      clean();
+      onState(roomOk() ? 'saved' : 'full');
       return 'saved';
     }finally{ busy = false; }
   }
@@ -193,10 +230,12 @@ function create(api, roomId, num, opts){
     if(useServer){
       const [s, l, d] = await Promise.all([api._fsGetDoc(ref(SAVE)), api._fsGetDoc(ref(LOG)), api._fsGetDoc(ref(DATA))]);
       if(s.exists()) ls.setItem(K.save, s.data().json);
-      if(l.exists()) ls.setItem(K.log, l.data().json);
-      if(d.exists()) ls.setItem(K.data, d.data().json);
+      // 진행은 서버 것으로, 학습 기록은 이 기기에서 한 것까지 합쳐서(버리지 않는다)
+      const cur = local();
+      if(l.exists()) ls.setItem(K.log, JSON.stringify(mergeLog(parse(l.data().json), parse(cur.log))));
+      if(d.exists()) ls.setItem(K.data, JSON.stringify(mergeData(parse(d.data().json), parse(cur.data))));
       const rv = x => x.exists() ? Number(x.data().rev) || 0 : 0;
-      setMeta({rev: rv(s), logRev: rv(l), dataRev: rv(d), h: hash(bundle(local()))});
+      setMeta({rev: rv(s), logRev: rv(l), dataRev: rv(d), h: '', hd: ''});
       return 'reload';
     }
     setMeta({rev: conflict && conflict.rev || meta.rev, h: ''});
@@ -205,7 +244,7 @@ function create(api, roomId, num, opts){
 
   function start(ms){ stop(); timer = setInterval(() => { flush(false); }, ms || 60000); }
   function stop(){ if(timer){ clearInterval(timer); timer = null; } }
-  return {prepare, flush, resolve, start, stop, keys: K, get meta(){ return Object.assign({}, meta); }};
+  return {prepare, flush, pending, resolve, start, stop, keys: K, get meta(){ return Object.assign({}, meta); }};
 }
 
 /* ── 선생님 ── */
@@ -231,5 +270,5 @@ async function eraseClass(api, roomId){
   return n;
 }
 
-root.PeskHeroStore = {create, choose, prune, compactData, mergeLog, mergeData, hash, loadClass, loadStudent, eraseClass, KEEP_DAYS, MAX_BYTES, KEYS: [SAVE, LOG, DATA]};
+root.PeskHeroStore = {create, choose, prune, compactData, mergeLog, mergeData, hash, evict, loadClass, loadStudent, eraseClass, KEEP_DAYS, MAX_BYTES, KEYS: [SAVE, LOG, DATA]};
 })(typeof window !== 'undefined' ? window : globalThis);
