@@ -25,6 +25,8 @@
   const questions=Array.from({length:Math.max(0,Math.min(200,Number(ex.totalQ)||0))},(_,i)=>{const no=i+1,meta=(ex.questions||[]).find(q=>q.no===no);return {no,known:known.length,wrong:known.filter(r=>(r.wrongs||[]).includes(no)).length,skill:meta?.confirmed?meta.skill:'',meta};});
   return {rows,scored:scored.length,known:known.length,average:scored.length?Math.round(scored.reduce((n,r)=>n+Number(r.score),0)/scored.length):null,questions};
  }
+ // 줄 첫머리의 1. 2) 3번 … 이 1부터 차례로 어디까지 이어지는지 (보기 번호가 섞여도 다음 번호만 센다)
+ function countQuestions(text){let n=0;for(const m of String(text||'').matchAll(/^[ \t]*(?:문(?:제|항)?[ \t]*)?(\d{1,3})[ \t]*(?:[.)](?!\d)|번)/gm))if(Number(m[1])===n+1)n++;return n;}
  function questions(raw,totalQ){
   if(!Array.isArray(raw)||raw.length>totalQ)throw Error('문항 목록 형식을 확인해주세요.');const ids=new Set();
   return raw.map(q=>{const no=Number(q.no);if(!Number.isInteger(no)||no<1||no>totalQ||ids.has(no))throw Error('문항 번호가 중복되거나 범위를 벗어났습니다.');ids.add(no);const text=str(q.text),answer=str(q.answer,1000),skill=str(q.skill,200);if(q.confirmed&&(!text||!answer||!skill))throw Error(no+'번 원문·정답·학습 내용을 모두 확인해주세요.');return {no,text,answer,skill,confirmed:!!q.confirmed};});
@@ -35,6 +37,49 @@
  function validateWriting(raw,w){const r=parse(raw);for(const key of ['quote','strength','nextStep','question','feedback'])if(typeof r?.[key]!=='string'||!r[key].trim()||r[key].length>(key==='quote'?500:300))throw Error('피드백 형식이 맞지 않습니다.');if(!quoteIn(w.content,r.quote))throw Error('학생 글에서 찾을 수 없는 근거가 있습니다.');return Object.fromEntries(['quote','strength','nextStep','question','feedback'].map(k=>[k,r[k]]));}
  function twinPrompt(ex,qs){return instructions+'\n확인된 원문과 같은 학습 내용을 연습하는 문제를 문항마다 하나 만드세요. 원문 번호를 sourceNo에 적으세요. 단순히 원문을 복사하지 말고 조건을 바꾸되 풀 수 있게 하세요. 스스로 정답과 풀이가 일치하는지 검토하세요. 교사가 확인하기 전의 초안입니다.\n출력: {"items":[{"sourceNo":1,"question":"문제와 필요한 보기","answer":"정답","explanation":"풀이"}]}\nINPUT_JSON\n'+JSON.stringify({subject:ex.subject,questions:qs});}
  function validateTwins(raw,qs){const r=parse(raw);if(!Array.isArray(r?.items)||r.items.length!==qs.length)throw Error('요청한 문항 수와 결과가 다릅니다.');const ids=new Set();return r.items.map(q=>{if(!qs.some(s=>s.no===q.sourceNo)||ids.has(q.sourceNo))throw Error('원문에 없는 번호 또는 중복 번호입니다.');ids.add(q.sourceNo);for(const k of ['question','answer','explanation'])if(typeof q[k]!=='string'||!q[k].trim()||q[k].length>4000)throw Error('문제·정답·풀이가 모두 필요합니다.');return {sourceNo:q.sourceNo,question:q.question,answer:q.answer,explanation:q.explanation};});}
+ /* 학생별 맞춤 연습 — 쌍둥이 문제는 문항마다 한 번 만들어 반이 함께 쓰고, 학생에게는 자기 오답의 문제만 모아 준다.
+    ex.personalTwins=[{id,sourceNo,round,question,answer,explanation,reviewed}], ex.programs={학생번호:{results:{문제id:'ok'|'retry'}}}
+    round 는 "다시 연습"이 나온 학생에게 이어서 주는 묶음이다. */
+ const TWINS_PER=2;
+ const programResults=(ex,num)=>ex.programs?.[num]?.results||{};
+ function studentTwins(ex,num,no){
+  const done=programResults(ex,num),all=(ex.personalTwins||[]).filter(t=>t.sourceNo===no),out=[];
+  for(const round of [...new Set(all.map(t=>t.round))].sort((a,b)=>a-b)){const set=all.filter(t=>t.round===round);out.push(...set);if(!set.some(t=>done[t.id]==='retry'))break;}
+  return out;
+ }
+ // 새 문제가 필요한가: 아직 하나도 없거나, 받은 마지막 묶음을 다 풀었는데 다시 연습할 문제가 남았을 때
+ function needsTwins(ex,num,no){
+  const mine=studentTwins(ex,num,no);if(!mine.length)return true;
+  const done=programResults(ex,num),round=mine.at(-1).round,last=mine.filter(t=>t.round===round);
+  return last.every(t=>done[t.id])&&last.some(t=>done[t.id]==='retry');
+ }
+ function studentProgram(ex,num){
+  const row=examSummary(ex).rows.find(r=>Number(r.num)===Number(num));if(!row)return null;
+  const done=programResults(ex,num);
+  const items=row.took&&row.wrongKnown?(row.wrongs||[]).map(no=>{const q=(ex.questions||[]).find(q=>q.no===no),ready=!!q?.confirmed;return {no,q,ready,twins:ready?studentTwins(ex,num,no):[],need:ready&&needsTwins(ex,num,no)};}):[];
+  const twins=items.flatMap(i=>i.twins);
+  return {row,items,twins,reviewed:twins.filter(t=>t.reviewed),ok:twins.filter(t=>done[t.id]==='ok').length,retry:twins.filter(t=>done[t.id]==='retry').length,results:done};
+ }
+ function personalTwinPrompt(ex,qs){return instructions+'\n학생이 틀린 문항과 같은 유형의 쌍둥이 문제를 문항마다 정확히 '+TWINS_PER+'개씩 만드세요.\n- 같은 학습 내용·풀이 방법·문항 형식(선다형이면 보기 수까지)을 지키고 숫자·상황·지문만 바꾸세요.\n- 첫 문제는 원문과 같은 난이도, 다음 문제는 상황을 조금 바꾼 같은 난이도입니다.\n- 원문이나 used의 문제를 그대로 되풀이하지 마세요.\n- 그림이 필요한 문항은 글만 읽고 풀 수 있게 조건을 모두 적으세요.\n- 답이 하나로 정해지는지, 정답과 풀이가 맞는지 다시 풀어 확인하세요. 풀이는 초등학생이 읽을 수 있게 단계별로 쓰세요.\n출력: {"items":[{"sourceNo":1,"question":"문제와 필요한 보기","answer":"정답","explanation":"풀이"}]}\nINPUT_JSON\n'+JSON.stringify({subject:ex.subject,questions:qs.map(q=>({no:q.no,text:q.text,answer:q.answer,skill:q.skill,used:(ex.personalTwins||[]).filter(t=>t.sourceNo===q.no).map(t=>t.question)}))});}
+ function validatePersonalTwins(raw,qs,ex){
+  const r=parse(raw);if(!Array.isArray(r?.items)||r.items.length!==qs.length*TWINS_PER)throw Error('요청한 문제 수와 결과가 다릅니다. 다시 시도해주세요.');
+  const flat=s=>String(s).replace(/\s/g,''),old=ex.personalTwins||[],seen=new Set([...qs.map(q=>flat(q.text)),...old.map(t=>flat(t.question))]),count={};
+  return r.items.map(t=>{
+   const no=Number(t?.sourceNo);if(!qs.some(q=>q.no===no))throw Error('원문에 없는 번호가 있습니다.');
+   for(const k of ['question','answer','explanation'])if(typeof t[k]!=='string'||!t[k].trim()||t[k].length>4000)throw Error('문제·정답·풀이가 모두 필요합니다.');
+   if(seen.has(flat(t.question)))throw Error(no+'번과 똑같은 문제가 만들어졌어요. 다시 시도해주세요.');seen.add(flat(t.question));
+   const k=count[no]=(count[no]||0)+1;if(k>TWINS_PER)throw Error('문항마다 문제 수가 맞지 않습니다. 다시 시도해주세요.');
+   const round=Math.max(-1,...old.filter(o=>o.sourceNo===no).map(o=>o.round))+1;
+   return {id:no+'-'+round+'-'+k,sourceNo:no,round,question:t.question.trim(),answer:t.answer.trim(),explanation:t.explanation.trim(),reviewed:false};
+  });
+ }
+ // 원문·정답·학습 내용을 고친 문항은 거기서 나온 문제와 풀이 기록도 버린다
+ function keepPersonalTwins(ex,questions){
+  const same=no=>{const a=(ex.questions||[]).find(q=>q.no===no),b=questions.find(q=>q.no===no);return !!a&&!!b&&b.confirmed&&['text','answer','skill'].every(k=>a[k]===b[k]);};
+  const personalTwins=(ex.personalTwins||[]).filter(t=>same(t.sourceNo)),ids=new Set(personalTwins.map(t=>t.id));
+  const programs=Object.fromEntries(Object.entries(ex.programs||{}).map(([n,p])=>[n,{...p,results:Object.fromEntries(Object.entries(p.results||{}).filter(([id])=>ids.has(id)))}]));
+  return {personalTwins,programs};
+ }
  function validDate(value){if(!value)return '';const d=new Date(value+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw Error('날짜를 확인해주세요.');return value;}
  function counsel(raw){
   const state=['planned','active','followup','closed'].includes(raw.state)?raw.state:'active';const date=validDate(raw.date),reviewDate=validDate(raw.reviewDate);
@@ -64,5 +109,5 @@
  // 상담을 진행하며 누적 입력한 결과 (없으면 빈 목록)
  function counselSessions(r){return Array.isArray(r?.sessions)?r.sessions.filter(x=>x&&typeof x.note==='string'&&x.note.trim()):[];}
  function validateCounsel(raw,r){const x=parse(raw),keys=['quote','known','unknown','question','action','followUp'];for(const k of keys)if(typeof x?.[k]!=='string'||!x[k].trim()||x[k].length>500)throw Error('상담 준비 결과의 형식을 확인해주세요.');if(![r.voice||'',r.content||'',...counselSessions(r).map(v=>v.note)].some(s=>quoteIn(s,x.quote)))throw Error('상담 기록에 없는 인용입니다.');if(keys.some(k=>k!=='quote'&&counselBanned.test(x[k])))throw Error('진단·위험 판정 표현이 포함되어 표시하지 않았습니다.');return Object.fromEntries(keys.map(k=>[k,x[k]]));}
- return {counselParentPrompt,validateCounselParent,quoteIn,escape,signature,examResult,examSummary,questions,writingPrompt,validateWriting,twinPrompt,validateTwins,counsel,counselPrompt,validateCounsel,counselPrepPrompt,validateCounselPrep,counselReviewPrompt,validateCounselReview,counselSessions,instructions,parse};
+ return {counselParentPrompt,validateCounselParent,quoteIn,escape,signature,examResult,examSummary,countQuestions,questions,writingPrompt,validateWriting,twinPrompt,validateTwins,studentProgram,personalTwinPrompt,validatePersonalTwins,keepPersonalTwins,counsel,counselPrompt,validateCounsel,counselPrepPrompt,validateCounselPrep,counselReviewPrompt,validateCounselReview,counselSessions,instructions,parse};
 });

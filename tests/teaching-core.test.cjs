@@ -53,3 +53,24 @@ test('학부모 상담 준비: 기록 인용과 진단·탓하는 표현 차단'
   assert.throws(()=>C.validateCounselParent(JSON.stringify({...ok,together:'분리불안이 의심돼요'}),r),/진단·위험/);
   assert.throws(()=>C.validateCounselParent(JSON.stringify({...ok,quote:'기록에 없는 말이에요'}),r),/없는 인용/);
 });
+
+test('시험지 문항 번호는 1부터 이어지는 만큼만 센다',()=>{
+ assert.equal(C.countQuestions('제목\n1. 가\n① 보기\n2) 나\n1) 보기\n2) 보기\n문 3. 다\n4번 라\n3.5를 고르세요\n6. 바'),4);assert.equal(C.countQuestions(''),0);
+});
+test('학생별 맞춤 연습: 오답만 모으고, 다시 연습이면 다음 묶음이 필요하다',()=>{
+ const q=no=>({no,text:'원문'+no,answer:'답',skill:'덧셈',confirmed:no!==3});
+ const ex={totalQ:3,subject:'수학',questions:[q(1),q(2),q(3)],results:[{...result({wrongRaw:'1,3'}),name:'김비밀'},{...result({wrongRaw:'1,2'}),num:2},{...result({scoreRaw:'50'}),num:3}]};
+ let p=C.studentProgram(ex,1);assert.deepEqual(p.items.map(i=>[i.no,i.ready,i.need]),[[1,true,true],[3,false,false]]);assert.equal(C.studentProgram(ex,3).items.length,0);
+ const prompt=C.personalTwinPrompt(ex,[q(1)]);assert.doesNotMatch(prompt,/김비밀/);assert.match(prompt,/원문1/);
+ const make=(no,...n)=>n.map(k=>({sourceNo:no,question:'문제'+no+k,answer:'1',explanation:'풀이'}));
+ ex.personalTwins=C.validatePersonalTwins({items:make(1,'a','b')},[q(1)],ex);assert.deepEqual(ex.personalTwins.map(t=>t.id),['1-0-1','1-0-2']);
+ assert.throws(()=>C.validatePersonalTwins({items:make(1,'a','c')},[q(1)],ex),/똑같은/);assert.throws(()=>C.validatePersonalTwins({items:make(1,'c')},[q(1)],ex),/문제 수/);
+ assert.throws(()=>C.validatePersonalTwins({items:[...make(1,'c','d','e'),...make(2,'a')]},[q(1),q(2)],ex));assert.throws(()=>C.validatePersonalTwins({items:make(9,'c','d')},[q(1)],ex));
+ assert.equal(C.studentProgram(ex,1).items[0].need,false);
+ ex.programs={1:{results:{'1-0-1':'retry'}}};assert.equal(C.studentProgram(ex,1).items[0].need,false,'묶음을 다 풀기 전');
+ ex.programs[1].results['1-0-2']='ok';assert.equal(C.studentProgram(ex,1).items[0].need,true);assert.equal(C.studentProgram(ex,2).items[0].need,false,'다른 학생에게는 영향 없음');
+ ex.personalTwins.push(...C.validatePersonalTwins({items:make(1,'c','d')},[q(1)],ex));
+ assert.equal(C.studentProgram(ex,1).twins.length,4);assert.equal(C.studentProgram(ex,2).twins.length,2,'다음 묶음은 다시 연습하는 학생에게만');
+ let kept=C.keepPersonalTwins(ex,ex.questions);assert.equal(kept.personalTwins.length,4);
+ kept=C.keepPersonalTwins(ex,[{...q(1),text:'고친 원문'},q(2),q(3)]);assert.equal(kept.personalTwins.length,0);assert.deepEqual(kept.programs[1].results,{});
+});

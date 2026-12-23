@@ -24,3 +24,12 @@
 .teach-ui .teach-ai-notes>summary{cursor:pointer;font-weight:800}
 .teach-ui .teach-ai-notes article{border-top:1px solid var(--border);padding:10px 0}
 .teach-ui .teach-ai-notes .teach-head{margin-bottom:4px}
+
+/* 시험: 학생별 맞춤 연습 */
+.teach-program-students{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.teach-program-students button{font:inherit;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);padding:8px 12px;cursor:pointer}
+.teach-program-students button[aria-pressed=true]{border-color:var(--tesk);background:var(--tesk-l)}
+.teach-program-students small{display:block;font-size:12px;color:var(--sub)}
+.teach-program-twin{border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:10px 0}
+.teach-program-twin .teach-head{margin:0}
+.teach-ui .teach-program-twin select{display:inline-block;width:auto;margin-left:6px;padding:5px 8px}
