@@ -52,7 +52,8 @@ function eventName(s,head){
  const v=bare(s).replace(/[~∼〜]+/g,' ').replace(/\s*[:：]\s*/g,': ').replace(/\s+/g,' ').replace(/^[(\[]([^)\]]{2,14})[)\]]/,'$1').replace(/[\s:：,.\/]+$/,'').trim(),plain=/^(일시|일자|날짜|기간|대회기간|행사일|운영일)(?!\S{2})/;
  return ((!v||plain.test(v))&&head?head:v||'일정').slice(0,40);
 }
-function readLetter(text,today){
+/* opt: {near: 연도가 없는 날짜의 기준일, max: 기한과 일정을 몇 개까지} — 흐름도(flow-core.js)가 긴 계획서를 읽을 때 쓴다 */
+function readLetter(text,today,opt={}){
  const L=lines(text),out={title:'',docNo:'',docDate:'',from:'',related:[],dues:[],events:[],asks:[],who:'',place:'',attach:[],wrong:[]};let m;
  const t=L.slice(0,60).find(l=>/^제\s*목\s*[:：]?\s*\S/.test(l));
  out.title=(t?t.replace(/^제\s*목\s*[:：]?\s*/,''):L.find(l=>flat(l).length>=6&&!/^(수신|경유|시행|우\d|협조|기안|검토|결재|전결|\d{4}\.)/.test(flat(l))&&!/(교육청|교육지원청|학교)$/.test(l))||'').replace(/[「」『』]/g,'').trim().slice(0,80);
@@ -60,7 +61,7 @@ function readLetter(text,today){
  const s=L.find(l=>/^시행/.test(flat(l))&&/-\s*\d+/.test(l)),no=s&&s.match(/시\s*행\s*[:：]?\s*(.+?-\s*\d+)\s*\(?\s*(20\d\d\s*[.\-]\s*\d{1,2}\s*[.\-]\s*\d{1,2})?/);
  if(no){out.docNo=no[1].replace(/\s*-\s*/,'-').trim();out.docDate=no[2]?dates(no[2])[0]?.iso||'':'';}
  out.from=(L.find(l=>/^[가-힣\s]{2,30}(교육청|교육지원청|학교|교육원|연수원|센터|재단|공사|시청|군청|구청)(교육감|교육장|교장|장|원장|이사장)?$/.test(l)&&!/수신/.test(l))||'').replace(/\s+/g,' ').replace(/(교육청)교육감$|(교육지원청)교육장$/,'$1$2');
- const near=out.docDate||today;
+ const near=opt.near||out.docDate||today;
  let rel=false,att=false,head='';
  for(const l of L){
   if(/^\d?\s*[.)]?\s*관련(\s*근거|\s*문서)?\s*[:：]/.test(l)){rel=true;const v=l.replace(/^.*?[:：]\s*/,'');if(v)out.related.push(v);continue;}
@@ -81,7 +82,7 @@ function readLetter(text,today){
   if(!ds.length&&ASK.test(clean)&&/서식|양식|자료|방법|\d+\s*부|에듀파인|공문으로|메일|엑셀|서류|명단|첨부|누리집|홈페이지|링크/.test(clean)&&out.asks.length<6&&clean.length>=8&&clean.length<=160&&!out.asks.includes(clean))out.asks.push(clean);
  }
  out.attach=out.attach.map(a=>bare(a).replace(/\s*끝\.?\s*$/,'').trim()).filter(Boolean);
- out.dues.sort((a,b)=>a.date.localeCompare(b.date));out.dues=out.dues.slice(0,15);out.events=out.events.slice(0,10);
+ out.dues.sort((a,b)=>a.date.localeCompare(b.date));out.dues=out.dues.slice(0,opt.max||15);out.events=out.events.slice(0,opt.max||10);
  out.rel=out.docNo?(out.from&&!out.docNo.includes(out.from)?out.from+' ':'')+out.docNo+(out.docDate?'('+korean(out.docDate).replace(/\(.\)$/,'')+')':''):'';
  out.short=W.titleOf(out.title.replace(/\s*(안내|알림|제출|협조|요청|통보|실시|개최|신청)(\s*(요청|안내|알림|협조))*\s*$/,''))||out.title;
  return out;
@@ -175,5 +176,5 @@ function leftovers(text,old,input){
  const oldCash=cash(old);cash(text).forEach(v=>{if(oldCash.has(v)&&!mine.has(v)&&!src.includes(v.replace(/,/g,'')))out.push(v+'원');});
  return out;
 }
-return {INFO,KINDS,TYPE_OF,dates,korean,readLetter,infoFrom,infoLines,fillEmpty,fill,report,settleText,compare,styleText,leftovers,headcount,isTrip};
+return {INFO,KINDS,TYPE_OF,dates,lines,bare,korean,readLetter,infoFrom,infoLines,fillEmpty,fill,report,settleText,compare,styleText,leftovers,headcount,isTrip};
 });
