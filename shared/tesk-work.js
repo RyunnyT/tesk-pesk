@@ -1,6 +1,7 @@
 /* 업무 화면: 사업함 · 한 줄 실적 · 문서 보관함 · 자기실적평가서
    계산 = work-core.js, 저장 = eval-store.js(users/{선생님}/work), 파일 = work-files.js. 학급이 아니라 선생님 계정에 남아 해가 바뀌어도 이어집니다.
-   문서: jobs(사업) budget-<학년도>(예산 장부, tesk-budget.js) logs-<학년도>(한 줄 실적) files-<학년도>(문서 목록, 공문·사업 정보는 tesk-docs.js) memory(알리지 않기) self-<학년도>(자기실적평가서) */
+   문서: jobs(사업) budget-<학년도>(예산 장부, tesk-budget.js) logs-<학년도>(한 줄 실적) files-<학년도>(문서 목록, 공문·사업 정보는 tesk-docs.js) memory(알리지 않기) self-<학년도>(자기실적평가서)
+   flow-<학년도>·flow-rules(1년 흐름도, tesk-flow.js) */
 (function(root){
 'use strict';
 const W=root.WorkCore,h=v=>escHtml(String(v??''));
@@ -58,10 +59,10 @@ function open(){
 }
 function render(){
  if(!host)return;const box=host.closest('.content'),top=box?.scrollTop;
- const tabs=[['jobs','📁 사업함'],['logs','✏️ 한 줄 실적'],['files','🗂 문서 보관함'],['budget','💰 예산'],['self','📝 자기실적평가서']];
+ const tabs=[['jobs','📁 사업함'],['logs','✏️ 한 줄 실적'],['files','🗂 문서 보관함'],['budget','💰 예산'],['flow','🗓 흐름도'],['self','📝 자기실적평가서']];
  host.innerHTML=`<div class="file-tabs" role="tablist" aria-label="업무 메뉴">${tabs.map(([k,l])=>`<button type="button" class="file-tab ${ui.tab===k?'active':''}" role="tab" aria-selected="${ui.tab===k}" data-wk-tab="${k}">${l}</button>`).join('')}</div>
- <div class="ev-top">${ui.tab==='files'&&ui.scan?'':`<label>학년도 <select data-wk-year>${years().map(y=>`<option ${y===ui.year?'selected':''}>${y}</option>`).join('')}</select></label>`}<span class="ev-status" id="wk-status" role="status"></span></div>
- <div id="wk-body">${{jobs:()=>ui.jobId&&job(ui.jobId)?jobHtml(job(ui.jobId)):jobsHtml(),logs:logsHtml,files:()=>ui.scan?scanHtml():filesHtml(),budget:()=>root.TeskBudget.html(),self:selfHtml}[ui.tab]()}</div>`;
+ <div class="ev-top">${ui.tab==='files'&&ui.scan||ui.tab==='flow'?'':`<label>학년도 <select data-wk-year>${years().map(y=>`<option ${y===ui.year?'selected':''}>${y}</option>`).join('')}</select></label>`}<span class="ev-status" id="wk-status" role="status"></span></div>
+ <div id="wk-body">${{jobs:()=>ui.jobId&&job(ui.jobId)?jobHtml(job(ui.jobId)):jobsHtml(),logs:logsHtml,files:()=>ui.scan?scanHtml():filesHtml(),budget:()=>root.TeskBudget.html(),flow:()=>root.TeskFlow.html(),self:selfHtml}[ui.tab]()}</div>`;
  bind();drawStatus();if(box&&top!=null)box.scrollTop=top;
 }
 const years=()=>[...new Set([thisYear(),ui.year,...jobs().map(jobYear),...db().list('files').map(d=>d.year),...db().list('logs').map(d=>d.year),...db().list('budget').map(d=>d.year)])].filter(Boolean).sort((a,b)=>b-a);
@@ -262,7 +263,7 @@ const FORM={
  editlog:d=>{const old=ui.year,l={date:d.date,kind:d.kind,sec:d.sec,hours:Number(d.hours)||0,count:Number(d.count)||0,text:d.text.trim()};if(W.schoolYear(l.date)!==old)put('logs-'+old,'logs',{[ui.editLog]:{del:true}},old);saveLog(ui.editLog,l);ui.editLog='';render();},
  find:d=>{ui.q=d.q;render();}
 };
-const mods=()=>[root.TeskBudget,root.TeskDocs].filter(Boolean);
+const mods=()=>[root.TeskBudget,root.TeskDocs,root.TeskFlow].filter(Boolean);
 function bind(){
  host.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled||!host.contains(b))return;const c=Object.assign({},CLICK,...mods().map(m=>m.CLICK)),k=Object.keys(b.dataset).find(x=>c[x]);if(k){ev.preventDefault();c[k](b.dataset[k]);}};
  host.onsubmit=ev=>{ev.preventDefault();const f=ev.target;Object.assign({},FORM,...mods().map(m=>m.FORM))[f.dataset.wkForm]?.(Object.fromEntries(new FormData(f)),f);};
@@ -297,6 +298,6 @@ function calendar(){
  try{jobs().filter(j=>!j.doneAt).forEach(j=>{const l=(j.tasks||[]).filter(t=>!t.done&&t.due);l.forEach(t=>add(t.due,j.title+' · '+t.t,j.id));if(j.due&&!l.some(t=>t.due===j.due))add(j.due,j.title+' · 마감',j.id);});}catch(_e){}
  return out;
 }
-const api={ui,rows,put,render,jobs,today,saveJob,editJob,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db()};
+const api={ui,rows,put,render,jobs,today,saveJob,editJob,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db(),years:()=>db().list('flow').map(d=>d.year)};
 root.TeskWork={api,openJob,calendar,open,show,render,homeRows,store:db,files:()=>{db();return files;}};
 })(window);

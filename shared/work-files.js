@@ -1,24 +1,30 @@
 /* 업무 문서 보관함의 파일 쪽: 컴퓨터의 업무 폴더 살펴보기, 글 읽기, 글과 작은 원본을 서버에 올리기.
    원본 파일은 읽기만 하고 옮기거나 고치거나 지우지 않습니다.
-   이 기기: IndexedDB 'tesk-work' (글 내용, 폴더 연결, 아직 못 올린 것) / 서버: users/{선생님}/workText·workFile */
+   이 기기: IndexedDB 'tesk-work' (글 내용, 폴더 연결, 아직 못 올린 것) / 서버: users/{선생님}/workText·workFile
+   흐름도(tesk-flow.js)로 넣은 문서는 keep 이 아니라 keepHere 로 둔다: 이 기기에만 있고 서버로 보내지 않는다. */
 (function(root){
 'use strict';
-const DOCS=/\.(hwpx?|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,MAX_KEEP=650*1024,MAX_TEXT=200000;
+const DOCS=/\.(hwpx?|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,MAX_KEEP=650*1024,MAX_TEXT=200000,MAX_HERE=10*1024*1024;
 const localDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 function openDb(){return new Promise((ok,no)=>{const r=indexedDB.open('tesk-work',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
 const b64=async file=>{const b=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s);};
 async function zipText(file,pick){await TeskForm.ensureZip();const z=await JSZip.loadAsync(await file.arrayBuffer()),out=[];
  for(const n of Object.keys(z.files).filter(n=>pick.test(n)).sort())out.push((await z.file(n).async('string')).replace(/<\/(w:p|a:p|si|row)>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
  return out.join('\n');}
-/* 글과 표를 읽는다. 못 읽는 종류면 빈 글 */
-async function read(file){
+/* 엑셀과 워드의 표 (sheet-read.js). 표를 못 읽어도 글은 쓴다 */
+async function sheetTables(file,kind){
+ try{const z=await JSZip.loadAsync(await file.arrayBuffer()),get=async n=>z.file(n)?z.file(n).async('string'):'';return kind==='xlsx'?await SheetRead.xlsx(Object.keys(z.files),get):SheetRead.docx(await get('word/document.xml'));}
+ catch(e){console.warn('표를 읽지 못했어요',e);return [];}
+}
+/* 글과 표를 읽는다. 못 읽는 종류면 빈 글. lines: PDF 를 한 줄씩 나눠 읽는다(흐름도의 근거 문장) */
+async function read(file,{lines=false}={}){
  const n=file.name.toLowerCase();if(file.size>MAX_READ)return {text:'',why:'파일이 커서 이름만 넣어요'};
  if(n.endsWith('.hwp')){const r=await HwpRead.read(await file.arrayBuffer());return {text:r.text,tables:r.tables};}
  if(n.endsWith('.hwpx')){await TeskForm.ensureZip();const r=await TeskHwpx.readText(file);return {text:r.text,tables:await TeskHwpx.readTables(file)};}
- if(n.endsWith('.pdf'))return {text:await _extractPdfText(file)};
+ if(n.endsWith('.pdf'))return {text:lines?await TeskForm.pdfText(file):await _extractPdfText(file)};
  if(n.endsWith('.txt'))return {text:await file.text()};
- if(n.endsWith('.docx'))return {text:await zipText(file,/^word\/document\.xml$/)};
- if(n.endsWith('.xlsx'))return {text:await zipText(file,/^xl\/sharedStrings\.xml$/)};
+ if(n.endsWith('.docx'))return {text:await zipText(file,/^word\/document\.xml$/),tables:await sheetTables(file,'docx')};
+ if(n.endsWith('.xlsx'))return {text:await zipText(file,/^xl\/sharedStrings\.xml$/),tables:await sheetTables(file,'xlsx')};
  if(n.endsWith('.pptx'))return {text:await zipText(file,/^ppt\/slides\/slide\d+\.xml$/)};
  return {text:'',why:'이 종류는 이름만 넣어요'};
 }
@@ -33,21 +39,26 @@ function create({uid,fs,db,onChange=()=>{}}){
  async function pickFolder(){const h=await root.showDirectoryPicker({id:'tesk-work',mode:'read'});await set('folder','',h);return h;}
  const folder=()=>get('folder','').catch(()=>null);
  async function allow(h){if(!h.queryPermission)return true;if(await h.queryPermission({mode:'read'})==='granted')return true;return await h.requestPermission({mode:'read'})==='granted';}
- async function scan(h,max=3000){
+ async function scan(h,max=3000,re=DOCS){
   const out=[];let more=false;
   async function walk(dir,path,depth){for await(const [name,e] of dir.entries()){
    if(out.length>=max){more=true;return;}if(/^(\.|~\$)/.test(name)&&e.kind==='directory')continue;
    if(e.kind==='directory'){if(depth<6)await walk(e,path+name+'/',depth+1);continue;}
-   if(!DOCS.test(name)||name.startsWith('~$'))continue;
+   if(!re.test(name)||name.startsWith('~$'))continue;
    const f=await e.getFile();out.push({name,path:path+name,size:f.size,modified:localDay(f.lastModified),mt:f.lastModified,file:f});}}
   await walk(h,h.name+'/',0);return {list:out,more};
  }
- const fromInput=files=>[...files].filter(f=>DOCS.test(f.name)&&!f.name.startsWith('~$')).map(f=>({name:f.name,path:f.webkitRelativePath||f.name,size:f.size,modified:localDay(f.lastModified),mt:f.lastModified,file:f}));
+ const fromInput=(files,re=DOCS)=>[...files].filter(f=>re.test(f.name)&&!f.name.startsWith('~$')).map(f=>({name:f.name,path:f.webkitRelativePath||f.name,size:f.size,modified:localDay(f.lastModified),mt:f.lastModified,file:f}));
  /* 글을 이 기기에 두고, 서버에 올릴 것을 줄 세운다 */
  async function keep(id,{name,text,file}){
   const t=String(text||'').slice(0,MAX_TEXT);await set('text',id,t);
   await set('up',id,{name,t,file:file&&file.size<=MAX_KEEP?file:null});upload();
  }
+ /* 이 기기에만 두기: 서버에 올리는 줄('up')에 세우지 않는다 */
+ async function keepHere(id,{meta,text,file}){await set('here',id,meta);await set('hereText',id,String(text||'').slice(0,MAX_TEXT));if(file&&file.size<=MAX_HERE)await set('hereFile',id,file);}
+ async function listHere(){const m=new Map();for(const id of await ids('here'))m.set(id,await get('here',id));return m;}
+ const textHere=async id=>(await get('hereText',id))??'',fileHere=async id=>(await get('hereFile',id))||null;
+ async function removeHere(id){for(const k of ['here','hereText','hereFile'])await del(k,id);}
  const text=async id=>{const t=await get('text',id);return t===undefined?null:t;};
  async function fetchText(id){const f=fs();if(!f)return null;const s=await f.getDoc(at('workText',id));if(!s.exists())return null;const t=String(s.data().t||'');await set('text',id,t);return t;}
  /* 다른 기기에서 넣은 문서의 글을 한 번씩만 받아 온다 */
@@ -75,7 +86,7 @@ function create({uid,fs,db,onChange=()=>{}}){
   return null;
  }
  async function remove(id){await del('text',id);await del('up',id);const f=fs();if(f)for(const c of ['workText','workFile'])await f.deleteDoc(at(c,id));}
- return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove};
+ return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove,keepHere,listHere,textHere,fileHere,removeHere};
 }
 root.WorkFiles={create,read,DOCS,canPick:()=>typeof root.showDirectoryPicker==='function'};
 })(window);
