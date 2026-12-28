@@ -26,12 +26,14 @@
 <script src="rpg-monsters.js?v=20261009fail1"></script>
 <script src="boss-sprites.js"></script>
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
-<script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
+<script src="shared/pesk-quiz-store.js?v=20261228ex1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
 <script src="shared/hero-analytics.js?v=20261223twin1"></script>
 <script src="shared/pesk-hero-store.js?v=20261222two1"></script>
 <script src="shared/pesk-hero-boss.js?v=20261228late1"></script>
 <script src="shared/pesk-hero-link.js?v=20261210link2"></script>
+<script src="shared/hero-gold.js?v=20261228hg1"></script>
+<script src="shared/hero-team.js?v=20261228ht1"></script>
 <script src="shared/stock-list.js?v=20261116names"></script>
 <script src="shared/version.js?v=20261117a"></script>
 <script src="shared/error-report.js?v=20261117a"></script>
@@ -928,6 +930,8 @@ function _applyFeatures(raw){
   PESK_FEATURE_IDS.forEach(id => { if(v[id] === false) peskFeatures[id] = false; });
   if(v.writeFirst === true) peskFeatures.writeFirst = true;
   // 🧪 아르카(베타) 메뉴는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). 예전 설정이 켜져 있어도 열지 않는다.   // 🧪 아르카(베타) — 선생님이 켰을 때만(기본 꺼짐)
+  if(v.heroGold === false) peskFeatures.heroGold = false;   // 🪙 메소 → 용사 금화 끄기
+  if(Array.isArray(v.heroTeams)) peskFeatures.heroTeams = v.heroTeams;   // 🧭 모둠 원정
   if(v.heroBeta === true) peskFeatures.heroBeta = true;   // 🧪 내가 용사일까?(베타) — 선생님이 켰을 때만(기본 꺼짐)
   const hp = Number(v.heroPart); if(hp >= 1 && hp <= 12) peskFeatures.heroPart = hp;   // 📖 선생님이 연 부(1~12) → hero.html?part=N
   // ⚔️ 우리 반 사냥터 수학 단원 ["학년-학기-단원"] → hero.html#hu=학기-단원 (비어 있으면 이야기 진도)
@@ -2492,6 +2496,7 @@ async function openHero(){
   } else heroSyncState('local');
   if(!document.getElementById('hero-overlay')) return;   // 불러오는 동안 닫았으면
   ov._prof = prof;
+  heroCoinName();                // 화폐 이름(기다리지 않음)
   heroBossSend();                // 지난번에 못 보낸 보스 피해 (기다리지 않음)
   await heroTakeGear(prof);      // 지난번 용사에서 얻은 장비 → Pesk 옷장·장비함
   heroTakeFrags(prof);           // 지난번 용사 기록 → 🧩 조각 (기다리지 않음)
@@ -2552,6 +2557,21 @@ function heroBossKillDay(all, cfg){
 }
 function heroBossKey(){ return 'hero-bossq@' + (String(roomId || 'room') + '-' + String(myStudentNum || 0)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60); }
 function heroBossQueue(key){ try { const q = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(q) ? q : []; } catch(e){ return []; } }
+/* 🧭 모둠 원정 (게임 78-team 이 부른다) — heroTeamInfo: 받아 둔 반 요약으로 · heroTeamSend: 내 개수를 올리고 반 요약을 새로 읽어 돌려준다 */
+function heroTeamInfo(mine){
+  if(!window.HeroTeam) return {on:false};
+  return window.HeroTeam.info(peskFeatures, allQuizProgress || {}, Number(myStudentNum), qzToday(), mine);
+}
+async function heroTeamSend(mine){
+  const T = window.HeroTeam, now = heroTeamInfo(mine);
+  if(!now.on || !window._db || !roomId || qzBusy) return now;
+  qzBusy = true;
+  try { await rpgMutateProgress(current => T.merge(current, mine, qzToday())); }
+  catch(e){ console.warn('모둠 원정 올리기 실패 — 다음에 다시', e); }
+  finally { qzBusy = false; }
+  try { receiveQuizProgress(withMyQuiz(await quizStore().loadSummary())); } catch(e){}
+  return heroTeamInfo(mine);
+}
 let _heroBossRun = null;
 function heroBossSend(){ return _heroBossRun || (_heroBossRun = _heroBossSend().finally(() => { _heroBossRun = null; })); }
 async function _heroBossSend(){
@@ -2620,8 +2640,72 @@ function closeHero(){
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') heroPush(false); });
 
+/* 🪙 메소 → 용사 금화 (2026-12-28 선생님 결정: 1,000 → 800, 되돌리기 없음) — 계산은 shared/hero-gold.js
+   게임(hero-hunt/src/75-gold.js)이 부모 창의 두 함수를 부른다. 메소를 빼는 것과 누적 금화를 적는 것은 한 거래로 묶고,
+   게임은 누적값과 자기가 받은 값의 차이만 더한다. */
+/* 선생님이 정한 화폐 이름(메소 등) — 용사를 열 때 한 번만 읽는다. 못 읽으면 학생 앱이 쓰는 이름 그대로 */
+let _heroCoin = {name:'코인', icon:'🪙', at:''};
+async function heroCoinName(){
+  if(_heroCoin.at === roomId || !window._db || !roomId) return;
+  try {
+    const s = await window._fsGetDoc(window._fsDoc(window._db, 'classrooms', roomId, 'data', 'tesk-settings'));
+    const v = (s.exists() && s.data().value) || {};
+    _heroCoin = {name: String(v.currencyName || '메소').slice(0, 10), icon: String(v.currencyIcon || '🪙').slice(0, 4), at: roomId};
+  } catch(e){}
+}
+function heroGoldInfo(){
+  const G = window.HeroGold, me = getMyStudent();
+  if(!G || !me || !G.isOn(peskFeatures)) return {on:false};
+  return {on:true, points: Number(me.points || 0), g: G.read(avState().heroGold).g, rate: G.RATE, step: G.STEP,
+    name: _heroCoin.name, icon: _heroCoin.icon};
+}
+let _heroGoldRun = null;
+function heroGoldBuy(amount, id){
+  if(_heroGoldRun) return Promise.resolve({ok:false, msg:'바꾸는 중이에요. 잠시만 기다려 주세요.'});
+  return _heroGoldRun = _heroGoldBuy(Number(amount), String(id || '').slice(0, 40)).finally(() => { _heroGoldRun = null; });
+}
+async function _heroGoldBuy(amount, id){
+  const G = window.HeroGold, db = window._db;
+  if(!G || !id || !G.isOn(peskFeatures)) return {ok:false, msg:'선생님이 금화 바꾸기를 꺼 두었어요.'};
+  if(!window._fbReady || !db || !roomId || !window._fsRunTxn || navigator.onLine === false) return {ok:false, msg:'인터넷이 연결되면 바꿀 수 있어요.'};
+  const ref = k => window._fsDoc(db, 'classrooms', roomId, 'data', k), a = avState();
+  let out = null;
+  try {
+    await window._fsRunTxn(db, async txn => {
+      const [st, av] = [await txn.get(ref('tesk-students')), await txn.get(ref('pesk-avatars'))];
+      const all = st.exists() ? (st.data().value || []) : [], allAv = av.exists() ? (av.data().value || {}) : {};
+      const i = all.findIndex(s => Number(s.num) === Number(myStudentNum));
+      if(i < 0) throw new Error('STUDENT_NOT_FOUND');
+      const prev = allAv[myStudentNum] || allAv[String(myStudentNum)] || {}, before = Number(all[i].points || 0);
+      const r = G.exchange(before, prev.heroGold, amount, id, Date.now());
+      if(!r.again){
+        const now = new Date().toISOString();
+        all[i].points = r.points;
+        allAv[myStudentNum] = {..._avMergeRecord(prev, a), heroGold: r.rec};
+        txn.set(ref('tesk-students'), {value: all, updatedAt: now});
+        txn.set(ref('pesk-avatars'), {value: allAv, updatedAt: now});
+      }
+      out = {...r, all, allAv, before};
+    });
+  } catch(e){
+    const m = String(e?.message || '');
+    if(m.startsWith('INSUFFICIENT_BALANCE')) return {ok:false, msg:'가진 ' + _heroCoin.name + '가 모자라요.'};
+    if(m === 'BAD_AMOUNT') return {ok:false, msg:'10 단위로 바꿀 수 있어요.'};
+    console.warn('용사 금화 바꾸기 실패', e);
+    return {ok:false, msg:'지금은 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.', retry:true};
+  }
+  students = out.all; allAvatars = out.allAv;
+  myAvatar = out.allAv[myStudentNum] || out.allAv[String(myStudentNum)] || myAvatar;
+  if(!out.again){
+    const label = '용사 금화 ' + out.g.toLocaleString() + '으로 바꾸기';
+    addTxn('🗡️ ' + label, out.m, 'spend');
+    pushEconLog({type:'hero_gold', detail:label, delta:-out.m, balanceBefore:out.before, balanceAfter:out.points, meta:{gold:out.g}}, {mergeId:'hero-gold-' + id}).catch(() => {});
+    try { renderEconomyPanels(getMyStudent()); } catch(e){}
+  }
+  return {ok:true, m:out.m, gold:out.g, g:out.rec.g, points:out.points};
+}
 /* ── Pesk ↔ 용사 물건 이어 쓰기 (게임 통합 4단계, 짝 표는 shared/pesk-hero-link.js) ──
-   학급 화폐와는 관계없다: 코인·상점 재고를 읽거나 바꾸지 않고, 아바타 기록의 owned·heroGear 만 늘린다. */
+   학급 화폐와는 관계없다(메소를 쓰는 것은 heroGoldBuy 하나뿐): 코인·상점 재고를 읽거나 바꾸지 않고, 아바타 기록의 owned·heroGear 만 늘린다. */
 function heroPeskPayload(){
   const L = window.PeskHeroLink;
   if(!L) return null;
@@ -7214,6 +7298,7 @@ function _avMergeRecord(prev, mine){
     pets: _avMergePets(prev?.pets, mine.pets),
     pats: _avMergePats(mine.pats || prev?.pats),
     ...(Array.isArray(prev?.heroGear) ? {heroGear: prev.heroGear} : {}),   // ⚔️ 용사 장비함
+    ...(prev?.heroGold ? {heroGold: prev.heroGold} : {}),   // 🪙 용사 금화로 바꾼 누적 — 지우면 안 됨
     studentName: myStudentName || '',
     accountUid: myAccountUid || '',
     updatedAt: new Date().toISOString()
@@ -7317,6 +7402,7 @@ async function avBuy(buyIds, totalPrice, label){
       pets: _avMergePets(prev.pets, a.pets),   // 옷을 사도 펫 돌보기 기록은 그대로
       pats: _avMergePats(a.pats || prev.pats),
       ...(Array.isArray(prev.heroGear) ? {heroGear: prev.heroGear} : {}),   // ⚔️ 용사 장비함
+      ...(prev.heroGold ? {heroGold: prev.heroGold} : {}),   // 🪙 용사 금화로 바꾼 누적
       studentName: myStudentName || '',
       accountUid: myAccountUid || '',
       updatedAt: new Date().toISOString()
@@ -7685,12 +7771,14 @@ async function rpgMutateProgress(change){
     const current=all[myStudentNum] || {};
     const cfg=window.RPG.normalizeBoss(bs.exists() ? bs.data().value : null);
     const before=JSON.stringify(current);
-    const bossBefore=JSON.stringify((window.PeskQuizStore.summaryOf(current)||{}).boss);
+    // 친구 화면에 바로 보여야 하는 것: 보스 피해 · 모둠 원정 개수
+    const shared=r=>{const s=window.PeskQuizStore.summaryOf(r)||{};return JSON.stringify([s.boss,s.exped]);};
+    const bossBefore=shared(current);
     const updated=change(current,all,cfg);
     const changed=before!==JSON.stringify(updated);
     if(changed)all[myStudentNum]={...updated,studentName:myStudentName||'',accountUid:myAccountUid||'',updatedAt:new Date().toISOString()};
     // 보스 피해·칭호가 바뀌면 반 요약도 바로 고친다 (보스 체력은 모두가 같이 봐야 한다). 그 밖의 변화는 나중에 모아 올린다.
-    const bossChanged=changed && JSON.stringify((window.PeskQuizStore.summaryOf(all[myStudentNum])||{}).boss)!==bossBefore;
+    const bossChanged=changed && shared(all[myStudentNum])!==bossBefore;
     let settled = null;
     if(window.PeskBossQuest && window.RPG.bossState(cfg,all,students).on && window.RPG.bossState(cfg,all,students).cleared){
       const shopRef=window._fsDoc(db,'classrooms',roomId,'data','tesk-shop');

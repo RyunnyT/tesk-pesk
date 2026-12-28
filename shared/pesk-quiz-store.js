@@ -26,6 +26,7 @@ function summaryOf(rec){
   });
   const out = {daily, studentName: String(rec.studentName || ''), accountUid: String(rec.accountUid || ''), updatedAt: String(rec.updatedAt || '')};
   if(rec.boss && typeof rec.boss === 'object') out.boss = clone(rec.boss);
+  if(rec.exped && typeof rec.exped === 'object' && rec.exped.w) out.exped = clone(rec.exped);   // 🧭 모둠 원정(shared/hero-team.js)
   if(rec.game && typeof rec.game === 'object' && rec.game.gxp != null) out.game = {gxp: Number(rec.game.gxp) || 0};
   return out;
 }

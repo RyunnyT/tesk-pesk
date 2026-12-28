@@ -53,7 +53,7 @@
 <script src="quiz-bank.js?v=20261004grow1"></script>
 <script src="math-types.js?v=20261223twin1"></script>
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
-<script src="shared/pesk-quiz-store.js?v=20261006split1"></script>
+<script src="shared/pesk-quiz-store.js?v=20261228ex1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
 <script src="shared/hero-analytics.js?v=20261223twin1"></script>
 <script src="shared/pesk-hero-store.js?v=20261222two1"></script>
@@ -1192,7 +1192,7 @@ window.addEventListener('error', function(e){
         <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="boss" onclick="showFileTab('adv','boss')">🗿 우리 반 보스</button>
       </div>
       <div class="file-panel" data-fpanel="adv:hero"><div class="card" style="padding:14px 16px;"><div id="adv-hero-host"><div style="padding:14px;color:var(--hint);font-size:13px;">불러오는 중…</div></div></div></div>
-      <div class="file-panel" data-fpanel="adv:units" hidden><div id="hero-units-t"></div></div>
+      <div class="file-panel" data-fpanel="adv:units" hidden><div id="hero-units-t"></div><div id="hero-teams-t"></div></div>
       <div id="econ-panel-quiz" class="file-panel" data-fpanel="adv:boss" hidden>
         <div class="card">
           <div class="card-header"><div class="card-title">🗿 우리 반 보스</div>
@@ -4782,7 +4782,7 @@ const _fileTabHooks = {
   rep: k => { if(k!=='one') window.TeskClass?.show(k); },
   people: k => { if(k==='list' || k==='accounts') renderStudents(); },
   adv: k => {
-    if(k==='units') renderHeroUnitsT();
+    if(k==='units'){ renderHeroUnitsT(); renderHeroTeamsT(); }
     if(k==='boss') loadBossT();
     if(k==='hero'){ const host=document.getElementById('adv-hero-host'); if(host && window.TeskHeroAnalysis?.mount) TeskHeroAnalysis.mount(host, TESK_ROOM); else if(host) host.innerHTML='<div style="padding:14px;color:var(--hint);font-size:12px;">용사 분석 모듈을 불러오지 못했어요.</div>'; }
   }
@@ -5452,8 +5452,11 @@ function renderPeskFeaturesT(){
     + '<select data-feat-hero-part onchange="savePeskFeaturesT(this)" class="btn btn-sm" style="padding:2px 6px;">'
     + ['<option value="0">제한 없음</option>'].concat(Array.from({length: 12}, (_, i) => '<option value="' + (i + 1) + '"' + (Number(cur.heroPart) === i + 1 ? ' selected' : '') + '>' + (i + 1) + '부까지</option>')).join('')
     + '</select></label>'
+    // 🪙 메소 → 용사 금화(2026-12-28 선생님 결정): 1,000 → 800, 되돌리기 없음. 용사를 켜면 함께 켜져 있고 여기서 끈다
+    + '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-feat-hero-gold' + (cur.heroGold === false ? '' : ' checked') + ' onchange="savePeskFeaturesT(this)"> 🪙 ' + escHtml(settings.currencyName || '메소') + '를 용사 금화로 바꾸기 (1,000 → 800)</label>'
+    + '<button type="button" class="btn btn-sm" onclick="heroGoldListT()">🪙 누가 바꿨나</button>'
     + '<button type="button" class="btn btn-sm" onclick="goPage(\'adventure\')">📊 용사 학습 열기</button>'
-    + '<button type="button" class="btn btn-sm" onclick="heroEraseT()" style="color:var(--hint);">🗑 용사 기록 지우기</button></div>';
+    + '<button type="button" class="btn btn-sm" onclick="heroEraseT()" style="color:var(--hint);">🗑 용사 기록 지우기</button></div><div id="hero-gold-list-t"></div>';
 }
 /* ⚔️ 우리 반 사냥터 수학 단원 — pesk-features.heroUnits ["학년-학기-단원"]. 비어 있으면 예전처럼 학생마다 이야기 진도의 단원.
    학년·학기는 이 화면에서 정한다(pesk-quiz-config 의 grade·term). 학년을 함께 적어 두므로 학년을 바꾸면 예전에 고른 단원은 쓰이지 않는다. */
@@ -5486,6 +5489,59 @@ async function renderHeroUnitsT(){
         ? '<label class="qz-unit"><input type="checkbox" data-hero-unit="' + g + '-' + s.term + '-' + u.no + '"' + (sel.has(g + '-' + s.term + '-' + u.no) ? ' checked' : '') + ' onchange="saveHeroUnitsT()"><span><b>' + u.no + '단원</b> ' + escHtml(u.name) + '</span></label>'
         : '<label class="qz-unit off" title="아직 문제가 없는 단원이에요"><input type="checkbox" disabled><span><b>' + u.no + '단원</b> ' + escHtml(u.name) + '<i>준비 중</i></span></label>').join('') + '</div>').join('')
     + '</div>';
+}
+/* 🧭 모둠 원정 — pesk-features.heroTeams [{n, m:[번호]}]. 규칙은 shared/hero-team.js. 이번 주 진행은 반 요약(pesk-quiz-summary)에서 한 번 읽는다 */
+function _heroTeamNumsT(){ return (load('tesk-students', []) || []).map(s => ({num: Number(s.num), name: String(s.name || '')})).filter(s => s.num > 0).sort((a, b) => a.num - b.num); }
+let _heroTeamSizeT = 4, _heroTeamProgT = null;
+function renderHeroTeamsT(){
+  const box = document.getElementById('hero-teams-t'), T = window.HeroTeam;
+  if(!box || !T) return;
+  const studs = _heroTeamNumsT(), list = T.teams((load('pesk-features', {}) || {}).heroTeams), at = {}, nameOf = n => (studs.find(s => s.num === n) || {}).name || '';
+  list.forEach((t, i) => t.m.forEach(n => { at[n] = i + 1; }));
+  const count = Math.max(list.length, Math.ceil(studs.length / 4), 2), P = _heroTeamProgT, today = new Date().toLocaleDateString('sv-SE');
+  const gate = {math: '수학', eng: '영어', read: '지문'};
+  box.innerHTML = '<div class="card" style="margin-bottom:16px;padding:14px;">'
+    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:13px;">🧭 모둠 원정</b><span role="status" style="font-size:12px;font-weight:700;color:var(--tesk);">' + (list.length ? list.length + '모둠' : '아직 모둠이 없어요') + '</span></div>'
+    + '<p class="insight-help" style="margin:4px 0 8px;">한 주 동안 모둠이 함께 <b>수학·영어·지문 세 문</b>을 열어요. 문마다 정답이 <b>사람 수 × ' + T.RULE.per + '개</b> 필요하고, 한 사람은 한 문에 ' + T.RULE.cap + '개까지만 보탤 수 있어서 나눠 맡아야 해요. 학생에게는 모둠 합과 자기 것만 보이고, 누가 적게 했는지는 보이지 않아요.</p>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><label style="font-size:12.5px;font-weight:700;">한 모둠에 <select class="btn btn-sm" id="hero-team-size" onchange="_heroTeamSizeT=Number(this.value)">' + [3,4,5,6].map(n => '<option' + (n === _heroTeamSizeT ? ' selected' : '') + '>' + n + '</option>').join('') + '</select> 명쯤</label>'
+    + '<button type="button" class="btn btn-sm" onclick="splitHeroTeamsT()"' + (studs.length < 2 ? ' disabled' : '') + '>🎲 섞어서 나누기</button>'
+    + (list.length ? '<button type="button" class="btn btn-sm" onclick="readHeroTeamsT()">📊 이번 주 원정 보기</button><button type="button" class="btn btn-sm" onclick="saveHeroTeamsT([])" style="color:var(--hint);">모둠 없애기</button>' : '') + '</div>'
+    + (P && list.length ? '<div style="overflow-x:auto;"><table class="student-table" style="margin-bottom:10px;"><thead><tr><th>모둠</th><th>수학의 문</th><th>영어의 문</th><th>지문의 문</th><th>보탠 사람</th></tr></thead><tbody>'
+      + list.map(t => { const s = T.status(t, P, today, 0); return '<tr><td><b>' + escHtml(t.n) + '</b>' + (s.done ? ' 🎉' : '') + '</td>' + T.KEYS.map(k => '<td title="' + gate[k] + '">' + (s.gate[k] >= s.need ? '🔓 열림' : s.gate[k] + ' / ' + s.need) + '</td>').join('') + '<td>' + s.joined + ' / ' + s.size + '명</td></tr>'; }).join('') + '</tbody></table></div>' : '')
+    + (list.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin-bottom:8px;">' + list.map(t => '<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12.5px;"><b>' + escHtml(t.n) + '</b><br>' + t.m.map(n => escHtml(nameOf(n) || n + '번')).join(' · ') + '</div>').join('') + '</div>' : '')
+    + (studs.length ? '<details' + (list.length ? '' : ' open') + '><summary style="cursor:pointer;font-size:12.5px;font-weight:700;">한 명씩 정하기</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px;">'
+      + studs.map(s => '<label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;">' + s.num + '. ' + escHtml(s.name) + '<select data-hero-team="' + s.num + '" class="btn btn-sm" onchange="pickHeroTeamT()"><option value="0">없음</option>'
+        + Array.from({length: Math.min(12, count + 1)}, (_, i) => '<option value="' + (i + 1) + '"' + (at[s.num] === i + 1 ? ' selected' : '') + '>' + (i + 1) + '모둠</option>').join('') + '</select></label>').join('') + '</div><p class="insight-help" style="margin:6px 0 0;">두 명 이상인 모둠만 원정을 떠나요.</p></details>' : '<p class="insight-help">학생 명단을 먼저 넣어 주세요.</p>') + '</div>';
+}
+function saveHeroTeamsT(list, quiet){
+  const next = Object.assign({}, load('pesk-features', {}) || {});
+  delete next.heroTeams;
+  if(list.length) next.heroTeams = list;
+  save('pesk-features', next);
+  _heroTeamProgT = null;
+  if(!quiet){
+    renderHeroTeamsT();
+    showToast(list.length ? '🧭 ' + list.length + '모둠으로 나눴어요 — 학생 화면에 바로 반영돼요' : '🧭 모둠을 없앴어요. 학생이 모은 기록은 그대로예요');
+    addActivity('🧭 용사 모둠 원정 ' + (list.length ? list.length + '모둠' : '모둠 없앰'));
+  }
+}
+async function splitHeroTeamsT(){
+  const now = (load('pesk-features', {}) || {}).heroTeams;
+  if(Array.isArray(now) && now.length && !confirm('지금 모둠을 지우고 새로 섞을까요? 학생이 모은 개수는 새 모둠에서도 그대로 세어요.')) return;
+  saveHeroTeamsT(window.HeroTeam.split(_heroTeamNumsT().map(s => s.num), _heroTeamSizeT));
+}
+/* 고르는 동안에는 모둠이 한 명뿐일 수 있으므로 화면은 그대로 두고 저장만 한다 */
+function pickHeroTeamT(){
+  const by = {};
+  document.querySelectorAll('#hero-teams-t [data-hero-team]').forEach(s => { const t = Number(s.value); if(t) (by[t] = by[t] || []).push(Number(s.dataset.heroTeam)); });
+  saveHeroTeamsT(Object.keys(by).map(Number).sort((a, b) => a - b).map(t => ({n: t + '모둠', m: by[t]})), true);
+}
+async function readHeroTeamsT(){
+  try {
+    const s = await window._fsGetDoc(window._fsDoc(window._db, 'classrooms', TESK_ROOM, 'data', 'pesk-quiz-summary'));
+    _heroTeamProgT = (s.exists() && s.data().value) || {};
+    renderHeroTeamsT();
+  } catch(e){ showToast('❌ 읽지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'); }
 }
 async function saveHeroGradeT(){
   const grade = Number(document.getElementById('hero-grade-t')?.value) || 5, term = Number(document.getElementById('hero-term-t')?.value) || 1;
@@ -5599,6 +5655,22 @@ function renderClassLinksT(){
     load, save, toast: showToast, activity: m => { try{ addActivity(m); }catch(_e){} }
   });
 }
+/* 🪙 누가 메소를 용사 금화로 얼마나 바꿨는지 */
+async function heroGoldListT(){
+  const box = document.getElementById('hero-gold-list-t');
+  if(!box || !window.HeroGold) return;
+  if(box.innerHTML){ box.innerHTML = ''; return; }
+  const cn = escHtml(settings.currencyName || '메소'), n = v => Number(v || 0).toLocaleString();
+  try {
+    const s = await window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data','pesk-avatars'));
+    const L = window.HeroGold.classList(s.exists() ? s.data().value : {}, students);
+    box.innerHTML = L.length
+      ? '<div class="table-wrap" style="margin-top:8px;overflow-x:auto;"><table><thead><tr><th>학생</th><th>낸 ' + cn + '</th><th>받은 금화</th><th>번수</th><th>마지막</th></tr></thead><tbody>'
+        + L.map(r => '<tr><td>' + escHtml(r.num + '. ' + r.name) + '</td><td>' + n(r.m) + '</td><td>' + n(r.g) + '</td><td>' + r.n + '</td><td>' + (r.at ? new Date(r.at).toLocaleDateString('ko-KR') : '-') + '</td></tr>').join('')
+        + '</tbody></table></div>'
+      : '<p class="insight-help" style="margin:8px 0 0;">아직 바꾼 학생이 없어요.</p>';
+  } catch(e){ box.innerHTML = '<p class="insight-help" style="margin:8px 0 0;">읽지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.</p>'; }
+}
 function savePeskFeaturesT(input){
   const box = document.getElementById('pesk-features-panel');
   if(!box) return;
@@ -5607,14 +5679,23 @@ function savePeskFeaturesT(input){
   if(box.querySelector('[data-feat-write-first]')?.checked) next.writeFirst = true;
   if(box.querySelector('[data-feat-arca]')?.checked) next.arcaBeta = true;
   if(box.querySelector('[data-feat-hero]')?.checked) next.heroBeta = true;
+  const heroGoldEl = box.querySelector('[data-feat-hero-gold]');
+  if(heroGoldEl && !heroGoldEl.checked) next.heroGold = false;
   const heroPart = Number(box.querySelector('[data-feat-hero-part]')?.value) || 0;
   if(heroPart >= 1 && heroPart <= 12) next.heroPart = heroPart;
   const units = (load('pesk-features', {}) || {}).heroUnits;   // 단원은 saveHeroUnitsT 가 따로 저장
   if(Array.isArray(units) && units.length) next.heroUnits = units;
+  const teams = (load('pesk-features', {}) || {}).heroTeams;   // 모둠은 saveHeroTeamsT 가 따로 저장
+  if(Array.isArray(teams) && teams.length) next.heroTeams = teams;
   save('pesk-features', next);
   if(input && input.hasAttribute('data-feat-hero-part')){
     showToast(heroPart ? '📖 「내가 용사일까?」 ' + heroPart + '부까지 열었어요 — 레벨이 되는 학생은 넘어갈 수 있어요' : '📖 「내가 용사일까?」 부 제한을 없앴어요');
     addActivity('📱 내가 용사일까? 열린 부 ' + (heroPart ? heroPart + '부까지' : '제한 없음'));
+    return;
+  }
+  if(input && input.hasAttribute('data-feat-hero-gold')){
+    showToast(input.checked ? '🪙 용사 금화로 바꾸기를 켰어요' : '🪙 용사 금화로 바꾸기를 껐어요 — 이미 바꾼 금화는 그대로 쓸 수 있어요');
+    addActivity('📱 용사 금화로 바꾸기 ' + (input.checked ? '켜기' : '끄기'));
     return;
   }
   if(input && input.hasAttribute('data-feat-hero')){
@@ -6888,7 +6969,7 @@ function computeClassMoneyStats(logRows=econLogsAll){
     const type = String(l.type||'');
     if(type==='teacher_adjust' && Number(l.delta||0)>0) issuedMoney += Number(l.delta||0);
     if(type==='quiz_reward') issuedMoney += Math.abs(Number(l.delta||0));
-    if(type==='buy' || type==='shop_buy' || type==='avatar_buy'){
+    if(type==='buy' || type==='shop_buy' || type==='avatar_buy' || type==='hero_gold'){
       buyCount++;
       studentSpent += Math.abs(Number(l.delta||l.price||0));
     }
@@ -7639,6 +7720,7 @@ function _econTypeLabel(type){
     use:'🎫 물품 사용',
     shop_buy:'🛒 매점 구매',
     avatar_buy:'🧍 마이룸 꾸미기',
+    hero_gold:'🗡️ 용사 금화로 바꾸기',
     pet_care:'🐾 펫 돌보기',
     pet_job:'🎁 펫 심부름',
     quiz_reward:'🎓 모험 학습 관리 보상',
@@ -7720,7 +7802,7 @@ function _expectedAssetDeltaForLog(log){
   const type = String(log?.type||'');
   if(type.startsWith('teacher_force_recover_')) return null;
   if(type==='teacher_adjust') return delta;
-  if(type==='shop_buy' || type==='buy' || type==='avatar_buy') return -Math.abs(delta);
+  if(type==='shop_buy' || type==='buy' || type==='avatar_buy' || type==='hero_gold') return -Math.abs(delta);
   if(type==='quiz_reward') return Math.abs(delta);
   if(type==='shop_buy_xp') return 0;   // XP 결제 — 학급 화폐 변동 없음
   if(type==='shop_refund') return Math.abs(delta);
@@ -7856,7 +7938,7 @@ function computeStudentMoneyAuditRow(stu){
     .filter(l=>String(l.type||'')==='teacher_adjust' && Number(l.delta||0)<0)
     .reduce((s,l)=>s+Math.abs(Number(l.delta||0)),0);
   const shopSpent = rows
-    .filter(l=>['shop_buy','buy','avatar_buy'].includes(String(l.type||'')))
+    .filter(l=>['shop_buy','buy','avatar_buy','hero_gold'].includes(String(l.type||'')))
     .reduce((s,l)=>s+Math.abs(Number(l.delta||l.price||0)),0);
   const shopRefund = rows
     .filter(l=>String(l.type||'')==='shop_refund')
@@ -11716,7 +11798,7 @@ async function renderStats(){
       const logs = logSnap.exists()?(logSnap.data().value||[]):[];
       logCount = logs.length;
       logs.forEach(l=>{
-        if(l.type==='buy' || l.type==='shop_buy' || l.type==='avatar_buy'){
+        if(l.type==='buy' || l.type==='shop_buy' || l.type==='avatar_buy' || l.type==='hero_gold'){
           buyCount++;
           const itemName = l.itemName || l.meta?.itemName || l.detail || '상품';
           soldMap[itemName]=(soldMap[itemName]||0)+1;
@@ -16790,6 +16872,8 @@ function saveApiSettings(){
 <script src="shared/tesk-docs.js?v=20261228dc1"></script>
 <script src="shared/class-core.js?v=20261228cl1"></script>
 <script src="shared/tesk-class.js?v=20261228cl1"></script>
+<script src="shared/hero-gold.js?v=20261228hg1"></script>
+<script src="shared/hero-team.js?v=20261228ht1"></script>
 <script src="shared/tesk-peer-relations.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-analysis.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-class-ai.js?v=20261117b"></script>
