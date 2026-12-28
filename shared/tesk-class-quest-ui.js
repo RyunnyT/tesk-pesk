@@ -31,7 +31,7 @@ function classBossRewardSummaryT(){
 function bossPersonalRewardFormT(c){
   const items=shopItems.filter(x=>!x.bossReward && x.id);
   const tierOn = c.tiered || !c.roundId || !c.enabled;
-  return '<div class="form-editor-summary"><b>👤 보스 참여 학생 개인 보상</b><p class="insight-help">보스를 쓰러뜨리면 이번 판에 <b>참여한 날 수</b>에 따라 자동 지급해요. 하루 한 번 도전해서 피해를 주면 1일이에요. 접속 중이지 않은 참여자도 받습니다.</p>'
+  return '<div class="form-editor-summary"><b>👤 보스 참여 학생 개인 보상</b><p class="insight-help">보스를 쓰러뜨리면 이번 판에 <b>참여한 날 수</b>에 따라 자동 지급해요. 보스가 쓰러진 날 안에 싸운 학생은 늦게 싸웠어도 참여로 인정돼요. 하루 한 번 도전해서 피해를 주면 1일이에요. 접속 중이지 않은 참여자도 받습니다.</p>'
     + '<label class="qz-switch" style="margin:4px 0 8px;"><input type="checkbox" id="boss-tiered"'+(tierOn?' checked':'')+'> 🔥 참여일 단계 보상 사용 (무임승차 방지)</label>'
     + '<div class="qz-row">'
     + '<label class="qz-field"><span>기본 보상 기준 (참여일)</span><input class="form-input" id="boss-tier-mid" type="number" min="1" max="30" value="'+c.tierMid+'"><small>미만이면 칭호만</small></label>'

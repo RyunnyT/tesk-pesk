@@ -47,3 +47,43 @@ test('모험을 닫은 반: 모험으로만 할 수 있는 주간 퀘스트는 �
     assert.ok(q.length === 3 && !q.some(x => ['unit', 'revenge', 'adv_days', 'acc_days'].includes(x)));
   }
 });
+/* ── 쓰러진 날 안의 늦은 참여 (2026-12-28) ── */
+const Q = require('../shared/pesk-boss-quest.js');
+const KILL = '2026-12-23T03:00:00.000Z', SHOP = [{id: 'pencil', name: '연필', icon: '✏️'}, {id: 'pe', name: '체육', bossReward: true}];
+const settledRound = (o) => {
+  const c = Object.assign({enabled: true, roundId: 'b1', maxHp: 100, rewardXp: 50, rewardXpBonus: 30, rewardTitle: '함께', rewardItemId: 'pencil', rewardItemQty: 1}, o);
+  const p = Q.plan(c, {1: {xp: 0, boss: {roundId: 'b1', dmg: 120, days: [D]}}}, SHOP, [], KILL);
+  return {c, all: p.all, buys: p.buys};
+};
+const late = (s, num, a) => {
+  const n = RPG.normalizeBoss(s.c), done = s.all.__classBossQuest.rounds.b1;
+  const r = B.apply(RPG, n, RPG.bossState(n, s.all, [], D), s.all[num] || {xp: 7}, a, a.now || D, Q.killDay(done));
+  const j = r.status === 'added' ? Q.lateJoin(s.c, s.all.__classBossQuest, num, r.record, SHOP, s.buys) : null;
+  if(r.status === 'added') s.all[num] = j ? j.record : r.record;
+  if(j){ s.all.__classBossQuest = j.ledger; s.buys = j.buys; }
+  return {status: r.status, j};
+};
+test('쓰러진 날 늦게 싸운 아이: 경험치·칭호·개인 상품을 똑같이 한 번만', () => {
+  const s = settledRound(); assert.equal(s.buys.length, 2);
+  assert.equal(Q.killDay(s.all.__classBossQuest.rounds.b1), D);
+  assert.equal(late(s, 2, at()).status, 'added');
+  assert.equal(s.all[2].xp, 57); assert.deepEqual(s.all[2].boss.titles, ['b1:함께']);
+  assert.equal(s.buys.length, 3); assert.equal(s.buys[2].studentNum, 2); assert.equal(s.buys[2].itemName, '연필');
+  assert.deepEqual(s.all.__classBossQuest.rounds.b1.participants, [1, 2]);
+  assert.equal(late(s, 2, at()).status, 'dup'); assert.equal(s.all[2].xp, 57); assert.equal(s.buys.length, 3);
+  assert.equal(Q.plan(s.c, s.all, SHOP, s.buys).changed, false);
+});
+test('쓰러진 다음 날 싸운 것은 받지 않고, 쓰러진 날 싸워 다음 날 온 것은 받는다', () => {
+  const s = settledRound();
+  assert.equal(late(s, 2, at({day: '2026-12-24', now: '2026-12-24'})).status, 'expired');
+  assert.equal(late(s, 2, at({now: '2026-12-24'})).status, 'added'); assert.equal(s.all[2].xp, 57);
+});
+test('단계 보상: 늦게 온 날로 단계가 오르면 그 차이만 준다', () => {
+  const s = settledRound({tiered: true, tierMid: 2, tierTop: 3});
+  assert.equal(s.all[1].xp, 0); assert.equal(s.buys.length, 1); // 참여 1일 = 칭호만
+  late(s, 1, at({day: '2026-12-22'})); assert.equal(s.all[1].xp, 50); assert.equal(s.buys.length, 2);
+  late(s, 1, at({day: '2026-12-21'})); assert.equal(s.all[1].xp, 80); assert.equal(s.buys.length, 2);
+});
+test('참여자 명단이 없는 옛 정산에는 나중 참여를 받지 않는다', () => {
+  assert.equal(Q.killDay({at: KILL}), ''); assert.equal(Q.lateJoin({roundId: 'b1'}, {rounds: {b1: {at: KILL}}}, 2, {}, [], []), null);
+});

@@ -70,6 +70,40 @@
     result.changed = true;
     return result;
   }
+  /* 쓰러진 날(한국 날짜). 예전 정산(참여자 명단이 없는 판)은 '' — 나중 참여를 받지 않는다 */
+  function killDay(done){
+    const t = done && Array.isArray(done.participants) ? new Date(done.at) : null;
+    return t && !isNaN(t) ? t.toLocaleDateString('en-CA', {timeZone:'Asia/Seoul'}) : '';
+  }
+  /* 정산이 끝난 뒤, 쓰러진 날 안에 싸운 결과가 늦게 온 학생 한 명에게 보상을 준다.
+     보상은 정산 때 굳힌 것(done) 그대로, 이미 받은 단계보다 오른 만큼만 → 여러 번 불러도 한 번.
+     반환 null(줄 것 없음) 또는 {record, buys, granted, ledger} */
+  function lateJoin(cfgRaw, ledger, num, record, items, purchases, at = new Date().toISOString()){
+    const cfg = RPG.normalizeBoss(cfgRaw), round = cfg.roundId, done = ((ledger || {}).rounds || {})[round], key = String(num);
+    if(!killDay(done)) return null;
+    const had = Number((done.tiers || {})[key]) || (done.participants.map(Number).includes(Number(num)) ? 2 : 0);
+    const tier = RPG.bossTier(record && record.boss, {...cfg, tiered:!!done.tiered});
+    if(tier <= had) return null;
+    const boss = RPG.normalizeBossRec(record.boss), tag = round + ':' + done.rewardTitle, xp = Number(record.xp);
+    if(done.rewardTitle && !boss.titles.includes(tag)) boss.titles.push(tag);
+    const gain = (had < 2 && tier >= 2 ? Number(done.rewardXp) || 0 : 0) + (had < 3 && tier >= 3 ? Number(done.rewardXpBonus) || 0 : 0);
+    const buys = (Array.isArray(purchases) ? purchases : []).slice(), item = done.personalItem;
+    let granted = 0;
+    if(item && had < 2 && tier >= 2){
+      const id = 'personal-boss:' + [round,key,item.id].map(x => encodeURIComponent(String(x))).join(':');
+      if(!buys.some(p => p.id === id)){
+        const shop = (Array.isArray(items) ? items : []).find(x => x && String(x.id) === String(item.id));
+        buys.push({id,scope:'student',studentNum:Number(num),studentName:String(record.studentName||key+'번'),accountUid:String(record.accountUid||''),
+          itemId:String(item.id),itemName:String(item.name||'보스 참여 보상'),icon:String((shop && shop.icon)||'🎁'),
+          price:0,paidWith:'reward',source:'boss_quest',bossRound:round,bossName:done.bossName,
+          date:new Date(at).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}),createdAt:at,status:'pending',qty:item.qty});
+        granted = 1;
+      }
+    }
+    const participants = done.participants.map(Number).includes(Number(num)) ? done.participants : [...done.participants, Number(num)].sort((a, b) => a - b);
+    return {granted, buys, record:{...record, boss:{...(record.boss||{}),...boss}, xp:(Number.isFinite(xp)?Math.max(0,xp):0)+gain},
+      ledger:{...ledger, rounds:{...ledger.rounds, [round]:{...done, participants, tiers:{...(done.tiers||{}), [key]:tier}}}}};
+  }
   function complete(purchases, id, at = new Date().toISOString()){
     const rows = (purchases || []).map(p => ({...p}));
     const row = rows.find(p => p.id === id && p.scope === 'class' && p.source === 'boss_quest');
@@ -131,5 +165,5 @@
     });
     return output;
   }
-  return {GOAL_ID, rewards, awardId, plan, complete, settle, settleInTxn};
+  return {GOAL_ID, rewards, awardId, plan, killDay, lateJoin, complete, settle, settleInTxn};
 });

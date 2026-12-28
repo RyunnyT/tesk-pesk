@@ -31,7 +31,7 @@
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
 <script src="shared/hero-analytics.js?v=20261223twin1"></script>
 <script src="shared/pesk-hero-store.js?v=20261222two1"></script>
-<script src="shared/pesk-hero-boss.js?v=20261223boss1"></script>
+<script src="shared/pesk-hero-boss.js?v=20261228late1"></script>
 <script src="shared/pesk-hero-link.js?v=20261210link2"></script>
 <script src="shared/stock-list.js?v=20261116names"></script>
 <script src="shared/version.js?v=20261117a"></script>
@@ -54,7 +54,7 @@
 <script src="shared/pesk-progression.js?v=20261223hero1"></script>
 <script src="shared/economy-ownership.js?v=20260930bank1"></script>
 <script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
-<script src="shared/pesk-boss-quest.js?v=20261006split1"></script>
+<script src="shared/pesk-boss-quest.js?v=20261228late1"></script>
 <script src="shared/pesk-class-quest-ui.js?v=20261009fail1"></script>
 <link rel="stylesheet" href="shared/pesk-combat.css?v=20260918tablet1">
 <!-- Firebase SDK -->
@@ -2560,7 +2560,12 @@ function heroCatchUpOnce(){
 async function heroBossInfo(fresh){
   if(!window.PeskHeroBoss || !window.RPG || !peskFeatures.heroBeta || !featOn('boss')) return {on:false};
   if(fresh && window._db && roomId) receiveQuizProgress(withMyQuiz(await quizStore().loadSummary()));
-  return window.PeskHeroBoss.info(window.RPG, bossNow(), allQuizProgress || {}, Number(myStudentNum), qzToday());
+  return window.PeskHeroBoss.info(window.RPG, bossNow(), allQuizProgress || {}, Number(myStudentNum), qzToday(), heroBossKillDay(allQuizProgress, bossCfg));
+}
+/* 보스가 쓰러진 날. 아직 정산 전이면 undefined, 참여자 명단이 없는 옛 정산이면 '' */
+function heroBossKillDay(all, cfg){
+  const done = cfg && all && all.__classBossQuest?.rounds?.[cfg.roundId];
+  return done && window.PeskBossQuest ? window.PeskBossQuest.killDay(done) : undefined;
 }
 function heroBossKey(){ return 'hero-bossq@' + (String(roomId || 'room') + '-' + String(myStudentNum || 0)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60); }
 function heroBossQueue(key){ try { const q = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(q) ? q : []; } catch(e){ return []; } }
@@ -2572,7 +2577,7 @@ async function _heroBossSend(){
   rpgBusy = true; qzBusy = true;
   try {
     for(const at of heroBossQueue(key)){
-      await rpgMutateProgress((current, all, cfg) => B.apply(window.RPG, cfg, window.RPG.bossState(cfg, all, students), current, at, qzToday()).record);
+      await rpgMutateProgress((current, all, cfg) => B.apply(window.RPG, cfg, window.RPG.bossState(cfg, all, students), current, at, qzToday(), heroBossKillDay(all, cfg)).record);
       localStorage.setItem(key, JSON.stringify(heroBossQueue(key).filter(x => x.id !== at.id)));
     }
   } catch(e){ console.warn('보스 피해 올리기 실패 — 기기에 남겨 두고 다음에 다시', e); }
@@ -2784,10 +2789,10 @@ function buildTodayTasks(me){
   }
   // 우리 반 보스 — 용사를 켠 반은 용사의 「보스의 문」에서 잡는다
   try{
-    if(window.RPG && peskFeatures.heroBeta && featOn('boss') && bossOn() && !bossNow().cleared && !bossNow().failed){
+    if(window.RPG && peskFeatures.heroBeta && featOn('boss') && bossOn() && (!bossNow().cleared || heroBossKillDay(allQuizProgress, bossCfg) === today) && !bossNow().failed){
       const used = window.RPG.normalizeBossRec(qzState().boss), mine = used.roundId === bossCfg.roundId && used.days.includes(today);
-      tasks.push(mine ? {icon:'🗿', done:true, go:'openHero()', title:'오늘 보스 도전 완료', desc:'남은 체력 ' + bossNow().pct + '% · 내일 또 함께 때려요.'}
-        : {icon:'🗿', go:'openHero()', hot:true, title:'우리 반 보스에게 도전하기', desc:'용사에서 의뢰를 하나 끝내면 보스의 문이 열려요. 남은 체력 ' + bossNow().pct + '%'});
+      tasks.push(mine ? {icon:'🗿', done:true, go:'openHero()', title:'오늘 보스 도전 완료', desc:bossNow().cleared ? '우리 반이 보스를 물리쳤어요!' : '남은 체력 ' + bossNow().pct + '% · 내일 또 함께 때려요.'}
+        : {icon:'🗿', go:'openHero()', hot:true, title:'우리 반 보스에게 도전하기', desc:bossNow().cleared ? '보스가 쓰러졌어요! 오늘 안에 싸우면 함께한 것으로 인정돼요.' : '용사에서 의뢰를 하나 끝내면 보스의 문이 열려요. 남은 체력 ' + bossNow().pct + '%'});
     }
     if(window.RPG && featOn('hunt') && bossOn() && !bossNow().cleared && !bossNow().failed && todoOn('adventure')){
       const e = bossEntry();
@@ -8482,6 +8487,12 @@ async function rpgMutateProgress(change){
       const purchasesRef=window._fsDoc(db,'classrooms',roomId,'data','pesk-purchases');
       const [ss,ps]=await Promise.all([txn.get(shopRef),txn.get(purchasesRef)]);
       settled=await window.PeskBossQuest.settleInTxn(qs,qctx,cfg,ss.exists()?ss.data().value:[],ps.exists()?ps.data().value:[]);
+      // 이미 정산된 판에 늦게 온 참여(쓰러진 날 안에 싸움): 이번 저장으로 참여일이 늘었을 때만 본다
+      const dayN = r => window.RPG.normalizeBossRec(r && r.boss).days.length;
+      if(!settled && changed && window.PeskBossQuest.lateJoin && dayN(updated) > dayN(JSON.parse(before))){
+        const late=window.PeskBossQuest.lateJoin(cfg,all.__classBossQuest,myStudentNum,all[myStudentNum],ss.exists()?ss.data().value:[],ps.exists()?ps.data().value:[]);
+        if(late)settled={result:{buys:late.buys,granted:late.granted,changed:false,late:true},records:{[myStudentNum]:late.record},ledger:late.ledger};
+      }
       if(settled && settled.result.granted)txn.set(purchasesRef,{value:settled.result.buys,updatedAt:new Date().toISOString()});
     }
     const records=settled ? {...settled.records} : {};
@@ -8495,7 +8506,7 @@ async function rpgMutateProgress(change){
   if(result.summaryWritten)_quizSummaryDirty=false;
   if(result.dirty)markQuizSummaryDirty();
   _applyQuizProgress(result.all);_applyBossCfg(result.cfg);
-  if(result.settlement){applyClassBossPurchases(result.settlement.buys);myPurchases=result.settlement.buys.filter(recordBelongsToMe);if(result.settlement.changed)showFeedbackNotice('🎉 보스 처치! 참여자 개인 보상과 학급 전체 보상을 지급했어요.');}
+  if(result.settlement){applyClassBossPurchases(result.settlement.buys);myPurchases=result.settlement.buys.filter(recordBelongsToMe);if(result.settlement.changed)showFeedbackNotice('🎉 보스 처치! 참여자 개인 보상과 학급 전체 보상을 지급했어요.');else if(result.settlement.late)showFeedbackNotice('🎉 보스가 쓰러진 날 함께 싸웠어요! 참여로 인정돼 보상을 받았어요.');}
 }
 async function rpgReloadProgress(){
   try{

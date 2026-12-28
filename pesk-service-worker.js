@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v75-twin';
+const PESK_CACHE = 'pesk-shell-v76-bosslate';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -11,7 +11,7 @@ const PESK_ASSETS = [
   './math-types.js?v=20261223twin1',
   './quiz-rating.js?v=20260912mixed1',
   './rpg-monsters.js?v=20261009fail1',
-  './shared/pesk-boss-quest.js?v=20261006split1',
+  './shared/pesk-boss-quest.js?v=20261228late1',
   './shared/pesk-class-quest-ui.js?v=20261009fail1',
   './shared/pesk-writing-store.js?v=20261021sem1',
   './shared/pesk-quiz-store.js?v=20261006split1',
