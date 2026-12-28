@@ -31,6 +31,8 @@
 <script src="shared/writing-topics.js?v=20261222a"></script>
 <link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261001rel1">
 <link rel="stylesheet" href="shared/tesk-understanding.css?v=20261001su1">
+<link rel="stylesheet" href="shared/tesk-evals.css?v=20261228wk1">
+<link rel="stylesheet" href="shared/tesk-work.css?v=20261228wk1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
@@ -57,7 +59,7 @@
 <script src="shared/pesk-hero-boss.js?v=20261228late1"></script>
 <script src="shared/tesk-hero-analysis.js?v=20261223twin1"></script>
 <script src="shared/version.js?v=20261117a"></script>
-<script src="shared/class-erase.js?v=20261118a"></script>
+<script src="shared/class-erase.js?v=20261228ev1"></script>
 <script src="shared/student-auth-free-core.js?v=20260930free1"></script>
 <script src="shared/error-report.js?v=20261117a"></script>
 <script src="shared/site-notice.js?v=20261117a"></script>
@@ -1038,7 +1040,7 @@ input, textarea, select, [contenteditable] {
 </style>
 <script src="shared/tesk-jszip.min.js"></script>
 <script src="shared/tesk-xlsx.js?v=20261021"></script>
-<script src="shared/tesk-data-health.js?v=20261223twin1"></script>
+<script src="shared/tesk-data-health.js?v=20261228ev1"></script>
 <script src="shared/checklist-archive.js?v=20261021"></script>
 <script>
 window.addEventListener('error', function(e){
@@ -1069,11 +1071,13 @@ window.addEventListener('error', function(e){
     <button type="button" class="nav-item" onclick="goPage('writing')" data-page="writing"><span class="ni" data-icon="pen" aria-hidden="true"></span><span>글쓰기 지도</span><span class="badge" id="writing-badge" style="display:none;">0</span></button>
     <button type="button" class="nav-item" onclick="goPage('exam')" data-page="exam"><span class="ni" data-icon="file" aria-hidden="true"></span><span>시험지 분석기</span></button>
     <button type="button" class="nav-item" onclick="goPage('literacy')" data-page="literacy"><span class="ni" data-icon="book" aria-hidden="true"></span><span>오늘의 지문</span></button>
+    <button type="button" class="nav-item" onclick="goPage('evals')" data-page="evals"><span class="ni" data-icon="check" aria-hidden="true"></span><span>과정평가</span></button>
     <div class="nav-section-label">학생 이해</div>
     <button type="button" class="nav-item" onclick="window.resetCounselView&&resetCounselView();goPage('counsel')" data-page="counsel"><span class="ni" data-icon="chat" aria-hidden="true"></span><span>상담 기록</span><span class="badge" id="counsel-badge" style="display:none;">0</span></button>
     <button type="button" class="nav-item" onclick="goPage('friends')" data-page="friends"><span class="ni" data-icon="heart" aria-hidden="true"></span><span>친구관계 분석</span></button>
     <button type="button" class="nav-item" onclick="goPage('report')" data-page="report"><span class="ni" data-icon="chart" aria-hidden="true"></span><span>종합 보고서</span></button>
     <div class="nav-section-label">기록 · 행정</div>
+    <button type="button" class="nav-item" onclick="goPage('work')" data-page="work"><span class="ni" data-icon="book" aria-hidden="true"></span><span>업무</span></button>
     <button type="button" class="nav-item" onclick="goPage('records')" data-page="records"><span class="ni" data-icon="book" aria-hidden="true"></span><span>생활기록부</span></button>
     <button type="button" class="nav-item" onclick="goPage('ai-assist')" data-page="ai-assist"><span class="ni" data-icon="spark" aria-hidden="true"></span><span>교사 도우미</span></button>
   </nav>
@@ -1312,6 +1316,10 @@ window.addEventListener('error', function(e){
     </div>
 
     <!-- ── 시험지 분석기 ── -->
+    <div class="page" id="page-evals">
+      <div class="page-header"><div class="page-title">과정평가</div><div class="page-desc">수업 중에 누른 체크가 학기 말에 통지표 문장이 돼요. 학생 화면에는 보이지 않아요.</div></div>
+      <div id="evals-host"></div>
+    </div>
     <div class="page" id="page-literacy">
       <div class="page-header"><div>
         <div class="page-title">오늘의 지문</div>
@@ -1632,6 +1640,11 @@ window.addEventListener('error', function(e){
     <div class="page" id="page-missions" style="display:none;"></div>
 
     <!-- ── 교사 도우미 ── -->
+    <div class="page" id="page-work">
+      <div class="page-header"><div class="page-title">업무</div><div class="page-desc">한 번 한 일은 기억했다가 내년 이맘때 먼저 꺼내 드려요. 학급이 바뀌어도 남고, 선생님만 볼 수 있어요.</div></div>
+      <div id="work-host"></div>
+    </div>
+
     <div class="page" id="page-ai-assist">
       <div class="page-header"><div class="page-title">🏫 교사 도우미</div><div class="page-desc">공문서 · 계획서 · 품의 · 가정통신문을 AI로 초안 작성하고, 한글(HWPX) 양식을 채웁니다. 입력과 결과는 이 기기에 자동으로 임시저장돼요.</div></div>
 
@@ -2601,6 +2614,7 @@ async function eraseClassData(){
   const text = ClassErase.receipt({room:TESK_ROOM, className:name, result, at});
   try{ const blob=new Blob([text],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='학급삭제기록_'+name+'.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }catch(_e){}
   await openAppConfirmModal({title:'지웠어요', message:'지운 문서 '+result.done.length+'개'+(result.failed.length?' · 지우지 못한 것 '+result.failed.length+'개 (기록 파일에 적었어요)':'')+'.\n삭제 기록 파일을 내려받았어요. 확인을 누르면 처음 화면으로 가요.', submitText:'확인', cancelText:'닫기'});
+  try{ window.TeskEvals?.clearLocal(); }catch(_e){}
   ['tesk-room-id','tesk-school-classid'].forEach(k=>localStorage.removeItem(k));
   location.replace('landing.html');
 }
@@ -2647,7 +2661,7 @@ async function measureDataHealth(){
 }
 // 학생별로 나눠 저장한 자료(글쓰기·모험 기록·보관 로그)는 문서 하나가 아니라 재지 않는다.
 function dataHealthSizes(docs){
-  const skip = Object.keys(docs).filter(k=>k==='pesk-writings' || k==='pesk-quiz-progress' || k.startsWith('pesk-econ-archive') || k.startsWith('pesk-checklist-archive'));
+  const skip = Object.keys(docs).filter(k=>k==='pesk-writings' || k==='pesk-quiz-progress' || k==='tesk-evals' || k.startsWith('pesk-econ-archive') || k.startsWith('pesk-checklist-archive'));
   return {sizes:window.TeskDataHealth.toSizes(window.TeskDataHealth.report(docs, skip)), sizesAt:new Date().toISOString()};
 }
 
@@ -2953,7 +2967,7 @@ const BACKUP_DOC_KEYS = [...new Set([
   'pesk-writings','pesk-purchases','pesk-purchase-log','pesk-portfolios',
   'pesk-peer-survey','tesk-teacher-notif','tesk-stock-raw-prices',
   'pesk-avatars','pesk-avatar-prices','pesk-writing-topic','pesk-writing-duty','pesk-class-boss','pesk-quiz-config','pesk-quiz-progress',
-  'pesk-class-fund','pesk-auctions','pesk-econ-archive-index','pesk-checklist-archive-index'
+  'pesk-class-fund','pesk-auctions','pesk-econ-archive-index','pesk-checklist-archive-index','tesk-evals'
 ])];
 // 백업: 한 항목이라도 읽지 못하면 파일을 만들지 않습니다(빠진 백업을 성공으로 알리지 않기 위해).
 async function exportClassBackup(opts={}){
@@ -2987,6 +3001,7 @@ async function readClassBackupDocs(){
     for(const k of BACKUP_DOC_KEYS){
       try{
         if(k==='pesk-writings'){ docs[k]=await writingStore().load(); continue; }
+        if(k==='tesk-evals'){ const all=await window.TeskEvals.exportAll(); if(Object.keys(all).length) docs[k]=all; continue; }   // 과정평가 (classrooms/…/evals 문서들)
         if(k==='pesk-quiz-progress'){ docs[k]=await quizStoreT().loadAllFull(); continue; }   // 학생별 문서를 합친 전체 기록
         if(k==='pesk-checklist-archive-index'){   // 보관된 생활 체크 기록(월 단위 문서)도 함께 담는다
           const snap=await window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data',k));
@@ -3049,7 +3064,7 @@ async function importClassBackup(file){
   const st=document.getElementById('backup-status');
   if(st) st.textContent='복원 중...';
   try{
-    const docKeys=keys.filter(k=>k!=='pesk-writings' && k!=='pesk-quiz-progress');
+    const docKeys=keys.filter(k=>k!=='pesk-writings' && k!=='pesk-quiz-progress' && k!=='tesk-evals');
     const at=new Date().toISOString();
     await window._fsRunTxn(window._db, async (txn)=>{
       const refs = docKeys.map(k=>window._fsDoc(window._db,'classrooms',TESK_ROOM,'data',k));
@@ -3064,6 +3079,10 @@ async function importClassBackup(file){
     if(keys.includes('pesk-quiz-progress')){
       try{ await quizStoreT().restoreAll(payload.docs['pesk-quiz-progress']); }
       catch(e){ writingNote+=' (모험 기록은 복원하지 못했어요: '+e.message+')'; }
+    }
+    if(keys.includes('tesk-evals')){
+      try{ await window.TeskEvals.restoreAll(payload.docs['tesk-evals']); }
+      catch(e){ writingNote+=' (과정평가 기록은 복원하지 못했어요: '+e.message+')'; }
     }
     addActivity('♻️ 백업 파일로 학급 데이터 복원');
     showToast('✅ 복원 완료 ('+keys.length+'개 항목)'+writingNote+' — 잠시 후 새로고침해요');
@@ -4728,7 +4747,7 @@ function addActivity(msg){
 /* ══════════════════════════════════════
    페이지 전환
    ══════════════════════════════════════ */
-const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험지 분석기',literacy:'오늘의 지문',writing:'글쓰기 지도',
+const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험지 분석기',literacy:'오늘의 지문',evals:'과정평가',work:'업무',writing:'글쓰기 지도',
   counsel:'상담 기록',friends:'친구관계 분석',report:'종합 보고서',
   points:'포인트 지급',economy:'학급 경제',missions:'미션 & 배지','ai-assist':'교사 도우미',records:'생활기록부',stats:'학급 통계',
   checklist:'생활 체크리스트',links:'링크판',adventure:'용사 학습',myroom:'마이룸 관리',workspace:'설정 · 연동'};
@@ -4781,7 +4800,7 @@ function renderPage(id){
   const r={home:renderHome,students:renderStudents,points:renderPoints,economy:renderEconomy,
     missions:renderMissions,'ai-assist':renderAiAssist,records:renderRecords,stats:renderStats,
     exam:renderExam,writing:renderWriting,counsel:renderCounsel,friends:renderFriends,report:renderReport,
-    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();if(_fileTabNow.life==='seats')_fileTabHooks.life('seats');},links:renderClassLinksT,adventure:()=>_fileTabHooks.adv(_fileTabNow.adv||'hero'),literacy:renderLiteracy,myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
+    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();if(_fileTabNow.life==='seats')_fileTabHooks.life('seats');},links:renderClassLinksT,adventure:()=>_fileTabHooks.adv(_fileTabNow.adv||'hero'),literacy:renderLiteracy,work:()=>window.TeskWork?.open(),evals:()=>window.TeskEvals?.open(),myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
   if(r[id]) r[id]();
   // 보고서·생활기록부·통계는 학년 전체 글이 필요하다 — 이번 학기만 받은 상태면 전체를 받은 뒤 다시 그린다
   if(['report','records','stats'].includes(id) && writingsScope !== 'all'){
@@ -5782,7 +5801,7 @@ function buildHomeTodoRows({unreadWritings=0, pendingCounsels=0}){
     {page:'economy', icon:'bank', title:'상점 사용 승인', desc:'학생이 물건 사용 승인을 기다리고 있어요.', count:approvals},
     {page:'records', icon:'book', title:'생활기록부 AI 초안 검토', desc:names(drafts.map(nameOf)) + ' · 초안을 확인하고 적용해 주세요.', count:drafts.length}
   ];
-  return rows.filter(r=>r.count>0);
+  return [...rows.filter(r=>r.count>0), ...(window.TeskWork?.homeRows()||[])];
 }
 /* Ctrl+K 검색에서 학생 이름·번호로 찾기 → 종합 보고서에서 그 학생을 연다 */
 function searchStudentsForMenu(q){
@@ -16258,7 +16277,7 @@ async function deleteStudent(num){
   if(!s) return;
   if(!await openAppConfirmModal({
     title:'학생 및 관련 데이터 삭제',
-    message:`${s.num}번 ${s.name} 학생을 정말 삭제할까요?\n\n학생의 모든 데이터(계정, 배지, 포트폴리오, 글쓰기, 상담, 생활기록부, 시험 결과, 체크 기록, 직업, 구매 기록 등)가 함께 삭제됩니다.\n이 작업은 되돌릴 수 없어요.`,
+    message:`${s.num}번 ${s.name} 학생을 정말 삭제할까요?\n\n학생의 모든 데이터(계정, 배지, 포트폴리오, 글쓰기, 상담, 생활기록부, 과정평가, 시험 결과, 체크 기록, 직업, 구매 기록 등)가 함께 삭제됩니다.\n이 작업은 되돌릴 수 없어요.`,
     submitText:'삭제',
     danger:true
   })) return;
@@ -16277,6 +16296,7 @@ async function deleteStudent(num){
   await step('교사 등록 글쓰기', ()=>{ const n=writings.length; writings=writings.filter(keep); if(writings.length!==n) save('tesk-writings', writings); });
   await step('교우관계', ()=>{ const n=friendData.length; friendData=friendData.filter(keep); if(friendData.length!==n) save('tesk-friends', friendData); });
   await step('관찰 기록', ()=>{ if(window.TeskObservations) TeskObservations.removeStudent(num); });
+  await step('과정평가', async ()=>{ if(window.TeskEvals) await TeskEvals.removeStudent(num); });
   await step('생활기록부', ()=>{
     if(records[num]||records[String(num)]){ delete records[num]; delete records[String(num)]; save('tesk-records', records); }
     if(typeof _dropRecordHistory==='function') _dropRecordHistory([num]);
@@ -16715,8 +16735,8 @@ function saveApiSettings(){
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
 <link rel="stylesheet" href="shared/tesk-workspace.css?v=20261222b">
-<script src="shared/tesk-workspace.js?v=20261217tabs"></script>
-<script src="shared/tesk-hwpx.js?v=20261223a"></script>
+<script src="shared/tesk-workspace.js?v=20261228wk1"></script>
+<script src="shared/tesk-hwpx.js?v=20261228ev1"></script>
 <script src="shared/tesk-form-editor.js?v=20260927ref"></script>
 <script src="shared/tesk-student-insights.js?v=20261222a"></script>
 <script src="shared/tesk-peer-portfolio.js?v=20260930find"></script>
@@ -16726,6 +16746,14 @@ function saveApiSettings(){
 <script src="shared/student-understanding-ai.js?v=20261001su1"></script>
 <script src="shared/tesk-observations.js?v=20261001su1"></script>
 <script src="shared/tesk-understanding.js?v=20261217tabs"></script>
+<script src="shared/eval-core.js?v=20261228ev1"></script>
+<script src="shared/eval-plan.js?v=20261228ev1"></script>
+<script src="shared/hwp-read.js?v=20261228ev1"></script>
+<script src="shared/eval-store.js?v=20261228wk1"></script>
+<script src="shared/tesk-evals.js?v=20261228ev1"></script>
+<script src="shared/work-core.js?v=20261228wk1"></script>
+<script src="shared/work-files.js?v=20261228wk1"></script>
+<script src="shared/tesk-work.js?v=20261228wk1"></script>
 <script src="shared/tesk-peer-relations.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-analysis.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-class-ai.js?v=20261117b"></script>

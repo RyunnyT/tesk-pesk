@@ -1,6 +1,6 @@
 /* 학급 자료 완전 삭제 — 교사 설정의 [학급 자료 모두 지우기].
    지우는 것: classrooms/{학급}/data/* 와 그 하위 문서(글·글 수정본·학생별 모험 기록), studentAuth, studentLogins(아이디로 계산),
-             peer-support(사회성 평정·학생별 지원 기록), info/meta, classCodes/{코드}(규칙상 허용될 때).
+             peer-support(사회성 평정·학생별 지원 기록), evals(과정평가), info/meta, classCodes/{코드}(규칙상 허용될 때).
    Firestore 는 하위 문서를 자동으로 지우지 않으므로 아는 경로를 하나씩 지운다.
    plan(...) 은 지울 경로 목록만 만드는 순수 함수(테스트용), run(...) 이 실제로 지운다. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.ClassErase=factory();})(typeof window!=='undefined'?window:globalThis,function(){
@@ -36,6 +36,7 @@ async function run({fs, db, room, classCode, studentNums=[], loginKeys=[], onPro
   for(const parent of ['social-skills',...studentNums.map(n=>'num-'+n)]){
     for(const id of await list(['classrooms',room,'peer-support',parent,'entries']))await del(['classrooms',room,'peer-support',parent,'entries',id]);
   }
+  for(const id of await list(['classrooms',room,'evals']))await del(['classrooms',room,'evals',id]);
   // 4) 학급 정보와 학급 코드
   await del(['classrooms',room,'info','meta']);
   if(classCode)await del(['classCodes',String(classCode)]);

@@ -295,5 +295,32 @@
     }
     return {text:lines.join('\n'),...found};
   }
-  window.TeskHwpx={open,readText,equationText,build,validatePatches,parse,paragraphText};
+  /* 표를 칸 배열로 읽는다: [{title, rows:[[글자,…],…]}]. 합친 칸은 차지하는 자리마다 같은 글자를 넣고, title 은 앞 표와 이 표 사이의 문단들이다.
+     평가계획서 읽기(shared/eval-plan.js)에서 쓴다. 표 안의 표는 따로 한 표로 읽는다. */
+  async function readTables(input){
+    const {zip,paths}=await openPackage(input),out=[];let length=0;
+    for(const path of paths){
+      const xml=await zip.file(path).async('string');length+=xml.length;
+      if(length>LIMIT)throw new Error('본문이 너무 커서 처리할 수 없어요. 파일을 나눠주세요.');
+      const doc=parse(xml);let before=[];
+      for(const p of elements(doc,'p')){
+        const cell=ancestor(p,'tc');
+        if(!cell){const text=paragraphText(p).trim();if(text)before=[...before.slice(-3),text];}
+        for(const tbl of own(p,'tbl')){
+          const cells=elements(tbl,'tc').filter(c=>ancestor(c,'tbl')===tbl),rows=[];
+          for(const tc of cells){
+            const pick=name=>elements(tc,name).find(n=>ancestor(n,'tc')===tc),addr=pick('cellAddr'),span=pick('cellSpan');
+            const r=Number(addr?.getAttribute('rowAddr')||0),c=Number(addr?.getAttribute('colAddr')||0);
+            const rs=Math.min(500,Number(span?.getAttribute('rowSpan'))||1),cs=Math.min(100,Number(span?.getAttribute('colSpan'))||1);
+            const text=elements(tc,'p').filter(x=>ancestor(x,'tc')===tc).map(paragraphText).map(s=>s.trim()).filter(Boolean).join('\n');
+            for(let i=r;i<r+rs;i++)for(let j=c;j<c+cs;j++)(rows[i]||=[])[j]=text;
+          }
+          out.push({title:cell?'':before.join('\n'),rows:Array.from(rows,x=>Array.from(x||[],v=>v??''))});
+          if(!cell)before=[];
+        }
+      }
+    }
+    return out;
+  }
+  window.TeskHwpx={open,readText,readTables,equationText,build,validatePatches,parse,paragraphText};
 })();

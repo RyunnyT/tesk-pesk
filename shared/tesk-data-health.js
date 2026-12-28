@@ -10,7 +10,7 @@ const LABELS = {
   'tesk-settings':'학급 설정','tesk-students':'학생 명단·포인트','tesk-missions':'미션','tesk-shop':'상점 물품',
   'tesk-lessons':'수업 자료','tesk-jobs':'직업','tesk-records':'생활기록부(누가기록)','tesk-exams':'시험',
   'tesk-writings':'교사 등록 글','tesk-counsels':'상담 기록','tesk-counsel-requests':'상담 신청',
-  'tesk-friends':'친구 관계','tesk-observations':'관찰 기록','tesk-seats':'자리 배치','tesk-activities':'최근 활동',
+  'tesk-friends':'친구 관계','tesk-evals':'과정평가','tesk-observations':'관찰 기록','tesk-seats':'자리 배치','tesk-activities':'최근 활동',
   'tesk-accounts':'학생 계정','tesk-stock-prices':'주식 시세','tesk-portfolios':'주식 보유(교사)','tesk-taxes':'세금',
   'tesk-student-badges':'학생 배지','tesk-cal-events':'학급 일정','tesk-quick-points':'빠른 포인트',
   'tesk-checklist-items':'체크리스트 항목','tesk-challenges':'도전 과제','tesk-challenge-awards':'도전 보상',

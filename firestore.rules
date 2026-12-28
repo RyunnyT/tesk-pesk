@@ -207,6 +207,12 @@ service cloud.firestore {
           'lastSchoolCode', 'lastClassId', 'lastRoomUpdatedAt'
         ]));
       allow delete: if isMaster();
+
+      // 업무 기억: 사업, 한 줄 실적, 문서 목록과 내용, 자기실적평가서. 선생님 본인만 읽고 쓴다 (shared/tesk-work.js).
+      function isOwnWork() { return isSignedIn() && uid == myUid() && (isMaster() || isApprovedTeacher()); }
+      match /work/{docId} { allow read, write: if isOwnWork(); }
+      match /workText/{docId} { allow read, write: if isOwnWork(); }
+      match /workFile/{docId} { allow read, write: if isOwnWork(); }
     }
 
     match /classrooms/{roomId} {
@@ -230,6 +236,11 @@ service cloud.firestore {
 
       // Teacher observation/support history is separate from public student data.
       match /peer-support/{studentKey}/entries/{entryId} {
+        allow read, write: if isMaster() || ownsRoom(roomId);
+      }
+
+      // 과정평가: 평가 항목, 학생별 체크, 통지표 문장. 교사만 읽고 쓴다 (shared/eval-store.js).
+      match /evals/{docId} {
         allow read, write: if isMaster() || ownsRoom(roomId);
       }
 

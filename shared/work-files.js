@@ -1,0 +1,81 @@
+/* 업무 문서 보관함의 파일 쪽: 컴퓨터의 업무 폴더 살펴보기, 글 읽기, 글과 작은 원본을 서버에 올리기.
+   원본 파일은 읽기만 하고 옮기거나 고치거나 지우지 않습니다.
+   이 기기: IndexedDB 'tesk-work' (글 내용, 폴더 연결, 아직 못 올린 것) / 서버: users/{선생님}/workText·workFile */
+(function(root){
+'use strict';
+const DOCS=/\.(hwpx?|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,MAX_KEEP=650*1024,MAX_TEXT=200000;
+const localDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function openDb(){return new Promise((ok,no)=>{const r=indexedDB.open('tesk-work',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
+const b64=async file=>{const b=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s);};
+async function zipText(file,pick){await TeskForm.ensureZip();const z=await JSZip.loadAsync(await file.arrayBuffer()),out=[];
+ for(const n of Object.keys(z.files).filter(n=>pick.test(n)).sort())out.push((await z.file(n).async('string')).replace(/<\/(w:p|a:p|si|row)>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
+ return out.join('\n');}
+/* 글과 표를 읽는다. 못 읽는 종류면 빈 글 */
+async function read(file){
+ const n=file.name.toLowerCase();if(file.size>MAX_READ)return {text:'',why:'파일이 커서 이름만 넣어요'};
+ if(n.endsWith('.hwp')){const r=await HwpRead.read(await file.arrayBuffer());return {text:r.text,tables:r.tables};}
+ if(n.endsWith('.hwpx')){await TeskForm.ensureZip();const r=await TeskHwpx.readText(file);return {text:r.text,tables:await TeskHwpx.readTables(file)};}
+ if(n.endsWith('.pdf'))return {text:await _extractPdfText(file)};
+ if(n.endsWith('.txt'))return {text:await file.text()};
+ if(n.endsWith('.docx'))return {text:await zipText(file,/^word\/document\.xml$/)};
+ if(n.endsWith('.xlsx'))return {text:await zipText(file,/^xl\/sharedStrings\.xml$/)};
+ if(n.endsWith('.pptx'))return {text:await zipText(file,/^ppt\/slides\/slide\d+\.xml$/)};
+ return {text:'',why:'이 종류는 이름만 넣어요'};
+}
+function create({uid,fs,db,onChange=()=>{}}){
+ let conn=null,running=null,state='idle';
+ const box=async(mode,fn)=>{const d=await(conn||=openDb()),tx=d.transaction('kv',mode),s=tx.objectStore('kv'),r=fn(s);return new Promise((ok,no)=>{tx.oncomplete=()=>ok(r&&r.result);tx.onerror=tx.onabort=()=>no(tx.error);});};
+ const K=(k,id='')=>uid+'|'+k+'|'+id,get=(k,id)=>box('readonly',s=>s.get(K(k,id))),set=(k,id,v)=>box('readwrite',s=>s.put(v,K(k,id))),del=(k,id)=>box('readwrite',s=>s.delete(K(k,id)));
+ const ids=async k=>{const p=K(k);return (await box('readonly',s=>s.getAllKeys(IDBKeyRange.bound(p,p+'\uffff')))).map(x=>x.slice(p.length));};
+ const at=(col,id)=>{const f=fs();return f.doc(db(),'users',uid,col,id);};
+ const denied=e=>/permission|insufficient/i.test(String(e&&(e.code||e.message)||e));
+ /* 폴더: 한 번 고르면 기억한다. 브라우저가 다시 물어볼 수 있다 */
+ async function pickFolder(){const h=await root.showDirectoryPicker({id:'tesk-work',mode:'read'});await set('folder','',h);return h;}
+ const folder=()=>get('folder','').catch(()=>null);
+ async function allow(h){if(!h.queryPermission)return true;if(await h.queryPermission({mode:'read'})==='granted')return true;return await h.requestPermission({mode:'read'})==='granted';}
+ async function scan(h,max=3000){
+  const out=[];let more=false;
+  async function walk(dir,path,depth){for await(const [name,e] of dir.entries()){
+   if(out.length>=max){more=true;return;}if(/^(\.|~\$)/.test(name)&&e.kind==='directory')continue;
+   if(e.kind==='directory'){if(depth<6)await walk(e,path+name+'/',depth+1);continue;}
+   if(!DOCS.test(name)||name.startsWith('~$'))continue;
+   const f=await e.getFile();out.push({name,path:path+name,size:f.size,modified:localDay(f.lastModified),mt:f.lastModified,file:f});}}
+  await walk(h,h.name+'/',0);return {list:out,more};
+ }
+ const fromInput=files=>[...files].filter(f=>DOCS.test(f.name)&&!f.name.startsWith('~$')).map(f=>({name:f.name,path:f.webkitRelativePath||f.name,size:f.size,modified:localDay(f.lastModified),mt:f.lastModified,file:f}));
+ /* 글을 이 기기에 두고, 서버에 올릴 것을 줄 세운다 */
+ async function keep(id,{name,text,file}){
+  const t=String(text||'').slice(0,MAX_TEXT);await set('text',id,t);
+  await set('up',id,{name,t,file:file&&file.size<=MAX_KEEP?file:null});upload();
+ }
+ const text=async id=>{const t=await get('text',id);return t===undefined?null:t;};
+ async function fetchText(id){const f=fs();if(!f)return null;const s=await f.getDoc(at('workText',id));if(!s.exists())return null;const t=String(s.data().t||'');await set('text',id,t);return t;}
+ /* 다른 기기에서 넣은 문서의 글을 한 번씩만 받아 온다 */
+ async function sync(all,every=()=>{}){const have=new Set(await ids('text'));let n=0;for(const id of all){if(have.has(id))continue;try{if(await fetchText(id)!==null)n++;}catch(e){if(denied(e))return n;break;}every(n);}return n;}
+ async function texts(){const m=new Map();for(const id of await ids('text'))m.set(id,await get('text',id));return m;}
+ async function uploadNow(){
+  const f=fs(),list=await ids('up');if(!list.length){state='idle';onChange();return true;}if(!f){state='waiting';onChange();return false;}
+  state='saving';onChange();
+  for(const id of list){const u=await get('up',id);if(!u)continue;
+   try{await f.setDoc(at('workText',id),{t:u.t,name:u.name,at:new Date().toISOString()});
+    if(u.file)await f.setDoc(at('workFile',id),{b:await b64(u.file),name:u.name,size:u.file.size});
+    // 올리는 사이 새로 고친 파일이 들어왔으면 그것도 올려야 하므로 지우지 않는다
+    const now=await get('up',id);if(now&&now.t===u.t&&now.file?.size===u.file?.size&&now.file?.lastModified===u.file?.lastModified)await del('up',id);
+   }catch(e){state=denied(e)?'denied':'waiting';onChange();return false;}}
+  state='idle';onChange();return true;
+ }
+ function upload(){if(!running)running=uploadNow().catch(e=>{state='waiting';console.warn('업무 문서 올리기 실패',e);return false;}).finally(()=>{running=null;});return running;}
+ const status=async()=>({state,pending:(await ids('up')).length});
+ /* 원본: 서버에 둔 작은 파일 → 업무 폴더 */
+ async function original(id,entry){
+  const wait=await get('up',id);if(wait?.file)return wait.file;
+  const h=await folder();
+  if(h&&entry.path&&entry.path.startsWith(h.name+'/')&&await allow(h)){try{const p=entry.path.split('/').slice(1),n=p.pop();let d=h;for(const x of p)d=await d.getDirectoryHandle(x);return await(await d.getFileHandle(n)).getFile();}catch(_e){}}
+  const f=fs();if(f){const s=await f.getDoc(at('workFile',id));if(s.exists()){const b=atob(s.data().b),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],entry.name);}}
+  return null;
+ }
+ async function remove(id){await del('text',id);await del('up',id);const f=fs();if(f)for(const c of ['workText','workFile'])await f.deleteDoc(at(c,id));}
+ return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove};
+}
+root.WorkFiles={create,read,DOCS,canPick:()=>typeof root.showDirectoryPicker==='function'};
+})(window);

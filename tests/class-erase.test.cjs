@@ -13,7 +13,7 @@ function fakeFs(paths){
 test('학급의 모든 문서와 하위 문서를 지우고, 못 지운 것은 기록한다',async()=>{
   const R='classrooms/r1/';
   const f=fakeFs([R+'data/tesk-students',R+'data/pesk-writings',R+'data/pesk-writings/items/w1',R+'data/pesk-writings/items/w1/revisions/1',
-    R+'data/pesk-quiz-progress/students/3',R+'studentAuth/u1',R+'studentLogins/k1',R+'peer-support/num-3/entries/e1',R+'peer-support/social-skills/entries/3',R+'info/meta','classCodes/123456','classrooms/r2/data/tesk-students']);
+    R+'data/pesk-quiz-progress/students/3',R+'studentAuth/u1',R+'studentLogins/k1',R+'peer-support/num-3/entries/e1',R+'peer-support/social-skills/entries/3',R+'evals/items-2026',R+'info/meta','classCodes/123456','classrooms/r2/data/tesk-students']);
   const out=await E.run({fs:f.api,db:{},room:'r1',classCode:'123456',studentNums:[3],loginKeys:['k1']});
   assert.deepEqual([...f.store].sort(),['classCodes/123456','classrooms/r2/data/tesk-students'],'다른 학급은 그대로');
   assert.ok(f.deleted.indexOf(R+'data/pesk-writings/items/w1/revisions/1')<f.deleted.indexOf(R+'data/pesk-writings/items/w1'),'하위 문서부터');
