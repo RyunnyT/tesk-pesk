@@ -28,7 +28,7 @@ if exist "%~dp0shared" (
 )
 
 echo [3/6] PWA 자산(매니페스트/서비스워커/아이콘) + 아바타 스프라이트 복사...
-for %%A in (pesk-manifest.json pesk-service-worker.js pesk-icon-192.png pesk-icon-512.png pesk-icon.svg avatar-sprites.js avatar-extras.js avatar-female.js pet-sprites.js boss-sprites.js quiz-bank.js math-types.js quiz-rating.js rpg-monsters.js) do (
+for %%A in (pesk-manifest.json pesk-service-worker.js pesk-icon-192.png pesk-icon-512.png pesk-icon.svg avatar-sprites.js avatar-extras.js avatar-female.js pet-sprites.js boss-sprites.js quiz-bank.js math-types.js rpg-monsters.js) do (
     if exist "%~dp0%%A" copy "%~dp0%%A" "%DEPLOY_DIR%\" >nul
 )
 rem 마이룸 캐릭터 PixelLab 그림 (shared/pesk-av-pixel.js)

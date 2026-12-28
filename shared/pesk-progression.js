@@ -15,7 +15,7 @@ function parse(date){const [y,m,d]=String(date).split('-').map(Number);return ne
 function addDays(date,n){const d=parse(date);d.setDate(d.getDate()+n);return ymd(d);}
 
 /* ── 조각 ── */
-const FRAGS={know:{icon:'📖',name:'지식 조각',from:'오늘의 지문'},grit:{icon:'🔁',name:'극복 조각',from:'복수 몬스터'},brave:{icon:'🔥',name:'용기 조각',from:'보스·모험'}};
+const FRAGS={know:{icon:'📖',name:'지식 조각',from:'오늘의 지문'},grit:{icon:'🔁',name:'극복 조각',from:'용사에서 틀린 문제 되찾기'},brave:{icon:'🔥',name:'용기 조각',from:'보스'}};
 const FRAG_IDS=Object.keys(FRAGS);
 function normFrags(raw){const r=(raw&&typeof raw==='object')?raw:{};const o={};FRAG_IDS.forEach(k=>o[k]=int(r[k],0,9999,0));return o;}
 function addFrags(frags,gain){const o=normFrags(frags);FRAG_IDS.forEach(k=>o[k]=Math.min(9999,o[k]+int(gain&&gain[k],0,999,0)));return o;}
@@ -90,13 +90,9 @@ function bumpWeek(wk,today,{correct=false,unitKey='',revenge=false}={}){
 
 /* ── 주간 퀘스트 ── 학생마다 무작위 3개 (선생님이 켠 종류 중에서). 선생님이 고정한 퀘스트는 모두에게 먼저 들어간다 */
 const QUESTS={
-  unit:{icon:'📐',name:'모험 문제 맞히기',unitName:'{unit} 문제 맞히기',target:15,reward:{brave:2}},
   lit_done:{icon:'📖',name:'오늘의 지문 완료',target:2,reward:{know:3},needs:'literacy'},
   lit_perfect:{icon:'💯',name:'지문 처음 채점에서 다 맞히기',target:1,reward:{know:2},needs:'literacy'},
-  revenge:{icon:'🔁',name:'복수 몬스터 처치',target:3,reward:{grit:2}},
-  boss_days:{icon:'🤝',name:'보스 참여',target:3,reward:{brave:2},needs:'boss',unit:'일'},
-  adv_days:{icon:'📅',name:'모험 출석',target:4,reward:{brave:2},unit:'일'},
-  acc_days:{icon:'🎯',name:'정답률 80% 이상인 날 (10문제 이상)',target:2,reward:{grit:2},unit:'일'}
+  boss_days:{icon:'🤝',name:'보스 참여',target:3,reward:{brave:2},needs:'boss',unit:'일'}
 };
 const QUEST_IDS=Object.keys(QUESTS);
 function normalizeQuestCfg(raw){
@@ -112,20 +108,18 @@ function normalizeQuestCfg(raw){
   return {enabled:r.enabled!==false,count:int(r.count,1,5,3),types,pinned,unitKeys,unitLabel:String(r.unitLabel||'').slice(0,40)};
 }
 function rng(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
-/* ctx: {literacy, boss, noHunt} — 이번 주에 열려 있는 활동만 퀘스트로 낸다. noHunt = 모험을 닫은 반(용사로 옮김) */
-const HUNT_QUESTS=['unit','revenge','adv_days','acc_days'];
+/* ctx: {literacy, boss} — 이번 주에 열려 있는 활동만 퀘스트로 낸다. 모험 문제로 하던 퀘스트 4개는 모험과 함께 뺐다(2026-12-28) */
 function pickQuests(cfgRaw,week,studentKey,ctx={}){
   const cfg=normalizeQuestCfg(cfgRaw);
   if(!cfg.enabled)return [];
-  const ok=id=>cfg.types[id].on&&!(ctx.noHunt&&HUNT_QUESTS.includes(id))&&(!QUESTS[id].needs||ctx[QUESTS[id].needs]);
+  const ok=id=>cfg.types[id].on&&(!QUESTS[id].needs||ctx[QUESTS[id].needs]);
   const out=cfg.pinned.filter(ok);
   const pool=QUEST_IDS.filter(id=>ok(id)&&!out.includes(id));
   const r=rng(week+'|'+studentKey);
   while(out.length<cfg.count&&pool.length)out.push(pool.splice(Math.floor(r()*pool.length),1)[0]);
   return out.map(id=>{
     const q=QUESTS[id],t=cfg.types[id];
-    const name=id==='unit'&&cfg.unitLabel?q.unitName.replace('{unit}',cfg.unitLabel):q.name;
-    return {id,icon:q.icon,name,target:t.target,reward:t.reward,unit:q.unit||'',pinned:cfg.pinned.includes(id)};
+    return {id,icon:q.icon,name:q.name,target:t.target,reward:t.reward,unit:q.unit||'',pinned:cfg.pinned.includes(id)};
   });
 }
 function questProgress(id,rec,week,cfgRaw){
@@ -136,13 +130,9 @@ function questProgress(id,rec,week,cfgRaw){
   const lit=Object.values((r.literacy&&typeof r.literacy==='object')?r.literacy:{});
   const dayOf=iso=>{const d=new Date(iso);return isNaN(d)?'':ymd(d);};
   switch(id){
-    case 'unit':return !wk?0:cfg.unitKeys.length?cfg.unitKeys.reduce((a,k)=>a+int(wk.unit&&wk.unit[k],0,99999,0),0):int(wk.correct,0,99999,0);
     case 'lit_done':return lit.filter(x=>x&&x.done&&inWeek(dayOf(x.doneAt),week)).length;
     case 'lit_perfect':return lit.filter(x=>x&&Number(x.first)===4&&inWeek(dayOf(x.firstAt),week)).length;
-    case 'revenge':return wk?int(wk.revenge,0,99999,0):0;
     case 'boss_days':return (Array.isArray(r.boss&&r.boss.days)?r.boss.days:[]).filter(d=>inWeek(d,week)).length;
-    case 'adv_days':return days.filter(d=>Number(daily[d]&&daily[d].tried)>0).length;
-    case 'acc_days':return days.filter(d=>{const x=daily[d]||{},t=Number(x.tried)||0;return t>=10&&(Number(x.correct)||0)/t>=0.8;}).length;
   }
   return 0;
 }

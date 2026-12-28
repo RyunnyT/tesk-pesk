@@ -19,11 +19,10 @@
 <script src="avatar-female.js"></script>
 <!-- 펫 도감 (벡터 픽셀 · 3단계 진화) -->
 <script src="pet-sprites.js"></script>
-<!-- 모험 학습 문제 생성기 (초등 3~6학년 교육과정) -->
+<!-- 학습 레벨 계산 · 문제 은행 (초등 3~6학년 교육과정) -->
 <script src="quiz-bank.js?v=20261005map1"></script>
 <script src="math-types.js?v=20261223twin1"></script>
 <!-- 학습 RPG: 실력 레이팅·유형별 생성기 / 몬스터·경험치 -->
-<script src="quiz-rating.js?v=20260912mixed1"></script>
 <script src="rpg-monsters.js?v=20261009fail1"></script>
 <script src="boss-sprites.js"></script>
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
@@ -47,16 +46,13 @@
 <script src="shared/pesk-learning-sync.js?v=20260918"></script>
 <script src="shared/peer-survey.js?v=20260920"></script>
 <script src="shared/pesk-combat.js?v=20261005arena1"></script>
-<script src="shared/pesk-shooter.js?v=20261005map1"></script>
-<script src="shared/pesk-subjects.js"></script>
-<script src="shared/todo-schedule.js?v=20261004todo2"></script>
+<script src="shared/todo-schedule.js?v=20261228noadv"></script>
 <script src="shared/literacy-core.js?v=20261117b"></script>
-<script src="shared/pesk-progression.js?v=20261223hero1"></script>
+<script src="shared/pesk-progression.js?v=20261228noadv"></script>
 <script src="shared/economy-ownership.js?v=20260930bank1"></script>
 <script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
 <script src="shared/pesk-boss-quest.js?v=20261228late1"></script>
-<script src="shared/pesk-class-quest-ui.js?v=20261009fail1"></script>
-<link rel="stylesheet" href="shared/pesk-combat.css?v=20260918tablet1">
+<script src="shared/pesk-class-quest-ui.js?v=20261228noadv"></script>
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -329,7 +325,7 @@ html,body{min-height:100vh;font-family:'Pretendard','Geist',sans-serif;
   position:fixed;left:50%;bottom:10px;transform:translateX(-50%);
   width:min(560px, calc(100% - 18px));
   z-index:220;
-  /* 버튼 수(모험·보스 유무)에 맞춰 칸이 정해진다 */
+  /* 버튼 수(지문 유무)에 맞춰 칸이 정해진다 */
   display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;
   padding:8px;
   padding-bottom:max(8px, env(safe-area-inset-bottom));
@@ -884,7 +880,7 @@ let myMissions = {};
 let peskWritings = [];
 let classAnthology = [];   // 우리 반 글 모음집에 실린 글 (다른 친구 글 포함)
 function writingStore(){ return window.PeskWritings.create(window, roomId); }
-/* 모험 기록 — 학생별 문서 + 반 요약 (shared/pesk-quiz-store.js) */
+/* 학습 기록 — 학생별 문서 + 반 요약 (shared/pesk-quiz-store.js) */
 function quizStore(){ return window.PeskQuizStore.create(window, roomId); }
 async function loadQuizProgressView(summarySnap){ return quizStore().loadForStudent(myStudentNum, summarySnap); }
 /* 학생은 내 글 + 모음집 글만 받는다 (반 전체를 받으면 읽기 한도를 금방 넘긴다) */
@@ -903,7 +899,6 @@ let shopItems = [];     // 학급 상점 물품
 let allAvatars = {};    // 학급 전체 아바타 (우리 반 구경용)
 let myAvatar = null;    // 내 아바타 {equipped:{}, owned:[], spent:0}
 let avPrices = {cats:{}, items:{}, offCats:[], offItems:[]};  // 선생님이 정한 가격/판매 설정
-let subjectQuestions=[],subjectBankError='';
 let quizConfig = null;    // 선생님이 정한 학년/학기/단원·보상 설정
 let allQuizProgress = {}; // 학급 전체 학습 기록
 let myQuiz = null;        // 내 학습 기록 {xp, tried, correct, daily:{}, byUnit:{}}
@@ -920,10 +915,13 @@ let classLinks = [];   // 🔗 선생님이 올린 링크 (tesk-links, 교사만
 /* ── 선생님이 끈 메뉴 ── pesk-features {value:{adventure:false, ..., writeFirst:true}}. 없는 항목은 켜진 것으로 본다.
    오늘·글쓰기는 언제나 켜져 있다. 꺼진 메뉴는 탭에서 사라지고 바로가기로도 열리지 않는다.
    writeFirst: 글쓰기 요일에는 오늘 글을 내야 나머지 메뉴가 열린다 (탭은 보이되 잠김). */
-const PESK_FEATURE_IDS = ['adventure','hunt','boss','shop','myroom','counsel','stock','checklist','challenge'];
+const PESK_FEATURE_IDS = ['adventure','boss','shop','myroom','counsel','stock','checklist','challenge'];
 let peskFeatures = {};
-/* ⚔️ 모험 사냥은 용사를 켠 반에서는 닫는다(2026-12-23 선생님 결정: 게임은 용사 하나로). 지난 기록은 지우지 않는다. 📖 지문·🧩 주간 퀘스트는 남고, 🗿 보스는 용사에서 잡는다 */
-function featOn(id){ if(id === 'hunt' && peskFeatures.heroBeta) return false; return !PESK_FEATURE_IDS.includes(id) || peskFeatures[id] !== false; }
+/* ⚔️ 모험(문제 사냥·전투)은 2026-12-28 에 없앴다(선생님 결정: 게임은 「내가 용사일까?」 하나로). 지난 기록은 지우지 않는다.
+   'adventure' 는 저장된 설정과 이어지게 이름만 남긴 열쇠로, 지금은 📖 오늘의 지문 · 🧩 주간 퀘스트를 뜻한다. 🗿 보스는 용사에서 잡는다. */
+function featOn(id){ return !PESK_FEATURE_IDS.includes(id) || peskFeatures[id] !== false; }
+/* 우리 반 보스에 도전할 수 있는 반인가 — 용사를 켜야 보스의 문이 있다 */
+function bossPlayable(){ return !!peskFeatures.heroBeta && featOn('boss'); }
 function _applyFeatures(raw){
   const v = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
   peskFeatures = {};
@@ -947,8 +945,7 @@ function _taskFeature(go){
   const g = String(go || '');
   const m = g.match(/showTab\('(\w+)'\)/);
   if(m) return m[1];
-  if(/openAdventure\('boss'\)/.test(g)) return 'boss';
-  if(/openAdventure\(|openLiteracy\(|quest-side/.test(g)) return 'adventure';
+  if(/openLiteracy\(|quest-side/.test(g)) return 'adventure';
   if(/openBankFromToday/.test(g)) return 'stock';
   return '';
 }
@@ -965,21 +962,10 @@ function applyFeatureUI(){
   });
   const quest = document.getElementById('quest-side');
   if(quest) quest.style.display = featOn('adventure') ? '' : 'none';
-  // ⚔️ 모험 사냥·🗿 보스 끄기(게임 통합 4단계): 모험 탭은 📖 지문만 남고, 보스 탭은 숨긴다
-  const hunt = featOn('hunt');
+  // 📖 지문 탭은 선생님이 지문을 쓰는 반에서만 보인다
   let litOk = true;
   try { litOk = litTabOn(); } catch(e){}
-  if(!hunt) ['tab-boss','bottom-tab-boss','more-tab-boss'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
-  const tAdv = document.getElementById('tab-adventure');
-  if(tAdv){ tAdv.textContent = hunt ? '⚔️ 모험' : '📖 지문'; if(!hunt && !litOk) tAdv.style.display = 'none'; }
-  const bAdv = document.getElementById('bottom-tab-adventure');
-  if(bAdv){
-    const sp = bAdv.querySelectorAll('span');
-    if(sp[0]) sp[0].textContent = hunt ? '⚔️' : '📖';
-    if(sp[1]) sp[1].textContent = hunt ? '모험' : '지문';
-    if(!hunt && !litOk) bAdv.style.display = 'none';
-  }
-  if(!hunt && document.getElementById('panel-boss')?.style.display === 'block') showTab('home');
+  if(!litOk) ['tab-adventure','bottom-tab-adventure'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
   const chal = document.getElementById('student-challenge-wrap');
   if(chal) chal.style.display = featOn('challenge') ? '' : 'none';
   ['tab-arca','more-tab-arca'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.arcaBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.arcaBeta && writeFirstLocked()); } });
@@ -2172,12 +2158,11 @@ function renderDashboard(){
     + '</div>'
     + '<div class="main-content">'
 
-    // ── 탭 바 ── 한 줄 6칸: 휴대폰 하단 바와 같은 메뉴(오늘·모험·보스·매점·글쓰기) + 더보기.
+    // ── 탭 바 ── 휴대폰 하단 바와 같은 메뉴(오늘·지문·매점·글쓰기) + 더보기.
     // 아르카·마이룸·상담·학급은행·체크리스트·챌린지는 더보기 메뉴(bottom-more-menu)에 있다. 더보기 버튼은 아래에서 붙인다.
     + '<div class="tab-bar">'
     + '<button class="tab-btn active" id="tab-home" onclick="showTab(\'home\')">🏠 오늘</button>'
-    + (window.RPG ? '<button class="tab-btn" id="tab-adventure" onclick="openAdventure()">⚔️ 모험</button>' : '')
-    + (window.RPG ? '<button class="tab-btn" id="tab-boss" onclick="openAdventure(\'boss\')">🗿 보스</button>' : '')
+    + '<button class="tab-btn" id="tab-adventure" onclick="openLiteracy()">📖 지문</button>'
     + '<button class="tab-btn" id="tab-shop" onclick="showTab(\'shop\')">🏪 매점</button>'
     + '<button class="tab-btn" id="tab-writing" onclick="showTab(\'writing\')">✍️ 글쓰기</button>'
     + '</div>'
@@ -2186,7 +2171,6 @@ function renderDashboard(){
     + '<div id="panel-home">' + homeHtml + '</div>'
     + '<div id="panel-shop" style="display:none">' + shopHtml + '</div>'
     + '<div id="panel-adventure" style="display:none"></div>'
-    + '<div id="panel-boss" style="display:none"></div>'
     + '<div id="panel-myroom" style="display:none">' + buildMyRoomPanel(me) + '</div>'
     + '<div id="panel-writing" style="display:none">' + writingHtml + '</div>'
     + '<div id="panel-counsel" style="display:none">' + counselHtml + '</div>'
@@ -2208,8 +2192,7 @@ function renderDashboard(){
     + '</div>'
     + '<nav class="bottom-tabbar" aria-label="Pesk 하단 메뉴">'
     + '<button class="bottom-tab-btn active" id="bottom-tab-home" onclick="showTab(\'home\')"><span class="bt-icon">🏠</span><span>오늘</span></button>'
-    + (window.RPG ? '<button class="bottom-tab-btn" id="bottom-tab-adventure" onclick="openAdventure()"><span class="bt-icon">⚔️</span><span>모험</span></button>' : '')
-    + (window.RPG ? '<button class="bottom-tab-btn" id="bottom-tab-boss" onclick="openAdventure(\'boss\')"><span class="bt-icon">🗿</span><span>보스</span></button>' : '')
+    + '<button class="bottom-tab-btn" id="bottom-tab-adventure" onclick="openLiteracy()"><span class="bt-icon">📖</span><span>지문</span></button>'
     + '<button class="bottom-tab-btn" id="bottom-tab-shop" onclick="showTab(\'shop\')"><span class="bt-icon">🏪</span><span>매점</span></button>'
     + '<button class="bottom-tab-btn" id="bottom-tab-writing" onclick="showTab(\'writing\')"><span class="bt-icon">✍️</span><span>글쓰기</span></button>'
     + '<button class="bottom-tab-btn" id="bottom-tab-more" onclick="toggleBottomMore()"><span class="bt-icon">⋯</span><span>더보기</span></button>'
@@ -2354,9 +2337,9 @@ function markWritingFeedbackSeen(){
   try{ localStorage.setItem(TODAY_FB_SEEN_KEY(), JSON.stringify([...seen].slice(-200))); }catch(_e){}
 }
 
-/* 🧪 아르카 연대기(베타) — Pesk 의 ⚔️ 모험과는 따로인 체험판. 같은 사이트의 arca.html 을 전체 화면 창으로 연다.
+/* 🧪 아르카 연대기(베타) — 따로 만든 체험판. 같은 사이트의 arca.html 을 전체 화면 창으로 연다.
    · ?p=학급-번호 : 학교 태블릿을 같이 써도 학생마다 저장이 따로(진행·기록은 그 기기에만, 서버 저장은 체험 뒤)
-   · ?g=학년 : 우리 반 문제 학년(🎓 모험 학습 설정의 학년)
+   · ?g=학년 : 우리 반 문제 학년(용사 학습에서 정한 학년)
    · 선생님이 「📱 학생 Pesk 메뉴」에서 켰을 때만 보인다(기본 꺼짐). 글쓰기 먼저가 켜져 있으면 글을 낸 뒤 열린다. */
 async function openArca(){
   if(!peskFeatures.arcaBeta) return showFeedbackNotice('🔒 선생님이 아직 아르카 체험판을 켜지 않았어요.');
@@ -2573,15 +2556,15 @@ let _heroBossRun = null;
 function heroBossSend(){ return _heroBossRun || (_heroBossRun = _heroBossSend().finally(() => { _heroBossRun = null; })); }
 async function _heroBossSend(){
   const B = window.PeskHeroBoss, key = heroBossKey();
-  if(!B || !window.RPG || !heroBossQueue(key).length || rpgBusy || qzBusy) return;
-  rpgBusy = true; qzBusy = true;
+  if(!B || !window.RPG || !heroBossQueue(key).length || qzBusy) return;
+  qzBusy = true;
   try {
     for(const at of heroBossQueue(key)){
       await rpgMutateProgress((current, all, cfg) => B.apply(window.RPG, cfg, window.RPG.bossState(cfg, all, students), current, at, qzToday(), heroBossKillDay(all, cfg)).record);
       localStorage.setItem(key, JSON.stringify(heroBossQueue(key).filter(x => x.id !== at.id)));
     }
   } catch(e){ console.warn('보스 피해 올리기 실패 — 기기에 남겨 두고 다음에 다시', e); }
-  finally { rpgBusy = false; qzBusy = false; }
+  finally { qzBusy = false; }
   try { await bossClaimTitle(); } catch(e){}
 }
 window.addEventListener('online', () => setTimeout(heroCatchUp, 1000 + Math.random() * 5000));
@@ -2742,24 +2725,12 @@ function buildHeroGearPanel(){
 
 window.addEventListener('pagehide', () => heroPush(false));
 
-/* 모험·보스 탭 — 마이룸과 분리된 독립 탭을 연다 */
-let advMode = 'rpg';          // 모험 탭 안의 화면: 'rpg'(모험) | 'lit'(오늘의 지문)
-let _litOpening = false;
-function openAdventure(sub){
-  if(sub === 'boss' && peskFeatures.heroBeta && featOn('boss')) return openHero();
-  if(!featOn('hunt')) return sub === 'boss' ? showFeedbackNotice('🔒 선생님이 보스를 잠시 꺼두셨어요.') : openLiteracy();
-  if(sub === 'boss') return showTab('boss');
-  advMode = 'rpg';
-  showTab('adventure');
-}
-/* 지금 보이는 게임 화면: 'rpg'(모험 탭) · 'boss'(보스 탭) · ''(둘 다 아님) */
-function advActive(){
-  const vis = id => { const el = document.getElementById(id); return !!el && el.style.display !== 'none'; };
-  return vis('panel-adventure') ? 'rpg' : vis('panel-boss') ? 'boss' : '';
-}
-/* 아바타·모험·보스 화면 중 하나라도 보이는가 (실시간 갱신 여부 판단) */
+/* 📖 지문 탭을 보고 있는가 */
+function litVisible(){ const el = document.getElementById('panel-adventure'); return !!el && el.style.display !== 'none'; }
+/* 마이룸·지문 화면 중 하나라도 보이는가 (실시간 갱신 여부 판단) */
 function avAnyVisible(){
-  return !!advActive() || (()=>{ const el = document.getElementById('panel-myroom'); return !!el && el.style.display !== 'none'; })();
+  const el = document.getElementById('panel-myroom');
+  return litVisible() || (!!el && el.style.display !== 'none');
 }
 
 function _todayChallengeMarked(sub){
@@ -2772,33 +2743,12 @@ function _todayChallengeMarked(sub){
 function buildTodayTasks(me){
   const tasks = [];
   const today = todayISO();
-  // 모험 학습 — 요일표에 체크된 날만 할 일로 띄운다 (탭에서는 언제든 할 수 있다)
-  if(window.RPG && qzCfg().enabled !== false && todoOn('adventure') && featOn('hunt')){
-    const cfg = qzCfg();
-    const d = qzDaily();
-    const limit = Math.max(1, Number(cfg.dailyQuestionLimit) || 20);
-    const tried = Number(d.tried || 0);
-    const full = tried >= limit;
-    tasks.push({
-      icon:'⚔️', done:full, go:'openAdventure()',
-      title: full ? '오늘 모험 학습 완료!' : (tried ? '모험 학습 이어서 하기' : '오늘 모험 학습 시작하기'),
-      desc: full ? '오늘 풀 수 있는 문제를 모두 풀었어요. 내일 또 만나요.'
-        : '오늘 ' + tried + ' / ' + limit + '문제 · 정답 ' + Number(d.correct || 0) + '개',
-      pct: Math.min(100, Math.round(tried / limit * 100))
-    });
-  }
   // 우리 반 보스 — 용사를 켠 반은 용사의 「보스의 문」에서 잡는다
   try{
-    if(window.RPG && peskFeatures.heroBeta && featOn('boss') && bossOn() && (!bossNow().cleared || heroBossKillDay(allQuizProgress, bossCfg) === today) && !bossNow().failed){
+    if(window.RPG && bossPlayable() && bossOn() && (!bossNow().cleared || heroBossKillDay(allQuizProgress, bossCfg) === today) && !bossNow().failed){
       const used = window.RPG.normalizeBossRec(qzState().boss), mine = used.roundId === bossCfg.roundId && used.days.includes(today);
       tasks.push(mine ? {icon:'🗿', done:true, go:'openHero()', title:'오늘 보스 도전 완료', desc:bossNow().cleared ? '우리 반이 보스를 물리쳤어요!' : '남은 체력 ' + bossNow().pct + '% · 내일 또 함께 때려요.'}
         : {icon:'🗿', go:'openHero()', hot:true, title:'우리 반 보스에게 도전하기', desc:bossNow().cleared ? '보스가 쓰러졌어요! 오늘 안에 싸우면 함께한 것으로 인정돼요.' : '용사에서 의뢰를 하나 끝내면 보스의 문이 열려요. 남은 체력 ' + bossNow().pct + '%'});
-    }
-    if(window.RPG && featOn('hunt') && bossOn() && !bossNow().cleared && !bossNow().failed && todoOn('adventure')){
-      const e = bossEntry();
-      if(e.usedToday) tasks.push({icon:'🤝', done:true, go:"openAdventure('boss')", title:'오늘 보스 도전 완료', desc:'보스는 하루에 한 번 도전할 수 있어요.'});
-      else if(e.pending || e.ok) tasks.push({icon:'🤝', go:"openAdventure('boss')", hot:true, title:'우리 반 보스에 도전할 수 있어요!', desc:'친구들과 함께 보스를 쓰러뜨려요. 지금 ' + bossNow().pct + '% 진행됐어요.'});
-      else tasks.push({icon:'🔒', go:'openAdventure()', title:'보스 도전까지 ' + e.left + '문제', desc:'모험에서 ' + e.left + '문제를 더 풀거나 몬스터 1마리를 쓰러뜨리면 열려요.'});
     }
   }catch(_e){}
   // 오늘의 지문 — 승인된 지문이 열려 있는 동안 (놓친 회차 기간 포함)
@@ -2950,7 +2900,6 @@ function buildShopPanel(me){
   const items = shopItems.filter(item=>!item.bossReward).map((item,i)=>{
     const isXp = item.payWith === 'xp';
     const wallet = isXp ? qzXp() : coins;
-    // 상품마다 어떤 공동 목표를 조건으로 걸었는지 따로 판정 (아무 목표나 / 모든 목표 / 특정 목표)
     const gState = qzShopGoalState(item);
     const goalLocked = gState.need && !gState.ok;
     const inStock = (item.stock === -1 || item.stock > 0);
@@ -4676,7 +4625,7 @@ async function _buyShopItem(itemId){
   if(item.payWith === 'xp') return buyShopItemWithXp(item);
   const gState = qzShopGoalState(item);
   if(gState.need && !gState.ok)
-    return alert('이 물건은 [' + gState.text.replace(' 필요','') + '] 조건이 있어요.\n🎓 모험 학습에서 다 같이 채워봐요!');
+    return alert('이 물건은 [' + gState.text.replace(' 필요','') + '] 조건이 있어요.\n이 조건은 이제 채울 수 없어요. 사고 싶으면 선생님께 말씀드려요!');
   const me = await ensurePointsFresh(item.price);
   if(!me){ alert('학생 정보 오류'); return; }
   if(me.points < item.price){
@@ -6200,7 +6149,6 @@ function buildMyRoomPanel(me){
     + ((avState().heroGear || []).length ? '<button class="av-subtab' + (avRoomTab==='hero'?' active':'') + '" onclick="avShowRoomTab(\'hero\')">⚔️ 용사 장비</button>' : '')
     + '</div>';
 
-  // 모험·보스는 마이룸 밖의 독립 탭이다 (panel-adventure / panel-boss)
   if(!['me','store','class','dex','hero'].includes(avRoomTab)) avRoomTab = 'me';
   if(avRoomTab === 'hero') return stage + subTabs + buildHeroGearPanel();
   if(avRoomTab === 'class') return stage + subTabs + buildAvClassGallery() + avCreditHtml();
@@ -6226,8 +6174,8 @@ function buildMyRoomPanel(me){
   const catLocked = !qzUnlocked(avCat);
   const lockNote = inStore && catLocked
     ? '<div class="av-lock-note">🔒 이 부위는 <b>학습 레벨 ' + qzRequiredLevel(avCat) + '</b>부터 살 수 있어요. '
-      + '지금은 Lv.' + lv + ' — 🎓 모험 학습를 풀면 레벨이 올라요.'
-      + '<button class="av-lock-go" onclick="avShowRoomTab(\'quiz\')">문제 풀러 가기 →</button></div>'
+      + '지금은 Lv.' + lv + ' — ' + qzXpHow()
+      + (litTabOn() && featOn('adventure') ? '<button class="av-lock-go" onclick="openLiteracy()">📖 지문 읽으러 가기 →</button>' : '') + '</div>'
     : '';
 
   const items = !gridList.length
@@ -6267,7 +6215,7 @@ function buildMyRoomPanel(me){
         + (roomSwatch || '<img src="' + preview + '" alt="" class="'
             + (avCat==='pet' ? 'av-pet-thumb' + (pTier && pTier.glow ? ' glow' : '') : '') + '"'
             + (pTier && pTier.glow ? ' style="--fx:' + pTier.glow + '"' : '') + '>')
-        + (avPowerOfItem(avCat, item.id) ? '<span class="av-item-atk">💪+' + avPowerOfItem(avCat, item.id) + '</span>' : '')
+        + (avPowerShown(avCat, item.id) ? '<span class="av-item-atk">💪+' + avPowerShown(avCat, item.id) + '</span>' : '')
         + '<span class="av-item-name">' + escHtml(item.name) + '</span>'
         + '<span class="av-item-price' + (have && !on ? ' have' : '') + (locked ? ' lock' : '') + '">' + label + '</span>'
         + pEvo + '</button>';
@@ -6304,7 +6252,7 @@ function buildMyRoomPanel(me){
     + '<p class="av-hint">누르면 사서 바로 입어 보고, 👕 옷장에 들어가요. 한 번 산 아이템은 계속 내 것이고 환불은 안 돼요. 제작 아이템은 📚 도감에서 만들어요.</p>'
     + avCreditHtml();
   // 👕 옷장 — 내가 가진 아이템만
-  return stage + subTabs + genderPick + (window.PeskCombat ? avPowerCardHtml() : '') + buildPetCard(me)
+  return stage + subTabs + genderPick + buildPetCard(me)
     + '<div class="av-shop-head"><div class="section-title" style="margin:0;">👕 옷장 <small style="font-size:12px;color:var(--sub);font-weight:600;">내가 가진 아이템</small></div>'
     + '<button type="button" class="av-random-btn" onclick="avRandomOutfit()">🎲 랜덤 코디</button></div>'
     + chips + _swatches + items
@@ -6345,18 +6293,16 @@ const PET_CARE_PER_LEVEL = 3;
 const PET_MAX_LEVEL = 30;
 const PET_EVO_LV2 = 5, PET_EVO_LV3 = 15, PET_EVO_LV4 = 25;
 const PET_DAY_CARE = 4;   // 돌보기 버튼으로 하루에 쌓을 수 있는 친밀도
-const PET_DAY_ACT  = 8;   // 학급 활동(글쓰기·학습·체크리스트·쓰다듬기)으로 하루에 쌓을 수 있는 친밀도
+const PET_DAY_ACT  = 8;   // 학급 활동(글쓰기·체크리스트·쓰다듬기)으로 하루에 쌓을 수 있는 친밀도
 const PET_NAME_MAX = 12;
 
 /* 학급 활동으로 얻는 친밀도 — 펫은 버튼만 눌러서는 다 크지 않고,
-   실제로 글을 쓰고 문제를 풀어야 자란다 */
+   실제로 글을 쓰고 할 일을 해야 자란다 */
 const PET_GROW = {
   writing:   {care:3, label:'글쓰기 제출'},
-  quiz:      {care:1, label:'모험 학습 정답 5개'},
   checklist: {care:1, label:'오늘 체크리스트 완료'},
   pat:       {care:1, label:'친구 펫 쓰다듬기'}
 };
-const PET_QUIZ_PER_CARE = 5;   // 정답 몇 개마다 친밀도 1
 const PET_PAT_MAX_DAY   = 5;   // 하루에 쓰다듬을 수 있는 친구 수
 const PET_PAT_RECV_MAX  = 5;   // 하루에 친구들에게 받을 수 있는 친밀도
 
@@ -6592,7 +6538,6 @@ function buildPetCard(me){
               : '돌볼 때마다 💗+1 (하루 ' + PET_DAY_CARE + '까지). ')
     +   '<b>펫은 돌보기만으로는 다 크지 않아요.</b> '
     +   '✍️ 글쓰기 제출 💗+' + PET_GROW.writing.care
-    +   ' · 🎓 정답 ' + PET_QUIZ_PER_CARE + '개 💗+' + PET_GROW.quiz.care
     +   ' · ✅ 체크리스트 💗+' + PET_GROW.checklist.care
     +   ' · 🤝 친구 펫 쓰다듬기 💗+' + PET_GROW.pat.care
     +   ' (활동은 하루 ' + PET_DAY_ACT + '까지, 오늘 ' + actLeft + ' 남음)<br>'
@@ -6601,7 +6546,7 @@ function buildPetCard(me){
 }
 
 /* ── 🌱 학급 활동으로 펫 키우기 ──
-   글을 쓰고 문제를 풀면 펫이 자란다. 돌보기 버튼만으로는 다 클 수 없다.
+   글을 쓰고 체크리스트를 하면 펫이 자란다. 돌보기 버튼만으로는 다 클 수 없다.
    여러 곳에서 불리므로 조용히 실패한다 — 펫 때문에 글쓰기 제출이 막히면 안 된다. */
 async function petGrow(kind, times){
   try{
@@ -6640,49 +6585,6 @@ async function petGrow(kind, times){
   }catch(e){ console.warn('펫 성장 실패', e); return 0; }
 }
 
-/* ── 🐾 펫 능력 (모험 전용) ──
-   설계 2-6: 무기는 정답을 대신하지 않고 '정답의 가치'를 키운다.
-   그래서 데미지·모험 경험치·오답 방어만 건드리고,
-   코인과 학습 XP 에는 절대 손대지 않는다 (2-7 게임 → 학급화폐 금지).
-
-   배율은 등급보다 '얼마나 오래 잘 돌봤는가'가 더 크게 작용하도록 잡았다.
-   돈으로 비싼 펫만 사면 되는 구조를 피하기 위해서다. */
-const PET_TIER_POWER = { common:{dmg:0.00, exp:0.00}, rare:{dmg:0.15, exp:0.10},unique:{dmg:0.20,exp:0.10}, legend:{dmg:0.30, exp:0.20} };
-const PET_LV_DMG = 0.005;      // 펫 레벨 1당 데미지 +0.5% (Lv.30 이면 +15%)
-const PET_LV_EXP = 0.004;
-const PET_GUARD_MAX = 3;       // 전설 펫의 오답 방어 하루 횟수
-const PET_POWER_MIN_GAUGE = 40;   // 이보다 낮으면 힘이 절반으로 준다
-
-function petPower(){
-  const eq = avEquipped();
-  const none = {dmg:1, exp:1, guard:false, tier:null, lv:0, weak:false, has:false};
-  if(!eq.pet || !window.RPG) return none;
-  const s = petNow(eq.pet);
-  const tierKey = petTierKey(eq.pet);
-  const t = PET_TIER_POWER[tierKey] || PET_TIER_POWER.common;
-  const lv = petLevelOfCare(s.care);
-  // 배고프거나 더러우면 제 힘을 못 낸다 — 다마고치를 방치하지 않을 이유가 생긴다
-  const weak = Math.min(s.hunger, s.clean, s.happy) < PET_POWER_MIN_GAUGE;
-  const half = weak ? 0.5 : 1;
-  return {
-    has: true, tier: tierKey, lv, weak,
-    dmg: 1 + (t.dmg + lv * PET_LV_DMG) * half,
-    exp: 1 + (t.exp + lv * PET_LV_EXP) * half,
-    guard: tierKey === 'legend' && !weak && (s.dayGuard || 0) < PET_GUARD_MAX
-  };
-}
-/* 오답 방어를 한 번 쓴다 */
-function petUseGuard(){
-  const eq = avEquipped();
-  if(!eq.pet) return false;
-  const s = petNow(eq.pet);
-  if((s.dayGuard || 0) >= PET_GUARD_MAX) return false;
-  s.dayGuard = (s.dayGuard || 0) + 1;
-  s.at = Date.now();
-  petPut(s);
-  return true;
-}
-
 /* ── 🎁 펫 심부름 ── (소소한 코인 벌이)
    학급 화폐가 새로 생기는 창구라서, 물가가 흔들리지 않도록 세 겹으로 묶어 둔다.
    ① 하루 한 번만  ② 펫을 잘 돌봐 세 게이지가 모두 PET_JOB_MIN 이상일 때만
@@ -6690,7 +6592,7 @@ function petUseGuard(){
    선생님이 마이룸 설정에서 통째로 끌 수 있고, 번 돈은 거래 로그에 남는다. */
 const PET_JOB_COOL = 20 * 3600e3;   // 하루 한 번 (20시간)
 const PET_JOB_MIN  = 40;            // 세 게이지가 모두 이 이상이어야 나간다
-const PET_JOB_MAX  = 16;            // 하루 최대 획득 (모험 학습 하루 상한 50보다 한참 낮게)
+const PET_JOB_MAX  = 16;            // 하루 최대 획득
 function petJobEnabled(){
   const j = avPrices && avPrices.petJob;
   return !j || j.enabled !== false;   // 설정이 없으면 켜짐이 기본
@@ -6905,206 +6807,6 @@ function bossMyRec(){
   return (r.roundId === rid) ? r : {roundId: rid, dmg: 0, titles: r.titles};
 }
 
-/* ── 🗿 보스 · 우리 반 보스 (전용 탭) ──
-   모험과 완전히 분리한다. 모험에서 모은 공격권은 보스에 쓰지 않는다.
-   · 도전 조건: 오늘 N문제를 풀었거나, 오늘 모험에서 몬스터를 한 마리 쓰러뜨렸다
-   · 하루 한 번: 시작하는 순간 오늘 기회를 쓴다. 공격 횟수는 보스전 전용(선생님 설정)
-   · "보스 치러 가기"를 누르면 이 화면에서 바로 보스가 나타난다 */
-let bossFx = '', bossShooterReport = null;
-function buildBossPanel(me){
-  setTimeout(()=>bossSettleRewards(),0);
-  if(!window.RPG || !window.PeskCombat)
-    return '<div class="empty-state"><span class="empty-icon">🗿</span>보스 파일을 불러오지 못했어요</div>';
-  const b = bossNow();
-  if(!b || !b.on)
-    return '<div class="empty-state"><span class="empty-icon">🗿</span>지금은 우리 반 보스가 없어요<br>'
-         + '선생님이 보스를 내면 여기서 다 같이 도전할 수 있어요.</div>';
-
-  const e = bossEntry();
-  const names = b.contributors.map(function(c){
-    return '<span class="boss-cont' + (Number(c.num) === Number(myStudentNum) ? ' me' : '') + '">'
-      + escHtml(c.name) + ' <b>' + c.dmg.toLocaleString() + '</b></span>'; }).join('');
-  const roster = names
-    ? '<div class="boss-roster"><div class="boss-roster-title">함께 싸운 친구들</div>'
-      + '<div class="boss-conts">' + names + '</div>'
-      + '<p class="rpg-hint">번호순이에요. 순위는 위의 부문별 순위에서 볼 수 있어요.</p></div>'
-    : '<p class="rpg-hint">아직 아무도 도전하지 않았어요. 첫 번째가 되어볼까요?</p>';
-  const card = buildClassBossQuestCard(true);
-  const wrap = action => '<div class="boss-panel">' + bossStageHtml() + action + bossMyTierHtml() + card + bossRankingHtml() + roster + '</div>';
-
-  if(b.cleared) return wrap('');
-  // 목표 날짜까지 못 쓰러뜨렸다 — 그날 안에 시작해 둔 보스전만 마저 저장할 수 있다
-  const startedInTime = e.pending && String(window.RPG.normalizeBossRec(qzState().boss).day || '') <= b.cfg.deadline;
-  if(b.failed && !startedInTime)
-    return wrap('<div class="boss-lock">⏰ <b>목표 날짜(' + escHtml(b.cfg.deadline) + ')까지 보스를 쓰러뜨리지 못했어요.</b>'
-      + '<br>이번 보스는 실패예요. 남은 체력 ' + b.remainText + ' · 보상은 없어요. 선생님이 새 보스를 내면 다시 함께 도전해요!</div>');
-  if(rpgBusy) return wrap('<div class="combat-action" role="status" data-learning-save>보스전 기록을 저장하고 있어요…</div>');
-  if(e.pending) return wrap(bossActionHtml(e.pending));
-  if(e.usedToday)
-    return wrap('<div class="boss-done">✅ <b>오늘 보스 도전을 마쳤어요!</b><br>보스는 하루에 한 번 도전할 수 있어요. 내일 또 함께 때려요.</div>');
-  if(!e.unlocked)
-    return wrap('<div class="boss-lock">🔒 <b>오늘 ' + e.left + '문제를 더 풀거나, 모험에서 몬스터 1마리를 쓰러뜨리거나, 📖 오늘의 지문을 끝내면 도전할 수 있어요.</b>'
-      + '<br>지금까지 오늘 ' + e.done + ' / ' + e.need + '문제를 풀었어요.'
-      + '<button class="rpg-go" onclick="openAdventure()">⚔️ 모험하러 가기 →</button></div>');
-  return wrap('<div class="boss-ready">⚔️ <b>오늘 도전할 수 있어요!</b> 보스전은 하루 한 번, '
-    + b.cfg.dailyAmmo + '번 공격할 수 있어요. 모험에서 모은 공격권은 쓰지 않아요.'
-    + '<button class="rpg-go" onclick="bossStartFight()">보스 치러 가기 →</button></div>');
-}
-/* 🔥 내 참여일과 보상 단계 — 하루만 더 하면 되는 목표를 보여 준다 */
-function bossMyTierHtml(){
-  const b = bossNow();
-  if(!b || !b.on || !window.RPG.bossDays) return '';
-  const c = b.cfg, rec = (qzState() || {}).boss;
-  const days = window.RPG.bossDays(rec, c);
-  if(!c.tiered){
-    return '<div class="boss-tier"><div class="boss-tier-head">🔥 이번 판 참여 <b>' + days + '일</b></div>'
-      + '<div class="boss-tier-note">이번 판은 한 번이라도 피해를 주면 모두 같은 보상을 받아요.</div></div>';
-  }
-  const steps = [
-    {need:1, label:'칭호', on: days >= 1},
-    {need:c.tierMid, label:'기본 보상' + (c.rewardXp ? ' (XP ' + c.rewardXp + ')' : ''), on: days >= c.tierMid},
-    {need:c.tierTop, label:'추가 보상' + (c.rewardXpBonus ? ' (XP +' + c.rewardXpBonus + ')' : ''), on: days >= c.tierTop}
-  ];
-  const next = steps.find(x => !x.on);
-  return '<div class="boss-tier"><div class="boss-tier-head">🔥 이번 판 참여 <b>' + days + '일</b>'
-    + (next ? '<span>' + (next.need - days) + '일 더 하면 <b>' + escHtml(next.label) + '</b>!</span>' : '<span>최고 단계 달성! 🎉</span>') + '</div>'
-    + '<div class="boss-steps">' + steps.map(x => '<div class="boss-step' + (x.on ? ' on' : '') + '"><b>' + x.need + '일</b><small>' + escHtml(x.label) + '</small></div>').join('') + '</div>'
-    + '<div class="boss-tier-note">보스를 쓰러뜨리면 참여한 날 수에 따라 보상을 받아요. 하루에 한 번 도전해서 피해를 주면 1일이 쌓여요.</div></div>';
-}
-/* 🏆 이번 판 부문별 순위 — 상위 5명만 이름을 보여 주고, 나머지는 내 기록만 본다 */
-let bossRankTab = 'steady';
-function bossRankingHtml(){
-  const b = bossNow();
-  if(!b || !b.on || !window.RPG.bossRanking) return '';
-  const r = window.RPG.bossRanking(b.cfg, allQuizProgress, students, 5);
-  const tabs = [['steady','🔥 꾸준상','참여일'],['accurate','🎯 정확상','정답률'],['growth','📈 성장상','지난 판보다']];
-  const fmt = (k, v) => k === 'steady' ? v + '일' : k === 'accurate' ? v + '%' : '+' + v + '일';
-  const list = r[bossRankTab] || [];
-  const me = r.rows.find(x => Number(x.num) === Number(myStudentNum));
-  const myVal = !me ? '' : bossRankTab === 'steady' ? me.days + '일'
-    : bossRankTab === 'accurate' ? (me.acc === null ? '참여한 날 10문제 이상 풀면 기록돼요' : me.acc + '%')
-    : (me.growth > 0 ? '+' + me.growth + '일' : '지난 판보다 더 참여하면 기록돼요');
-  const medal = n => n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : n + '등';
-  return '<div class="boss-rank"><div class="boss-rank-head">🏆 이번 판 순위 <small>상위 5명 · 판마다 새로 시작</small></div>'
-    + '<div class="boss-rank-tabs">' + tabs.map(t => '<button type="button" class="' + (bossRankTab === t[0] ? 'on' : '') + '" onclick="bossRankTab=\'' + t[0] + '\';avRefresh()">' + t[1] + '</button>').join('') + '</div>'
-    + (list.length ? '<ol class="boss-rank-list">' + list.map(x => '<li class="' + (Number(x.num) === Number(myStudentNum) ? 'me' : '') + '"><span class="boss-rank-n">' + medal(x.rank) + '</span><span class="boss-rank-name">' + escHtml(x.name) + '</span><b>' + fmt(bossRankTab, x.value) + '</b></li>').join('') + '</ol>'
-      : '<p class="rpg-hint">아직 기록이 없어요. 첫 번째 주인공이 되어 볼까요?</p>')
-    + (me ? '<div class="boss-rank-me">나의 기록 · ' + tabs.find(t => t[0] === bossRankTab)[2] + ': <b>' + escHtml(myVal) + '</b></div>' : '')
-    + '</div>';
-}
-/* 모험 화면 위쪽 한 줄 안내 — 보스 도전 자격이 생기면 보스 탭으로 보낸다 */
-function bossNudgeHtml(){
-  const b = bossNow();
-  if(!b || !b.on || b.cleared || b.failed) return '';
-  const e = bossEntry();
-  if(e.pending || e.ok)
-    return '<div class="boss-nudge ready">🤝 <b>오늘 우리 반 보스에 도전할 수 있어요!</b>'
-      + '<button class="rpg-go" onclick="openAdventure(\'boss\')">보스로 →</button></div>';
-  if(e.usedToday) return '';
-  return '<div class="boss-nudge">🔒 우리 반 보스 · 오늘 ' + e.left + '문제 더 풀거나 몬스터 1마리를 쓰러뜨리거나 오늘의 지문을 끝내면 도전할 수 있어요.</div>';
-}
-function bossActionHtml(t){
-  if(bossShooterReport?.id===t.id)
-    return '<section class="combat-action" aria-label="보스전"><h3>보스전 결과를 다시 저장할까요?</h3><p>명중 '+bossShooterReport.hits+'회 · 오늘 도전은 아직 저장되지 않았어요.</p>'
-      + '<button class="rpg-go" onclick="bossFinishFight({report:bossShooterReport})">결과 저장 다시 시도</button>'
-      + '<button class="combat-basic" onclick="bossSkipFight()">기본 공격으로 마치기</button></section>';
-  return '<section class="combat-action" aria-label="보스전"><div id="boss-battle-choice"><div class="combat-ready">우리 반 보스가 나타났어요!</div>'
-    + '<h3>'+t.ammo+'번 공격할 수 있어요</h3><p>보스에게 다가가 직접 공격해요.<br>⚡ 붉은 원을 피하거나 막으면 다음 공격이 강타!<br>✨ 무기 스킬은 공격권 2개 — 몬스터 반격을 끊어요.<br>태블릿: 왼쪽 조이스틱 이동 · 오른쪽 공격 버튼<br>키보드: 방향키 · A/S/D/F</p>'
-    + '<button class="rpg-go shooter-start" onclick="bossOpenArena()">⚔️ 보스전 시작</button>'
-    + '<button class="combat-basic" onclick="bossSkipFight()">전투 건너뛰고 기본 공격</button></div>'
-    + rpgShooterDialogHtml('boss-shooter-host', t.ammo, '우리 반 보스전', 'bossSkipFight()', '지금 건너뛰고 기본 공격 →') + '</section>';
-}
-/* 보스전 시작 — 오늘 기회를 쓰고 보스전 전용 공격권을 만든다 */
-async function bossStartFight(){
-  if(rpgBusy || rpgShooter) return;
-  if(!bossEntry().pending){
-    const eq = avEquipped(), pet = window.PeskCombat.petProfile(eq.pet, eq.pet ? petLevelOfCare(petNow(eq.pet).care) : 1, petTierKey(eq.pet));
-    const ticket = {id:uid()+'-boss-'+Date.now().toString(36), mode:'shooter', monsterId:'__boss__', weaponStyle:rpgWeapon().id,
-      weaponId:eq.weapon||'', petId:eq.pet||'', petTier:pet?.tier||'common', petSkill:'', expMultiplier:1, power:avPower(eq).total};
-    rpgBusy = true; qzBusy = true;
-    try{
-      await rpgMutateProgress((current,all,cfg)=>{
-        const G = window.RPG, state = G.bossState(cfg,all,students);
-        if(!state.on || state.cleared || state.failed) throw new Error('BOSS_UNAVAILABLE');   // 기간이 지나 실패한 보스에는 새로 도전할 수 없다
-        const e = G.bossChallenge(cfg, current, qzToday());
-        if(e.pending) return current;            // 다른 창에서 이미 시작했다 — 이어서 싸운다
-        if(!e.unlocked || e.usedToday) throw new Error('BOSS_UNAVAILABLE');
-        const prev = G.bossRollRound(current.boss, cfg.roundId);
-        return {...current, boss:{...prev, day:qzToday(),
-          pending:{...ticket, bossRound:cfg.roundId, ammo:cfg.dailyAmmo, baseDamage:cfg.dailyAmmo*G.BASE_DMG}}};
-      });
-      bossFx = '';
-    }catch(e){
-      bossFx = '지금은 보스에 도전할 수 없어요. 오늘 도전 조건을 확인해주세요.';
-      console.warn('보스전 시작 실패', e); await rpgReloadProgress();
-    }finally{ rpgBusy = false; qzBusy = false; avRefresh(); }
-  }
-  if(bossEntry().pending) bossOpenArena();
-}
-function bossOpenArena(){
-  const t = bossEntry().pending;
-  if(!t || rpgBusy || rpgShooter || !window.PeskShooter) return;
-  const host = document.getElementById('boss-shooter-host'); if(!host) return;
-  document.activeElement?.blur?.();
-  host.hidden = false; host.showModal();
-  const choice = document.getElementById('boss-battle-choice'); if(choice) choice.hidden = true;
-  const eq = avEquipped(), b = bossNow();
-  rpgShooter = window.PeskShooter.mount(host, {...t, petCharge:rpgGame().petCharge, heroHp:100, grade:qzCfg().grade, boss:true,
-    monsterHp:b?.on ? b.hp : null, monsterMax:b?.maxHp, monsterName:bossCfg?.name || '우리 반 보스',
-    monsterIcon:bossCfg?.icon||'🗿', monsterImage:window.PeskBosses ? window.PeskBosses.url(bossCfg?.character) : '',
-    hero:avCharDataURL(eq), petImage:t.petId ? petImgURL(t.petId, petStageOfCare(petNow(t.petId).care, t.petId)) : ''}, async report=>{
-      rpgShooter = null; bossShooterReport = {id:t.id, ...report}; await bossFinishFight({report});
-    });
-}
-async function bossSkipFight(){
-  if(rpgBusy || !bossEntry().pending) return;
-  const report = rpgShooter?.report() || bossShooterReport; rpgStopShooter();
-  await bossFinishFight({skip:true, report});
-}
-/* 보스전 결과 — 공격권 하나를 정확히 한 번만 정산한다. 모험 체력·몬스터는 건드리지 않는다 */
-async function bossFinishFight(options={}){
-  const t = bossEntry().pending;
-  if(rpgBusy || !t) return false;
-  rpgBusy = true; qzBusy = true;
-  const beforePct = bossNow()?.pct || 0;
-  avRefresh();
-  let outcome, saved = false;
-  try{
-    await rpgMutateProgress((current,all,cfg)=>{
-      const G = window.RPG, rec = G.normalizeBossRec(current.boss), ticket = rec.pending;
-      if(!ticket || ticket.id!==t.id) throw new Error('ATTACK_ALREADY_USED');
-      const st = G.bossState(cfg,all,students);
-      if(!cfg.enabled || cfg.roundId!==ticket.bossRound || st.cleared || (st.failed && !(rec.day && rec.day <= cfg.deadline))){
-        outcome = {expired:true}; return {...current, boss:{...rec, pending:null}};
-      }
-      const g = G.normalizeGame(current.game);
-      const r = window.PeskCombat.resolve({...g, pendingAttack:ticket, heroHp:100},
-        {ticketId:ticket.id, skip:!!options.skip || !options.report, report:options.report, usePet:false}, G, window.QRATE);
-      outcome = r;
-      // 펫 스킬 충전·전투 기록만 가져온다. 모험 체력·몬스터·모험 공격권은 그대로 둔다
-      return {...current, game:{...r.game, heroHp:g.heroHp, hp:g.hp, monsterId:g.monsterId, pendingAttack:g.pendingAttack, carryDamage:g.carryDamage},
-        boss:(()=>{const base = G.bossRollRound(rec, cfg.roundId), playDay = rec.day || qzToday();
-          const days = r.damage > 0 && !base.days.includes(playDay) ? [...base.days, playDay].sort() : base.days;
-          return {...base, dmg:base.dmg + r.damage, days, pending:null};})()};
-    });
-    saved = true; bossShooterReport = null;
-    if(outcome.expired) bossFx = bossNow()?.failed ? '목표 날짜가 지나 이번 보스는 끝났어요.' : '보스전이 이미 끝났어요. 공동 보상을 확인해보세요!';
-    else{
-      rpgAnim = {kind:'hit', dmg:outcome.damage, prevPct:beforePct, weapon:t.weaponStyle};
-      bossFx = (options.skip ? '📚 기본 공격 · ' : '⚔️ 보스에게 ') + outcome.damage.toLocaleString() + ' 피해!'
-        + (options.report && !options.skip ? (options.report.perfect ? ' · 🌟 완벽한 전투' : '') + (options.report.boosts ? ' · 강타 ' + options.report.boosts + '회' : '') : '')
-        + ' · 오늘 도전 완료';
-    }
-  }catch(e){
-    bossFx = '보스전 결과를 저장하지 못했어요. 오늘 도전 기회는 그대로예요. 다시 시도해주세요.';
-    if(e.message==='ATTACK_ALREADY_USED'){ await rpgReloadProgress(); bossFx = '이미 저장된 보스전이에요. 최신 기록을 불러왔어요.'; }
-    console.warn('보스전 저장 실패', e);
-  }finally{ rpgBusy = false; qzBusy = false; avRefresh(); }
-  setTimeout(rpgClearAnim, 1000);
-  await bossClaimTitle();
-  return saved;
-}
-
 /* ── 🔬 진화 도감 ──
    펫을 누르면 1 → 2 → 3단계가 어떻게 생겼고 친밀도가 얼마나 필요한지 한눈에 보여준다.
    아직 도달하지 않은 단계도 실루엣이 아니라 그대로 보여준다 — 목표가 보여야 돌볼 마음이 생긴다. */
@@ -7158,7 +6860,7 @@ function openPetEvolution(petId){
     : now >= 3
       ? '🎉 ' + escHtml(nm) + '은(는) 다 자랐어요! 계속 돌보면 Lv.' + PET_MAX_LEVEL + '까지 올라가요.'
       : '💗 ' + PET_CARE_PER_LEVEL + '마다 1레벨씩 올라요. 돌보기(하루 ' + PET_DAY_CARE + ')보다 '
-        + '<b>글쓰기·모험 학습</b>로 더 빨리 자라요.';
+        + '<b>글쓰기·체크리스트</b>로 더 빨리 자라요.';
 
   const ov = document.createElement('div');
   ov.className = 'pev-overlay';
@@ -7357,23 +7059,12 @@ function refreshQuestSide(){
 }
 function avRefresh(){
   refreshQuestSide();
-  if(rpgShooter)return;
-  // Live updates from classmates must not destroy the focused answer input/IME.
-  if(document.activeElement?.id==='rpg-short-answer' && rpgQ && rpgPicked===null && !rpgBusy && !rpgGame().pendingAttack)return;
-  if(typeof rpgChargeStart!=='undefined' && rpgChargeStart!==null)return;
   const me = getMyStudent();
   const panel = document.getElementById('panel-myroom');
   if(panel) panel.innerHTML = buildMyRoomPanel(me);
-  // 모험·보스는 보고 있을 때만 그린다
-  const view = advActive();
-  const advPanel = document.getElementById(view === 'boss' ? 'panel-boss' : 'panel-adventure');
-  if(view === 'rpg' && advMode === 'lit'){
-    // 📖 오늘의 지문 — 답을 입력하는 중(포커스)이면 친구 기록 갱신으로 화면을 바꾸지 않는다 (한글 입력 보호)
-    if(!(advPanel && advPanel.contains(document.activeElement) && document.activeElement.matches('input,textarea'))) renderLiteracyPanel();
-  }else if(view && advPanel){
-    advPanel.innerHTML = view === 'boss' ? buildBossPanel(me) : buildRpgPanel(me);
-    if(typeof rpgAfterRender === 'function') rpgAfterRender();
-  }
+  // 📖 오늘의 지문 — 답을 입력하는 중(포커스)이면 친구 기록 갱신으로 화면을 바꾸지 않는다 (한글 입력 보호)
+  const lit = document.getElementById('panel-adventure');
+  if(litVisible() && !(lit.contains(document.activeElement) && document.activeElement.matches('input,textarea'))) renderLiteracyPanel();
   const mini = document.getElementById('av-mini');
   if(mini){
     mini.src = avCharDataURL(avEquipped());
@@ -7389,9 +7080,7 @@ function scheduleAdventureRefresh(){
   if(_adventureRefreshTimer!==null) return;
   _adventureRefreshTimer=setTimeout(()=>{
     _adventureRefreshTimer=null;
-    // Keep the current question and touch keypad stable until the student submits.
-    if(advActive()==='rpg' && rpgQ && rpgPicked===null && !rpgGame().pendingAttack)return;
-    if(avAnyVisible() && !document.hidden && !rpgBusy && !qzBusy)avRefresh();
+    if(avAnyVisible() && !document.hidden && !qzBusy)avRefresh();
     refreshTodayPanel();
   },250);
 }
@@ -7406,7 +7095,7 @@ function withMyQuiz(summary){
   if(myQuiz) all[myStudentNum] = myQuiz;
   return all;
 }
-/* 친구 모험 기록 가져오기 — 1분에 한 번까지만. 올릴 내 기록이 있으면 올리면서 받는다(같은 읽기 1회).
+/* 친구 학습 기록 가져오기 — 1분에 한 번까지만. 올릴 내 기록이 있으면 올리면서 받는다(같은 읽기 1회).
    force: 화면을 떠날 때 밀린 요약을 올리는 경우 (숨김 상태여도 보낸다) */
 async function pullQuizProgress(force){
   if(!window._fbReady || !window._db || !roomId || _quizPullBusy) return;
@@ -7419,14 +7108,13 @@ async function pullQuizProgress(force){
     if(_quizSummaryDirty && myQuiz){ _quizSummaryDirty = false; summary = await st.flushSummary(myStudentNum, myQuiz); }
     else summary = await st.loadSummary();
     if(!force) receiveQuizProgress(withMyQuiz(summary));
-  }catch(e){ console.warn('모험 기록 불러오기 실패', e); }
+  }catch(e){ console.warn('학습 기록 불러오기 실패', e); }
   finally{ _quizPullBusy = false; }
 }
 function receiveQuizProgress(all){
   _quizSnapshotVersion++;
-  if(qzBusy || rpgBusy || _bossClaimBusy || classBossSettlementBusy){queueQuizResync();return;}
+  if(qzBusy || _bossClaimBusy || classBossSettlementBusy){queueQuizResync();return;}
   _applyQuizProgress(all);
-  if(rpgQ && rpgPicked===null && !rpgGame().pendingAttack && rpgQ._attemptTried!==Number(qzDaily().tried||0))rpgQ=null;
   scheduleAdventureRefresh();
   bossClaimTitle();
 }
@@ -7434,12 +7122,12 @@ function queueQuizResync(){
   if(_quizResyncTimer!==null)return;
   _quizResyncTimer=setTimeout(async()=>{
     _quizResyncTimer=null;
-    if(qzBusy || rpgBusy || _bossClaimBusy || classBossSettlementBusy){queueQuizResync();return;}
+    if(qzBusy || _bossClaimBusy || classBossSettlementBusy){queueQuizResync();return;}
     const version=_quizSnapshotVersion;
     try{
       const all=await loadQuizProgressView();
       if(version===_quizSnapshotVersion)receiveQuizProgress(all);
-    }catch(e){console.warn('모험 진행도 동기화 실패',e);}
+    }catch(e){console.warn('학습 기록 동기화 실패',e);}
   },500);
 }
 function avShowCat(c){ avCat = c; avRefresh(); }
@@ -7472,11 +7160,8 @@ async function avSetTint(cat, tintId){
   catch(e){ a.equipped[cat + 'Color'] = prev; console.warn('색 저장 실패', e); }
   finally{ _avBusy = false; avRefresh(); }
 }
-/* 마이룸 하위 탭(내 방 · 우리 반). 예전 이름 'rpg'·'quiz'·'boss' 는 독립 탭으로 보낸다 */
+/* 마이룸 하위 탭(내 방 · 우리 반) */
 function avShowRoomTab(t){
-  rpgStopShooter();rpgCancelCharge();
-  if(t === 'rpg' || t === 'quiz') return showTab('adventure');
-  if(t === 'boss') return showTab('boss');
   avRoomTab = t; avRefresh();
 }
 
@@ -7703,7 +7388,7 @@ async function avPick(cat, id){
 
   if(needBuy){
     if(!qzUnlocked(cat, item))
-      return alert('"' + item.name + '"은(는) 학습 레벨 ' + qzRequiredLevel(cat, item) + '부터 살 수 있어요.\n지금은 Lv.' + qzLevel() + '이에요.\n🎓 모험 학습를 풀면 레벨이 올라요!');
+      return alert('"' + item.name + '"은(는) 학습 레벨 ' + qzRequiredLevel(cat, item) + '부터 살 수 있어요.\n지금은 Lv.' + qzLevel() + '이에요.\n🎓 ' + qzXpHow());
     if(!(await ensureActiveStudentSession(false))) return;
     if(economyBlocked('shop')) return economyBlockedNotice('shop');
     const fresh = await ensurePointsFresh(price) || me;
@@ -7805,7 +7490,7 @@ async function avRandomOutfit(){
 /* 🎓 XP 로 매점 물건 사기
    · 학급 화폐(tesk-students)는 건드리지 않음 → 물가에 영향 0
    · XP 차감 + 재고 감소 + 구매 기록을 한 트랜잭션으로 (서버 XP 기준으로 검증)
-   · '공동 목표 달성 시에만' 조건도 서버 데이터로 다시 확인 */
+   · 옛 공동 목표 조건이 걸린 상품인지도 서버의 상품으로 다시 확인 */
 async function buyShopItemWithXp(item){
   if(item?.bossReward) return;
   const me = getMyStudent();
@@ -7813,7 +7498,7 @@ async function buyShopItemWithXp(item){
   const price = Math.max(0, Number(item.price||0));
   const gState = qzShopGoalState(item);
   if(gState.need && !gState.ok)
-    return alert('이 물건은 [' + gState.text.replace(' 필요','') + '] 조건이 있어요.\n🎓 모험 학습에서 다 같이 채워봐요!');
+    return alert('이 물건은 [' + gState.text.replace(' 필요','') + '] 조건이 있어요.\n이 조건은 이제 채울 수 없어요. 사고 싶으면 선생님께 말씀드려요!');
   if(qzXp() < price)
     return alert('학습 XP가 부족해요!\n필요: ' + price.toLocaleString() + ' XP\n지금: ' + qzXp().toLocaleString() + ' XP');
   if(item.stock !== undefined && item.stock !== -1 && item.stock <= 0) return alert('품절된 상품이에요.');
@@ -7828,7 +7513,7 @@ async function buyShopItemWithXp(item){
   qzBusy = true;
   try{
     await window._fsRunTxn(db, async (txn)=>{
-      const qctx = await qs.open(txn, myStudentNum, {cls:true});   // 공동 목표 확인에 반 요약이 필요하다
+      const qctx = await qs.open(txn, myStudentNum, {cls:true});
       const [buySnap, shopSnap] = await Promise.all([txn.get(purchRef), txn.get(shopRef)]);
       const all   = qctx.all;
       const buys  = buySnap.exists() ? (buySnap.data().value || []) : [];
@@ -7836,8 +7521,7 @@ async function buyShopItemWithXp(item){
 
       const latestItem=items.find(i=>String(i.id)===String(item.id));
       if(!latestItem||latestItem.bossReward||latestItem.payWith!=='xp'||Number(latestItem.price)!==price||!Number.isSafeInteger(price)||price<0)throw new Error('SHOP_PRICE_CHANGED');
-      // 공동 목표 조건을 서버 데이터로 재확인
-      const gs = qzShopGoalState(item, all);
+      const gs = qzShopGoalState(latestItem);
       if(gs.need && !gs.ok) throw new Error('GOAL_NOT_REACHED');
 
       const meRaw = all[myStudentNum] || all[String(myStudentNum)] || {};
@@ -7882,7 +7566,7 @@ async function buyShopItemWithXp(item){
     qzBusy = false;
     if(m.startsWith('NOT_ENOUGH_XP:'))
       return alert('학습 XP가 부족해요!\n필요: ' + price.toLocaleString() + ' XP\n지금: ' + Number(m.split(':')[1]||0).toLocaleString() + ' XP');
-    if(m === 'GOAL_NOT_REACHED') return alert('아직 우리 반 공동 목표를 달성하지 못했어요.');
+    if(m === 'GOAL_NOT_REACHED') return alert('옛 공동 목표 조건이 걸려 있어 살 수 없어요. 선생님께 말씀드려 주세요.');
     if(m === 'OUT_OF_STOCK') return alert('품절된 상품이에요.');
     console.error('XP 구매 실패', e);
     return alert('구매에 실패했어요. 잠시 후 다시 시도해주세요.');
@@ -7908,330 +7592,34 @@ async function buyShopItemWithXp(item){
 }
 
 /* ─────────────────────────────────────────
-   🎓 모험 학습 — 수학·영단어를 풀고 XP/코인 획득
-   · 문제는 quiz-bank.js 가 교사가 고른 학년/학기/단원에서 생성
-   · XP 는 마이룸 전용(레벨·아이템 잠금 해제), 코인은 하루 상한 안에서만 지급
-   · 코인 지급은 매점 구매와 같은 트랜잭션 방식 + 서버 기준 상한 검증
+   🎓 학습 레벨 — 📖 오늘의 지문과 🗿 우리 반 보스로 XP 를 모은다
+   · XP 는 마이룸 아이템 잠금 해제와 매점의 XP 상품에 쓴다 (학급 화폐와 별개)
 ───────────────────────────────────────── */
 const QZ_DEFAULT = {
-  enabled: true, grade: 5, term: 1, mathUnits: [], mathOn: true, englishOn: true,
-  xpPerCorrect: 10, coinPerCorrect: 5, dailyQuestionLimit: 20, dailyCoinCap: 50,
+  grade: 5, term: 1,
   // pet 은 8종 모두 Lv.5 라서 부위 단위로도 걸어 둔다 → 옷장 탭에 🔒5 와 안내가 뜬다
-  lockLevels: {face:1, hair:1, top:1, bottom:1, shoes:1, hat:3, weapon:5, pet:5},
-  // period: 'week'(월~일) | 'month'(1일~말일) | 'semester'(3~8월 / 9~2월)
-  // goal 은 예전(목표 1개) 설정 — 지금은 goals 배열을 쓰고, 옛 설정은 읽을 때 자동 변환한다
-  goal: {enabled:false, metric:'correct', period:'week', target:300, rewardXp:50, rewardItemId:'', note:''},
-  goals: []
+  lockLevels: {face:1, hair:1, top:1, bottom:1, shoes:1, hat:3, weapon:5, pet:5}
 };
-const QZ_MAX_GOALS = 3;   // 학생 화면이 목표 카드로 길어지지 않게 제한
-let qzSubject = 'math';
 let qzBusy    = false;
 
 function qzCfg(){
   const c = quizConfig && typeof quizConfig === 'object' ? quizConfig : {};
   const out = Object.assign({}, QZ_DEFAULT, c);
   out.lockLevels = Object.assign({}, QZ_DEFAULT.lockLevels, c.lockLevels || {});
-  out.mathUnits  = Array.isArray(c.mathUnits) ? c.mathUnits : [];
-  out.goal       = Object.assign({}, QZ_DEFAULT.goal, c.goal || {});
-  out.goals      = Array.isArray(c.goals) ? c.goals : [];
   return out;
 }
 
-/* ── 🤝 우리 반 공동 목표 ──
-   진행률은 학생별 daily 기록을 '이번 기간'만 합산해서 구한다. 별도 집계 문서가 없어
-   교사가 목표치를 바꿔도 과거 기록이 그대로 재계산된다.
-   기간은 선생님이 주 / 달 / 학기 중에서 고른다. */
 function _qzYmd(d){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
-/* 지금이 속한 목표 기간의 시작·끝 날짜와 기록용 키.
-   · week  → 월요일 날짜 그대로 (예전 주간 보상 기록과 호환)
-   · month → 'M2026-08-01'
-   · semester → 'S2026-1' (3~8월) / 'S2026-2' (9월~다음해 2월) */
-/* 기간이 'custom' 이면 선생님이 고른 시작일~종료일을 그대로 쓴다.
-   range 는 {start:'YYYY-MM-DD', end:'YYYY-MM-DD'} — 보통 목표 객체를 그대로 넘긴다. */
-function _qzValidYmd(v){ return /^\d{4}-\d{2}-\d{2}$/.test(String(v||'')); }
-function _qzYmdLabel(v){
-  const m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? (Number(m[2]) + '월 ' + Number(m[3]) + '일') : String(v||'');
-}
-function qzPeriodInfo(period, base, range){
-  if(period === 'custom'){
-    const st = String(range && range.start || ''), en = String(range && range.end || '');
-    // 날짜를 아직 안 정했거나 거꾸로 넣었으면 주간으로 되돌려 화면이 깨지지 않게 한다
-    if(_qzValidYmd(st) && _qzValidYmd(en) && en >= st){
-      return {period:'custom', key:'C' + st + '_' + en, start:st, end:en,
-              label:_qzYmdLabel(st) + '~' + _qzYmdLabel(en), unit:'기간',
-              reset:_qzYmdLabel(en) + '까지', custom:true};
-    }
-    period = 'week';
-  }
-  const p = (period === 'month' || period === 'semester') ? period : 'week';
-  const t = base ? new Date(base) : new Date();
-  if(p === 'month'){
-    const s = new Date(t.getFullYear(), t.getMonth(), 1);
-    const e = new Date(t.getFullYear(), t.getMonth()+1, 0);
-    return {period:p, key:'M'+_qzYmd(s), start:_qzYmd(s), end:_qzYmd(e),
-            label:'이번 달', unit:'월간', reset:'다음 달 1일'};
-  }
-  if(p === 'semester'){
-    const m = t.getMonth() + 1;
-    const isFirst = m >= 3 && m <= 8;                       // 3~8월 = 1학기
-    const y = isFirst ? t.getFullYear() : (m >= 9 ? t.getFullYear() : t.getFullYear()-1);
-    const s = isFirst ? new Date(y,2,1) : new Date(y,8,1);   // 3/1 또는 9/1
-    const e = isFirst ? new Date(y,7,31) : new Date(y+1,2,0);// 8/31 또는 다음해 2월 말일
-    return {period:p, key:'S'+y+'-'+(isFirst?'1':'2'), start:_qzYmd(s), end:_qzYmd(e),
-            label:'이번 학기', unit:'학기', reset:(isFirst?'9월 1일':'3월 1일')};
-  }
-  const day = (t.getDay() + 6) % 7;                          // 월=0
-  const s = new Date(t); s.setDate(t.getDate() - day);
-  const e = new Date(s); e.setDate(s.getDate() + 6);
-  return {period:'week', key:_qzYmd(s), start:_qzYmd(s), end:_qzYmd(e),
-          label:'이번 주', unit:'주간', reset:'다음 주 월요일'};
-}
-/* 목표 하나를 표준 모양으로 — 옛 설정이든 새 설정이든 같은 필드를 갖게 한다 */
-function _qzGoalNorm(raw, i){
-  const g = Object.assign({}, QZ_DEFAULT.goal, (raw && typeof raw === 'object') ? raw : {});
-  g.id     = String(g.id || ('g' + (i+1)));
-  g.title  = String(g.title || '').trim();
-  g.metric = g.metric === 'tried' ? 'tried' : 'correct';
-  g.period = ['month','semester','custom'].includes(g.period) ? g.period : 'week';
-  g.start  = _qzValidYmd(g.start) ? String(g.start) : '';
-  g.end    = _qzValidYmd(g.end)   ? String(g.end)   : '';
-  g.target = Math.max(1, Number(g.target||0));
-  g.rewardXp = Math.max(0, Number(g.rewardXp||0));
-  return g;
-}
-/* 지금 켜져 있는 공동 목표 목록 (최대 3개).
-   goals 배열이 없으면 예전 goal 하나짜리 설정을 목록으로 바꿔 읽는다 → 옛 학급도 그대로 동작 */
-function qzGoals(){
-  const c = qzCfg();
-  const raw = Array.isArray(c.goals) ? c.goals : [];
-  if(raw.length){
-    return raw.map((g,i)=>_qzGoalNorm(g,i)).filter(g=>g.enabled !== false).slice(0, QZ_MAX_GOALS);
-  }
-  const legacy = c.goal;
-  if(legacy && legacy.enabled === true) return [_qzGoalNorm(Object.assign({}, legacy, {id: legacy.id || 'main'}), 0)];
-  return [];
-}
-function qzGoalById(id){
-  const list = qzGoals();
-  return list.find(g=>String(g.id) === String(id)) || null;
-}
-/* 목표 이름 — 안 정했으면 기간으로 부른다 (예: '주간 목표') */
-function qzGoalName(g, idx){
-  if(g && g.title) return g.title;
-  const P = qzPeriodInfo(g && g.period, null, g);
-  return P.unit + ' 목표' + (typeof idx === 'number' && idx > 0 ? ' ' + (idx+1) : '');
-}
-function qzGoalPeriod(goal){
-  const g = goal || qzGoals()[0] || qzCfg().goal;
-  return qzPeriodInfo(g.period, null, g);
-}
-/* 학급 전체 / 내 기여도 — 목표마다 기간·기준이 다르므로 목표를 받아서 계산한다 */
-function qzGoalProgress(progressMap, goal){
-  const g = goal || qzGoals()[0] || _qzGoalNorm(qzCfg().goal, 0);
-  const metric = g.metric === 'tried' ? 'tried' : 'correct';
-  const P = qzPeriodInfo(g.period, null, g);
-  const src = progressMap || allQuizProgress || {};
-  let total = 0, mine = 0, joined = 0;
-  Object.keys(src).forEach(k=>{
-    const p = src[k];
-    if(!p || !p.daily) return;
-    let sum = 0;
-    // daily 키가 'YYYY-MM-DD' 라 문자열 비교만으로 기간 안인지 가릴 수 있다
-    Object.keys(p.daily).forEach(d=>{
-      if(d < P.start || d > P.end) return;
-      const rec = p.daily[d];
-      if(rec) sum += Number(rec[metric]||0);
-    });
-    if(sum > 0) joined++;
-    total += sum;
-    if(String(k) === String(myStudentNum)) mine = sum;
-  });
-  return {total, mine, joined, metric, period:P, goal:g};
-}
-/* 목표 하나를 달성했는지 */
-function qzGoalAchieved(map, goal){
-  const g = goal || qzGoals()[0];
-  if(!g) return false;
-  return qzGoalProgress(map, g).total >= Math.max(1, Number(g.target||0));
-}
-/* 보상 중복 수령 방지 키 — 예전 목표('main')는 옛 키를 그대로 써서 이미 받은 기록이 살아 있다 */
-function qzGoalClaimKey(goal){
-  const g = goal || qzGoals()[0];
-  if(!g) return '';
-  const pKey = qzPeriodInfo(g.period, null, g).key;
-  return String(g.id) === 'main' ? pKey : (g.id + '#' + pKey);
-}
-function qzGoalClaimed(goal){
-  const g = goal || qzGoals()[0];
-  if(!g) return false;
-  const s = qzState();
-  const c = (s.goalClaimed && typeof s.goalClaimed === 'object') ? s.goalClaimed : {};
-  return !!c[qzGoalClaimKey(g)];
-}
-/* 매점 상품의 공동 목표 조건 판정.
-   item.requireGoalId — '' : 아무 목표나 1개 / '*' : 모든 목표 / 그 외 : 특정 목표 id
-   (지정한 목표가 지워졌으면 '아무 목표나'로 되돌린다) */
-function qzShopGoalState(item, map){
-  const goals = qzGoals();
+/* 매점 상품의 옛 공동 목표 조건 — 목표는 모험 문제로만 채워졌으므로 이제 새로 달성할 수 없다.
+   보상용 상품이 갑자기 풀려 팔리지 않도록 잠가 두고, 선생님이 상품 수정에서 조건을 끄면 살 수 있다. */
+function qzShopGoalState(item){
   if(!item || !item.requireGoal) return {need:false, ok:true, text:''};
-  if(!goals.length) return {need:true, ok:false, text:'우리 반 공동 목표 달성 필요'};
-  const want = String(item.requireGoalId || '');
-  const picked = want && want !== '*' ? goals.find(g=>String(g.id)===want) : null;
-  if(picked){
-    const ok = qzGoalAchieved(map, picked);
-    const nm = qzGoalName(picked, goals.indexOf(picked));
-    return {need:true, ok, goals:[picked], text: ok ? nm + ' 달성!' : nm + ' 달성 필요'};
-  }
-  if(want === '*'){
-    const ok = goals.every(g=>qzGoalAchieved(map, g));
-    return {need:true, ok, goals, text: ok ? '모든 목표 달성!' : '모든 공동 목표 달성 필요'};
-  }
-  const ok = goals.some(g=>qzGoalAchieved(map, g));
-  const label = goals.length > 1 ? '공동 목표 아무거나' : qzGoalName(goals[0], 0);
-  return {need:true, ok, goals, text: ok ? label + ' 달성!' : label + ' 달성 필요'};
-}
-function qzGoalItemName(id){
-  if(!id || !window.AV_MANIFEST) return '';
-  const cat = avCatOf(id); if(!cat) return '';
-  const it = avFind(cat, id);
-  return it ? it.name : '';
+  return {need:true, ok:false, text:'우리 반 공동 목표 달성 필요'};
 }
 
-/* 목표 카드 하나 */
-function buildOneGoalCard(g, idx, count){
-  const target = Math.max(1, Number(g.target||0));
-  const pr = qzGoalProgress(null, g);
-  const P = pr.period;
-  const pct = Math.min(100, Math.round(pr.total / target * 100));
-  const done = pr.total >= target;
-  const claimed = qzGoalClaimed(g);
-  const label = pr.metric === 'tried' ? '푼 문제' : '맞힌 문제';
-  const itemName = qzGoalItemName(g.rewardItemId);
-
-  const rewardBits = [];
-  if(Number(g.rewardXp||0) > 0) rewardBits.push('<b>+' + Number(g.rewardXp) + ' XP</b>');
-  if(itemName) rewardBits.push('<b>' + escHtml(itemName) + '</b> 무료 지급');
-  const rewardTxt = rewardBits.length ? rewardBits.join(' · ') : '선생님의 칭찬';
-
-  let action = '';
-  if(done && !claimed && pr.mine > 0){
-    action = '<button class="qz-goal-claim" onclick="qzClaimGoal(\'' + escHtml(g.id) + '\')">🎁 보상 받기</button>';
-  } else if(done && claimed){
-    action = '<div class="qz-goal-got">✅ 보상을 받았어요</div>';
-  } else if(done && pr.mine === 0){
-    action = '<div class="qz-goal-got" style="color:var(--hint);">' + P.label + '에 한 문제라도 풀면 보상을 받을 수 있어요</div>';
-  }
-
-  // 목표가 여러 개면 이름을 앞세워 어떤 목표인지 바로 알게 한다
-  const heading = count > 1 ? escHtml(qzGoalName(g, idx)) : '우리 반 목표';
-
-  return '<div class="qz-goal' + (done?' done':'') + '">'
-    + '<div class="qz-goal-top">'
-    +   '<span class="qz-goal-title">🤝 ' + heading + ' '
-    +     '<span class="qz-goal-period" title="' + P.start + ' ~ ' + P.end + ' · ' + P.reset + ' 초기화">' + P.label + '</span></span>'
-    +   '<span class="qz-goal-num">' + pr.total.toLocaleString() + ' / ' + target.toLocaleString() + '</span>'
-    + '</div>'
-    + (g.note ? '<div class="qz-goal-note">' + escHtml(g.note) + '</div>' : '')
-    + '<div class="qz-goal-bar"><i style="width:' + pct + '%"></i></div>'
-    + '<div class="qz-goal-sub">'
-    +   '<span>' + P.label + ' ' + label + ' · 친구 ' + pr.joined + '명이 함께했어요</span>'
-    +   '<span class="qz-goal-mine">내 기여 ' + pr.mine.toLocaleString() + '개</span>'
-    + '</div>'
-    + '<div class="qz-goal-reward">' + (done ? '🎉 목표 달성! ' : '달성하면 모두에게 ') + rewardTxt + '</div>'
-    + action
-    + '</div>';
-}
-
-/* 보상 받기 — 목표마다 기간당 1회, 서버 기록으로 달성 여부를 다시 확인 */
-async function qzClaimGoal(goalId){
-  if(qzBusy) return;
-  const g = goalId ? qzGoalById(goalId) : qzGoals()[0];
-  if(!g) return;
-  qzBusy = true;
-  try{
-    if(!window._fbReady || !window._db || !roomId || !window._fsRunTxn) throw new Error('OFFLINE');
-    const db = window._db;
-    const qs = quizStore();
-    const avRef   = window._fsDoc(db,'classrooms',roomId,'data','pesk-avatars');
-    const periodKey = qzGoalClaimKey(g);
-    let out = null;
-
-    await window._fsRunTxn(db, async (txn)=>{
-      // 내 기록은 학생 문서에서, 반 전체 달성 여부는 반 요약에서 다시 계산한다
-      const qctx = await qs.open(txn, myStudentNum, {cls:true});
-      const aSnap = await txn.get(avRef);
-      const all = qctx.all;
-      // 달성 여부를 서버 데이터로 다시 계산 (클라이언트 화면만 믿지 않음)
-      const pr = qzGoalProgress(all, g);
-      if(pr.total < Math.max(1, Number(g.target||0))) throw new Error('NOT_REACHED');
-      if(pr.mine <= 0) throw new Error('NOT_JOINED');
-
-      const meRaw = all[myStudentNum] || all[String(myStudentNum)] || {};
-      const claimed = (meRaw.goalClaimed && typeof meRaw.goalClaimed==='object') ? meRaw.goalClaimed : {};
-      if(claimed[periodKey]) throw new Error('ALREADY');
-
-      const gainXp = Math.max(0, Number(g.rewardXp||0));
-      claimed[periodKey] = true;
-      all[myStudentNum] = Object.assign({}, meRaw, {
-        xp: Number(meRaw.xp||0) + gainXp,
-        goalClaimed: claimed,
-        studentName: myStudentName || '', accountUid: myAccountUid || '',
-        updatedAt: new Date().toISOString()
-      });
-      qs.save(qctx, {[myStudentNum]: all[myStudentNum]});
-
-      // 한정 아이템을 무료로 지급 (돈이 오가지 않으므로 잔액은 건드리지 않음)
-      let itemGiven = '';
-      const itemId = String(g.rewardItemId||'');
-      if(itemId && window.AV_MANIFEST && avCatOf(itemId)){
-        const allAv = aSnap.exists() ? (aSnap.data().value || {}) : {};
-        const prev = allAv[myStudentNum] || allAv[String(myStudentNum)] || {};
-        const owned = Array.isArray(prev.owned) ? prev.owned.slice() : [];
-        if(!owned.includes(itemId)){
-          owned.push(itemId);
-          allAv[myStudentNum] = Object.assign({}, prev, {
-            equipped: prev.equipped || avDefault().equipped,
-            owned, spent: Number(prev.spent||0),
-            studentName: myStudentName || '', accountUid: myAccountUid || '',
-            updatedAt: new Date().toISOString()
-          });
-          txn.set(avRef, {value: allAv, updatedAt:new Date().toISOString()});
-          itemGiven = qzGoalItemName(itemId);
-          out = {allAv};
-        }
-      }
-      out = Object.assign(out||{}, {all, gainXp, itemGiven});
-    });
-
-    if(out){
-      allQuizProgress = out.all;
-      myQuiz = out.all[myStudentNum];
-      if(out.allAv){ allAvatars = out.allAv; myAvatar = out.allAv[myStudentNum]; }
-      const bits = [];
-      if(out.gainXp > 0) bits.push('+' + out.gainXp + ' XP');
-      if(out.itemGiven) bits.push('"' + out.itemGiven + '"');
-      const gName = qzGoalName(g, qzGoals().findIndex(x=>String(x.id)===String(g.id)));
-      addNotif('🤝 ' + gName + ' 달성 보상을 받았어요! (' + (bits.join(' · ')||'축하해요') + ')');
-      showFeedbackNotice('🎉 ' + gName + ' 달성! ' + (bits.join(' · ')||''));
-    }
-  }catch(e){
-    const m = String(e?.message||'');
-    const pLabel = qzPeriodInfo(g.period, null, g).label;
-    if(m==='ALREADY') alert('이미 ' + pLabel + ' 보상을 받았어요.');
-    else if(m==='NOT_REACHED') alert('아직 목표에 도달하지 않았어요. 조금만 더!');
-    else if(m==='NOT_JOINED') alert(pLabel + '에 문제를 한 개라도 풀어야 보상을 받을 수 있어요.');
-    else alert('보상을 받지 못했어요. 잠시 후 다시 시도해주세요.');
-  }finally{
-    qzBusy = false;
-    avRefresh();
-  }
-}
 function _applyQuizConfig(raw){ quizConfig = (raw && typeof raw === 'object') ? raw : null; }
-function qzSubjects(){return window.PeskSubjects ? window.PeskSubjects.enabled(qzCfg()).filter(x=>['math','english'].includes(x.id)) : [{id:'math',label:'📐 수학'},{id:'english',label:'🔤 영단어'}].filter(x=>qzCfg()[x.id==='math'?'mathOn':'englishOn']!==false);}
-function qzQuestionLevel(){const d=Number(qzCfg().difficulty);return d===1?1:d===2?4:d===3?8:qzLevel();}
 function _applyQuizProgress(all){
   allQuizProgress = (all && typeof all === 'object') ? all : {};
   myQuiz = allQuizProgress[myStudentNum] || allQuizProgress[String(myStudentNum)] || null;
@@ -8243,226 +7631,48 @@ function qzState(){
   if(typeof myQuiz.xp !== 'number') myQuiz.xp = 0;
   if(!myQuiz.daily || typeof myQuiz.daily !== 'object') myQuiz.daily = {};
   if(!myQuiz.byUnit || typeof myQuiz.byUnit !== 'object') myQuiz.byUnit = {};
-  // rating 은 '지금 어느 수준인가'. 학생에게 보여주지 않는다 (레벨과 역할이 다르다)
-  if(typeof myQuiz.rating !== 'number') myQuiz.rating = 0;   // 0 = 아직 진단 전
-  if(window.QRATE) myQuiz.review = window.QRATE.reviewNormalize(myQuiz.review);
   if(window.RPG && !myQuiz.boss) myQuiz.boss = window.RPG.normalizeBossRec(null);
   // game 은 '없을 때만' 만든다. 매번 normalizeGame 으로 새 객체를 만들면
-  // rpgGame() 으로 잡아 둔 참조가 매 호출마다 딴 객체가 되어 체력 감소가 버려진다.
+  // 잡아 둔 참조가 매 호출마다 딴 객체가 된다.
   // 정제는 불러올 때(_applyQuizProgress)와 저장할 때만 한다.
   if(window.RPG && (!myQuiz.game || typeof myQuiz.game !== 'object'))
     myQuiz.game = window.RPG.newGameState();
   return myQuiz;
 }
 
-/* ── 실력 레이팅 ──
-   레벨(누적)과 분리해서 다룬다. 레이팅이 0 이면 아직 진단을 안 본 것이다. */
-function qzRating(){ return Number(qzState().rating || 0); }
-function qzHasRating(){ return qzRating() > 0; }
-/* 레이팅 기반 출제를 쓸 수 있는가 —
-   quiz-rating.js 의 유형이 5학년용이라 다른 학년은 기존 방식을 그대로 쓴다 */
-function qzRatingMode(){
-  return !!(window.QRATE && Number(qzCfg().grade) === 5 && qzSubject === 'math' && !Number(qzCfg().difficulty) && qzHasRating() && qzAllowedTypeCodes().length);
-}
-function qzAllowedTypeCodes(){
-  const c=qzCfg(),marks=['①','②','③','④','⑤','⑥','⑦','⑧','⑨'];
-  return Object.keys(window.QRATE?.TYPES||{}).filter(code=>{
-    const m=String(window.QRATE.TYPES[code].unit).match(/^(\d)-(\d)\s*(.)/);
-    return m && Number(m[1])===Number(c.grade) && Number(m[2])===Number(c.term)
-      && (!c.mathUnits.length || c.mathUnits.map(Number).includes(marks.indexOf(m[3])+1));
-  });
-}
 function qzToday(){ return todayISO(); }
-function qzDaily(state){
-  const s = state || qzState();
-  const d = s.daily[qzToday()];
-  return (d && typeof d === 'object') ? d : {tried:0, correct:0, coin:0};
-}
 function qzXp(){ return Number(qzState().xp || 0); }
 function qzLevel(){ return window.QUIZ ? window.QUIZ.levelOfXp(qzXp()) : 1; }
 
 /* 마이룸 아이템 잠금 — 부위별 필요 레벨.
    화려한 파생 아이템은 자기 minLevel 을 따로 갖고, 둘 중 높은 쪽이 적용된다. */
 function qzRequiredLevel(cat, item){
+  if(!qzCanLevelUp()) return 1;
   const v = qzCfg().lockLevels[cat];
   const byCat = Number.isFinite(Number(v)) ? Math.max(1, Number(v)) : 1;
   const byItem = item && Number.isFinite(Number(item.minLevel)) ? Math.max(1, Number(item.minLevel)) : 1;
   return Math.max(byCat, byItem);
 }
+/* 학습 레벨을 올릴 길: 📖 오늘의 지문 첫 채점(LIT_XP × 맞힌 문항) · 🗿 우리 반 보스 보상.
+   둘 다 쓰지 않는 반은 레벨이 오를 길이 없으므로 잠금을 걸지 않는다. */
+const LIT_XP = 20;
+function qzXpHow(){
+  const how = [litTabOn() && featOn('adventure') ? '📖 오늘의 지문을 풀면' : '', bossPlayable() ? '🗿 우리 반 보스를 함께 쓰러뜨리면' : ''].filter(Boolean);
+  return how.join(' · ') + ' 학습 레벨이 올라요.';
+}
+function qzCanLevelUp(){ return (litTabOn() && featOn('adventure')) || bossPlayable(); }
 function qzUnlocked(cat, item){ return qzLevel() >= qzRequiredLevel(cat, item); }
 
-/* ─────────────────────────────────────────
-   ⚔️ 모험 — 진단 10문항 + 몬스터 처치
-
-   · 진단은 처음 한 번만. 실력을 몰라 모두를 같은 난이도로 시작시키면
-     잘하는 학생은 계속 쉬운 문제를, 힘든 학생은 계속 어려운 문제를 받는다.
-   · 틀려도 학생은 아무것도 잃지 않는다. 몬스터가 조금 회복할 뿐이다.
-   · 데미지는 난이도 대비로 정규화해서, 실력이 달라도 한 문제당 기여도가 비슷하다.
-   · 게임 레벨은 절대 내려가지 않는다.
-───────────────────────────────────────── */
-let rpgDiag = null;          // 진행 중인 진단
-let rpgQ = null;             // 전투 중인 문제
-let rpgPicked = null;
-let rpgBusy = false;
 async function runLearningTransaction(db, update){
   const hint=message=>document.querySelectorAll('[data-learning-save]').forEach(el=>{el.textContent=message;});
   const timer=setTimeout(()=>hint('친구들과 함께 기록을 저장하고 있어요. 잠시 기다려주세요. 화면을 닫지 않아도 돼요.'),1800);
   try{
-    if(window.PeskLearningSync)return await window.PeskLearningSync.run(window._fsRunTxn,db,update,{onRetry:()=>hint('동시에 저장하는 친구가 많아 다시 연결하고 있어요. 답변과 공격 기록은 유지돼요.')});
+    if(window.PeskLearningSync)return await window.PeskLearningSync.run(window._fsRunTxn,db,update,{onRetry:()=>hint('동시에 저장하는 친구가 많아 다시 연결하고 있어요. 쓴 답은 그대로예요.')});
     return await window._fsRunTxn(db,update);
   }finally{clearTimeout(timer);}
 }
-let rpgFx = '';              // 방금 일어난 일 (연출 문구)
-/* 한 번만 재생하는 타격 연출.
-   innerHTML 로 다시 그릴 때 요소가 새로 만들어지면서 CSS 애니메이션이 저절로 시작된다.
-   그래서 별도 게임 루프 없이 클래스만 붙였다 떼면 된다. */
-let rpgAnim = { kind: '', dmg: 0, prevPct: -1 };
-function rpgClearAnim(){ rpgAnim = { kind:'', dmg:0, prevPct:-1 }; }
 
-/* 아바타와 몬스터가 마주 보는 무대.
-   왼쪽에 내가 꾸민 아바타(+펫), 오른쪽에 몬스터. */
-function rpgArenaHtml(monIcon, monColor, bare){
-  const eq = avEquipped();
-  const weapon = rpgWeapon();
-  const heroCls = 'rpg-hero'
-    + (rpgAnim.kind === 'hit' ? ' attack' : '')
-    + (rpgAnim.kind === 'miss' ? ' hurt' : '');
-  const monCls = 'rpg-mon-big'
-    + (rpgAnim.kind === 'hit' ? ' hurt' : '')
-    + (rpgAnim.kind === 'miss' ? ' strike' : '')
-    + (rpgAnim.defeated ? ' fallen' : '');
-  const petImg = eq.pet
-    ? '<img class="rpg-hero-pet" src="' + petImgURL(eq.pet, petStageOfCare(petNow(eq.pet).care, eq.pet)) + '" alt="">'
-    : '';
-  return '<div class="rpg-arena weapon-'+weapon.id+'" style="--mc:' + monColor + '">'
-    + '<div class="rpg-side">'
-    +   '<div class="' + heroCls + '">'
-    +     '<img src="' + avCharDataURL(eq) + '" alt="">'
-    +     '<span class="combat-held-weapon" aria-hidden="true">'+weapon.icon+'</span>'
-    +     (rpgAnim.kind === 'hit' ? '<span class="rpg-slash"></span>' : '')
-    +     (rpgAnim.kind === 'miss' ? '<span class="rpg-impact hurt">💢</span>' : '')
-    +   '</div>'
-    +   petImg
-    + '</div>'
-    + '<div class="rpg-vs">VS</div>'
-    + (rpgAnim.kind==='hit' && weapon.id==='staff' ? '<span class="combat-projectile" aria-hidden="true">✦</span>' : '')
-    + '<div class="rpg-side">'
-    +   '<div class="' + monCls + '">' + monIcon
-    +     (rpgAnim.kind === 'hit' ? '<span class="rpg-impact">💥</span>' : '')
-    +     (rpgAnim.kind === 'hit' && rpgAnim.dmg ? '<span class="rpg-dmg">-' + rpgAnim.dmg + '</span>' : '')
-    +   '</div>'
-    + '</div>'
-    + '</div>'+(bare?'':rpgEquipmentHtml());
-}
-/* 체력바가 0.4초에 걸쳐 따라 내려오게 한다.
-   다시 그리면 요소가 새로 생겨 transition 이 안 걸리므로,
-   이전 값으로 그려 두고 다음 프레임에 목표값을 준다. */
-function rpgAfterRender(){
-  const bar = document.querySelector('#panel-adventure .rpg-hp i[data-to], #panel-boss .rpg-hp i[data-to]');
-  if(!bar) return;
-  const to = bar.getAttribute('data-to');
-  // requestAnimationFrame 은 화면이 안 보일 때 멈춘다(탭 전환·절전).
-  // 레이아웃을 한 번 읽어 시작 폭을 확정시키면 rAF 없이도 transition 이 걸린다.
-  void bar.getBoundingClientRect().width;
-  bar.style.width = to + '%';
-}
-
-function rpgGame(){ return qzState().game || (qzState().game = window.RPG.newGameState()); }
-function rpgMonster(){ return window.RPG.monsterById(rpgGame().monsterId) || window.RPG.MONSTERS[0]; }
-
-/* ── 진단 ── */
-function rpgStartDiag(){
-  if(!window.QRATE) return;
-  if(!qzAllowedTypeCodes().length)return;
-  rpgDiag = window.QRATE.newDiagnostic([roomId, myStudentNum, Date.now()].join('|'),undefined,qzAllowedTypeCodes());
-  window.QRATE.diagnosticNext(rpgDiag);
-  avRefresh();
-}
-async function rpgAnswerDiag(idx){
-  if(!rpgDiag || rpgBusy) return;
-  const q = rpgDiag.current;
-  if(!q) return;
-  const correct = String(q.options[idx]) === String(q.answer);
-  window.QRATE.diagnosticAnswer(rpgDiag, correct);
-  if(rpgDiag.done){
-    const res = window.QRATE.diagnosticResult(rpgDiag);
-    rpgBusy = true;
-    const previousRating=qzState().rating;
-    try{
-      qzState().rating = res.rating;
-      await rpgSaveProgress();
-      addNotif('⚔️ 실력 진단 완료! 이제 네 수준에 맞는 문제가 나와요.');
-      showFeedbackNotice('진단 끝! 모험을 시작해요 ⚔️');
-    }catch(e){ qzState().rating=previousRating;showFeedbackNotice('진단 결과를 저장하지 못했어요. 연결을 확인하고 다시 시도해주세요.');console.warn('진단 저장 실패', e); }
-    finally{ rpgBusy = false; rpgDiag = null; }
-  } else {
-    window.QRATE.diagnosticNext(rpgDiag);
-  }
-  avRefresh();
-}
-
-/* ── 전투 ── */
-function rpgEnsureQuestion(){
-  if(rpgQ && rpgQ._camp){ rpgQ = null; rpgPicked = null; }   // 모닥불 문제는 일반 문제로 쓰지 않는다
-  if(rpgQ) return rpgQ;
-  // 출제 규칙은 qzMake 하나만 쓴다. 여기서 따로 만들면 학년·과목·복습 처리가
-  // 두 벌이 되어 한쪽만 고치는 실수가 난다.
-  rpgQ = qzMake();
-  if(rpgQ){rpgQ._attemptTried=Number(qzDaily().tried||0);rpgQ._attemptDay=qzToday();}
-  rpgPicked = null;
-  return rpgQ;
-}
-function rpgSubmitShort(){
-  if(!rpgQ||rpgQ.responseMode!=='short'||rpgBusy||rpgPicked!==null)return;
-  const input=document.getElementById('rpg-short-answer'),value=input?.value||'';
-  rpgQ._draft=value;
-  const error=document.getElementById('rpg-short-error');
-  if(!value.trim()||(rpgQ.inputKind==='number'&&(!/^[\d, .０-９．，]+$/.test(value)||window.QUIZ.numericValue(value)===null))){
-    if(error)error.textContent=value.trim()?'숫자로 답을 입력해 주세요. 단위는 쓰지 않아도 돼요.':'답을 입력한 뒤 확인을 눌러 주세요.';
-    input?.focus();return;
-  }
-  return rpgAnswer(null,value);
-}
-async function rpgAnswer(idx,typed){
-  if(rpgQ && rpgQ._camp) return rpgCampAnswer(idx,typed);
-  if(rpgBusy || rpgPicked !== null || !rpgQ || rpgGame().pendingAttack || rpgGame().heroHp<=0) return;
-  const q = rpgQ, chosen = typed===undefined?q.options[idx]:typed;
-  if(typed!==undefined&&q.responseMode!=='short')return;
-  if(chosen === undefined) return;
-  const correct = window.QUIZ.sameAnswer(q,chosen);
-  const pw = petPower(), weapon = rpgWeapon(), skill = window.PeskCombat.skillFor(avEquipped().pet);
-  const petId=avEquipped().pet||'',pet=window.PeskCombat.petProfile(petId,petId?petLevelOfCare(petNow(petId).care):1,petTierKey(petId));
-  const setFx = mySetFx();
-  const input = {correct, target:rpgGame().monsterId, day:q._attemptDay, expectedTried:q._attemptTried,
-    passiveGuard:pw.guard, wrongDmg:setFx.wrongDmg, extraEnergy:q.isReview ? 1 : 0,
-    ticket:{id:uid()+'-'+Date.now().toString(36),monsterId:rpgGame().monsterId,
-      bossRound:'',weaponStyle:weapon.id,petSkill:skill ? skill.id : '',
-      mode:'hunt',weaponId:avEquipped().weapon||'',petId,petTier:pet?.tier||'common',
-      baseDamage:Math.max(1,Math.round(window.RPG.damageFor(qzRating()||1000,q.difficulty,window.QRATE.expectedScore))),
-      expMultiplier:1}};
-  rpgBusy = true; qzBusy = true; rpgPicked = chosen; rpgFx = '학습 기록 저장 중…';
-  avRefresh();
-  try{
-    const result = await qzCommit(q,correct,input);
-    rpgFx=correct
-      ? (q.isReview ? '복수 몬스터를 물리쳤어요! 공격권 +2' + (result && result.fragGain ? ' · 🔁 극복 조각 +' + result.fragGain : '') + (result && result.graduated ? ' · 이 유형 졸업! 🎓' : '') : '정답! 공격권 +1')
-      : '몬스터의 반격! 모험 체력 −' + setFx.wrongDmg + ' · 공격권은 생기지 않아요.';
-    rpgClearAnim();
-    if(!correct) rpgAnim = {kind:'miss',dmg:0,prevPct:-1};
-  }catch(e){
-    rpgPicked = null;
-    rpgFx = String(e.message)==='DAILY_LIMIT' ? '오늘 문제를 모두 풀었어요. 내일 다시 만나요!'
-      : '기록을 저장하지 못했어요. 연결을 확인하고 다시 눌러주세요.';
-    if(['STALE_QUESTION','ATTACK_PENDING','BOSS_UNAVAILABLE','DAILY_LIMIT','HUNT_FULL','REST_REQUIRED'].includes(e.message)){
-      await rpgReloadProgress(); rpgQ=null;
-      rpgFx='진행 상황이 바뀌어 최신 기록을 불러왔어요.';
-    }
-    console.warn('모험 답안 저장 실패',e);
-  }finally{rpgBusy=false;qzBusy=false;avRefresh();}
-  if(rpgGame().huntEnergy.length && rpgAutoEnabled())await rpgBeginHunt(true);
-}
-
-// 한 공격 기회는 트랜잭션에서 한 번만 소비한다. 보상/피해가 이중 적용되지 않는다.
+/* 내 학습 기록을 트랜잭션으로 고친다 (용사 보스 기록 · 퀘스트 보상 · 조각 · 칭호). 보상이 두 번 들어가지 않는다. */
 async function rpgMutateProgress(change){
   if(!window._fbReady || !window._db || !window._fsRunTxn) throw new Error('CONNECTION_REQUIRED');
   const db=window._db,qs=quizStore();
@@ -8508,206 +7718,13 @@ async function rpgMutateProgress(change){
   _applyQuizProgress(result.all);_applyBossCfg(result.cfg);
   if(result.settlement){applyClassBossPurchases(result.settlement.buys);myPurchases=result.settlement.buys.filter(recordBelongsToMe);if(result.settlement.changed)showFeedbackNotice('🎉 보스 처치! 참여자 개인 보상과 학급 전체 보상을 지급했어요.');else if(result.settlement.late)showFeedbackNotice('🎉 보스가 쓰러진 날 함께 싸웠어요! 참여로 인정돼 보상을 받았어요.');}
 }
-async function rpgReloadProgress(){
-  try{
-    const [all,boss,config]=await Promise.all([loadQuizProgressView(),...['pesk-class-boss','pesk-quiz-config'].map(key=>window._fsGetDoc(window._fsDoc(window._db,'classrooms',roomId,'data',key)))]);
-    _applyQuizProgress(all);
-    _applyBossCfg(boss.exists() ? boss.data().value : null);
-    if(config.exists())_applyQuizConfig(config.data().value);
-  }catch(e){console.warn('모험 기록 새로고침 실패',e);}
-}
-let rpgPetArmed=false, rpgChargeStart=null, rpgChargeFrame=0, rpgChargePointer=null;
-let rpgShooter=null,rpgShooterReport=null;
-function rpgStopShooter(){if(rpgShooter){rpgShooter.destroy();rpgShooter=null;}}
-function rpgPreference(key,value){try{const k='pesk-combat-'+key+'-'+STUDENT_SCOPE_KEY();if(value!==undefined)localStorage.setItem(k,value?'1':'0');return localStorage.getItem(k)==='1';}catch(e){return false;}}
-function rpgHuntLimit(){return Math.max(1,Math.min(30,Math.round(Number(qzCfg().huntQuestionLimit)||8)));}
-async function rpgBeginHunt(skip=false){
-  if(rpgBusy||rpgShooter)return;
-  if(rpgGame().pendingAttack){if(skip)return rpgSkipBattle();return rpgStartShooter();}
-  if(!rpgGame().huntEnergy.length||rpgGame().heroHp<=0)return;
-  const eq=avEquipped(),pet=window.PeskCombat.petProfile(eq.pet,eq.pet?petLevelOfCare(petNow(eq.pet).care):1,petTierKey(eq.pet));
-  const setFx=mySetFx(eq);
-  const ticket={id:uid()+'-'+Date.now(),mode:'shooter',weaponStyle:rpgWeapon().id,weaponId:eq.weapon||'',petId:eq.pet||'',petTier:pet?.tier||'common',petSkill:'',expMultiplier:1+setFx.expPct/100,power:avPower(eq).total};
-  rpgBusy=true;qzBusy=true;
-  try{await rpgMutateProgress((current,all,cfg)=>{const game=window.RPG.normalizeGame(current.game);if(game.pendingAttack)throw new Error('ATTACK_PENDING');if(!game.huntEnergy.length)throw new Error('NO_ENERGY');if(game.heroHp<=0)throw new Error('REST_REQUIRED');
-    // 이미 쓰러진 몬스터에게 출발하지 않는다 — 새 몬스터가 무작위로 나타난다
-    if(game.hp<=0){const m=window.RPG.randomMonster(game.monsterId,undefined,game);game.monsterId=m.id;game.hp=m.hp;}
-    if(setFx.petCharge)game.petCharge=Math.max(game.petCharge,setFx.petCharge);   // 🔮 마법사 세트
-    game.pendingAttack={...ticket,monsterId:game.monsterId,bossRound:'',ammo:game.huntEnergy.length,baseDamage:game.huntEnergy.reduce((a,b)=>a+b,0)};game.huntEnergy=[];game.huntAttempts=0;return {...current,game};});}
-  catch(e){showFeedbackNotice('사냥 준비를 저장하지 못했어요. 에너지를 확인하고 다시 시도해주세요.');await rpgReloadProgress();}
-  finally{rpgBusy=false;qzBusy=false;avRefresh();}
-  if(rpgGame().pendingAttack){if(skip)await rpgSkipBattle();else rpgStartShooter();}
-}
-/* 🔥 모닥불 — 체력이 바닥나면 문제 1개(전에 틀린 유형이 있으면 그것)를 맞혀야 회복한다.
-   회복용 연습이라 학습 기록·하루 문제 수·코인·공격권에는 넣지 않는다. 틀리면 다른 문제가 나온다. */
-let rpgCampN = Math.floor(Math.random()*1e6);
-function rpgCampQuestion(){
-  if(rpgQ && rpgQ._camp) return rpgQ;
-  const q = qzMake({seedSuffix:'|camp' + rpgCampN, forceReview:true});
-  if(!q) return null;
-  q._camp = true; rpgQ = q; rpgPicked = null;
-  return q;
-}
-async function rpgCampAnswer(idx,typed){
-  const q = rpgQ;
-  if(rpgBusy || rpgPicked !== null || !q) return;
-  if(typed!==undefined && q.responseMode!=='short') return;
-  const chosen = typed===undefined ? q.options[idx] : typed;
-  if(chosen === undefined) return;
-  rpgPicked = chosen;
-  if(!window.QUIZ.sameAnswer(q,chosen)) return avRefresh();
-  await rpgRest();
-  if(rpgGame().heroHp<=0){ rpgPicked = null; return avRefresh(); }   // 저장 실패 — 같은 문제로 다시 시도
-  rpgFx = '🔥 모닥불 문제 정답! 체력이 모두 회복됐어요.'; avRefresh();
-}
-function rpgCampNext(){ if(rpgBusy) return; rpgCampN++; rpgQ = null; rpgPicked = null; avRefresh(); }
-function rpgCampHtml(){
-  const head = '<div class="rpg-camp"><h3>🔥 모닥불에서 쉬어가요</h3><p>모험 체력이 바닥났어요. <b>모닥불 문제 1개</b>를 맞히면 체력이 모두 회복돼요.<br><small>틀려도 괜찮아요. 다른 문제가 나와요. 코인·공격권은 없는 연습 문제예요.</small></p>';
-  // 방금 틀려서 체력이 바닥났다면, 그 문제의 정답과 풀이부터 보여준다
-  if(rpgQ && !rpgQ._camp && rpgPicked !== null)
-    return head + '</div><div class="qz-feedback no"><b>몬스터의 반격으로 체력이 바닥났어요</b><span class="qz-ans">정답: '+escHtml(String(rpgQ.answer))+'</span><p>'+escHtml(rpgQ.explain||'')+'</p>'
-      + '<button class="qz-next" onclick="rpgCampNext()">🔥 모닥불로 가기 →</button></div>';
-  const q = rpgCampQuestion();
-  if(!q) return head + '<button class="rpg-go" onclick="rpgRest()">🔥 쉬고 체력 회복</button></div>';
-  const answered = rpgPicked !== null, right = answered && window.QUIZ.sameAnswer(q,rpgPicked);
-  const opts = q.options.map((o,i)=>{
-    let cls = 'qz-opt';
-    if(answered) cls += String(o)===String(q.answer) ? ' right' : String(o)===String(rpgPicked) ? ' wrong' : ' dim';
-    return '<button class="'+cls+'"'+(answered?' disabled':'')+' onclick="rpgAnswer('+i+')"><span class="qz-opt-no">'+'①②③④'[i]+'</span><span class="qz-opt-txt">'+escHtml(String(o))+'</span></button>';
-  }).join('');
-  const fb = !answered || right ? '' : '<div class="qz-feedback no"><b>아쉬워요, 다른 문제로 다시 해봐요</b><span class="qz-ans">정답: '+escHtml(String(q.answer))+'</span><p>'+escHtml(q.explain||'')+'</p>'
-    + '<button class="qz-next" onclick="rpgCampNext()">다른 모닥불 문제 →</button></div>';
-  return head + '</div>'
-    + (q.isReview ? '<div class="qz-review">🔁 전에 틀렸던 유형이에요. 이번엔 맞혀봐요!</div>' : '')
-    + '<div class="qz-card"><div class="qz-unit">🔥 모닥불 문제 · ' + escHtml(q.unit) + '</div>'
-    + '<div class="qz-q">' + escHtml(q.q).replace(/\n/g,'<br>') + '</div>'
-    + (q.responseMode==='short' ? rpgShortAnswerHtml(q,answered) : '<div class="qz-opts">'+opts+'</div>') + '</div>' + fb;
-}
-async function rpgRest(){
- if(rpgBusy||rpgGame().pendingAttack)return;rpgBusy=true;
- try{await rpgMutateProgress(current=>{const game=window.RPG.normalizeGame(current.game);if(game.pendingAttack)throw new Error('ATTACK_PENDING');game.heroHp=100+mySetFx().campHeal;if(!game.huntEnergy.length)game.huntAttempts=0;return {...current,game};});rpgQ=null;rpgPicked=null;rpgFx='모닥불에서 쉬었어요. 체력 회복!';rpgClearAnim();}
- catch(e){showFeedbackNotice('휴식을 저장하지 못했어요. 다시 눌러주세요.');}finally{rpgBusy=false;avRefresh();}
-}
-function rpgHuntBar(){const g=rpgGame(),n=g.huntEnergy.length;return '<div class="hunt-preparation"><div><small>준비한 문제 '+g.huntAttempts+' / '+rpgHuntLimit()+'</small><b>⚔ '+n+' <span>회 공격권</span></b><p>정답마다 공격권 +1 · 오답은 몬스터 반격, 체력 −12</p></div><div class="hunt-actions"><button class="rpg-go" '+(!n||rpgBusy||g.heroHp<=0?'disabled':'')+' onclick="rpgBeginHunt()">몬스터 사냥하러 가기'+(n?' · '+n+'회 공격':'')+'</button><button class="combat-basic" '+(!n||rpgBusy||g.heroHp<=0?'disabled':'')+' onclick="rpgBeginHunt(true)">전투 건너뛰기</button></div></div>';}
 
-function rpgStartShooter(){
-  const t=rpgGame().pendingAttack;if(!t||rpgBusy||rpgShooter||!window.PeskShooter)return;
-  const host=document.getElementById('rpg-shooter-host');if(!host)return;
-  document.activeElement?.blur?.();
-  host.hidden=false;host.showModal();document.getElementById('rpg-battle-choice').hidden=true;
-  const eq=avEquipped(),mon=window.RPG.monsterById(t.monsterId),g=rpgGame();
-  // 전투 화면에서 몬스터 체력이 실제로 줄어드는 것을 보여준다 (펫이 넘겨둔 피해도 미리 뺀다)
-  rpgShooter=window.PeskShooter.mount(host,{...t,petCharge:g.petCharge,heroHp:g.heroHp,grade:qzCfg().grade,boss:t.monsterId==='__boss__',
-    monsterHp:mon?Math.max(0,g.hp-(g.carryDamage||0)):null,monsterMax:mon?.hp,monsterName:mon?.name||'',pattern:mon?.pattern||'circle',region:mon?.region||'field',
-    monsterIcon:mon?.icon||bossCfg?.icon||'🗿',monsterImage:t.monsterId==='__boss__'?window.PeskBosses.url(bossCfg?.character):'',hero:avCharDataURL(eq),petImage:t.petId?petImgURL(t.petId,petStageOfCare(petNow(t.petId).care,t.petId)):''},async report=>{
-      rpgShooter=null;rpgShooterReport={id:t.id,...report};await rpgReleaseAttack(false,0,{report});
-    });
-
-}
-async function rpgRetryShooter(){if(rpgShooterReport?.id===rpgGame().pendingAttack?.id)await rpgReleaseAttack(false,0,{report:rpgShooterReport});}
-async function rpgSkipBattle(){
-  if(rpgBusy||!rpgGame().pendingAttack)return;const report=rpgShooter?.report()||rpgShooterReport; rpgStopShooter();
-  if(await rpgReleaseAttack(true,0,{skip:true,report}))await rpgNext();
-}
-function rpgWeapon(){return window.PeskCombat.weaponFor(avEquipped().weapon);}
-function rpgAutoEnabled(){return rpgPreference('skip');}
-function rpgSetAuto(on){
-  rpgPreference('skip',on);
-  if(on&&!rpgBusy){if(rpgGame().pendingAttack)rpgSkipBattle();else if(rpgGame().huntEnergy.length)rpgBeginHunt(true);}
-}
-function rpgCancelCharge(){
-  if(rpgChargeFrame && typeof cancelAnimationFrame==='function')cancelAnimationFrame(rpgChargeFrame);
-  rpgChargeFrame=0;rpgChargeStart=null;rpgChargePointer=null;
-  const button=document.getElementById('rpg-charge-button');if(button)button.classList.remove('charging');
-  const fill=document.getElementById('rpg-charge-fill');if(fill)fill.style.width='0%';
-}
-function rpgStartCharge(event){
-  if(rpgBusy || !rpgGame().pendingAttack || rpgChargeStart!==null) return;
-  if(event && event.type==='keydown' && (![' ','Enter'].includes(event.key)||event.repeat))return;
-  if(event && event.button!=null && event.button!==0)return;
-  if(event)event.preventDefault();
-  rpgChargeStart=Date.now();rpgChargePointer=event && event.pointerId;
-  if(event && event.pointerId!=null && event.currentTarget.setPointerCapture)event.currentTarget.setPointerCapture(event.pointerId);
-  if(event && event.currentTarget)event.currentTarget.classList.add('charging');
-  const tick=()=>{
-    if(rpgChargeStart===null)return;
-    const fill=document.getElementById('rpg-charge-fill');
-    const ticket=rpgGame().pendingAttack;if(!ticket){rpgCancelCharge();return;}
-    const weapon=window.PeskCombat.weaponFor('',ticket.weaponStyle);
-    if(fill)fill.style.width=(window.PeskCombat.power(Date.now()-rpgChargeStart,weapon)*100)+'%';
-    rpgChargeFrame=requestAnimationFrame(tick);
-  };
-  tick();
-}
-function rpgEndCharge(event){
-  if(event && event.type==='keyup' && ![' ','Enter'].includes(event.key))return;
-  if(rpgChargeStart===null)return;
-  if(event && event.pointerId!=null && rpgChargePointer!=null && event.pointerId!==rpgChargePointer)return;
-  if(event)event.preventDefault();
-  const elapsed=Date.now()-rpgChargeStart;
-  const weapon=window.PeskCombat.weaponFor('',rpgGame().pendingAttack?.weaponStyle);
-  const position=window.PeskCombat.power(elapsed,weapon);
-  rpgCancelCharge();rpgReleaseAttack(false,position);
-}
-function rpgTogglePet(){
-  if(rpgBusy || !rpgGame().pendingAttack || rpgGame().petCharge<3)return;
-  rpgPetArmed=!rpgPetArmed;avRefresh();
-}
-async function rpgReleaseAttack(automatic=false,position=0,options={}){
-  const ticket=rpgGame().pendingAttack;
-  if(rpgBusy || !ticket)return false;
-  rpgCancelCharge();rpgBusy=true;qzBusy=true;
-  const before=window.RPG.monsterById(ticket.monsterId);
-  const beforePct=before ? Math.round(rpgGame().hp/before.hp*100) : (bossNow()?.pct||0);
-  avRefresh();
-  let outcome,saved=false;
-  try{
-    await rpgMutateProgress((current,all,cfg)=>{
-      const g=window.RPG.normalizeGame(current.game);
-      const bst=window.RPG.bossState(cfg,all,students),bday=window.RPG.normalizeBossRec(current.boss).day;
-      if(ticket.monsterId==='__boss__' && (!cfg.enabled || cfg.roundId!==ticket.bossRound || bst.cleared || (bst.failed && !(bday && bday <= cfg.deadline)))){
-        if(!g.pendingAttack || g.pendingAttack.id!==ticket.id)throw new Error('ATTACK_ALREADY_USED');
-        g.pendingAttack=null;g.monsterId=window.RPG.MONSTERS[0].id;g.hp=window.RPG.MONSTERS[0].hp;
-        outcome={expired:true};return {...current,game:g};
-      }
-      outcome=window.PeskCombat.resolve(g,{ticketId:ticket.id,day:qzToday(),automatic,position,skip:options.skip||(!options.report&&ticket.mode==='shooter'),report:options.report,usePet:rpgPetArmed},window.RPG,window.QRATE);
-      let boss=window.RPG.normalizeBossRec(current.boss);
-      if(ticket.monsterId==='__boss__'){
-        boss={...boss,roundId:cfg.roundId,dmg:(boss.roundId===cfg.roundId ? boss.dmg : 0)+outcome.damage};
-      }
-      return {...current,game:outcome.game,boss};
-    });
-    saved=true;rpgShooterReport=null;rpgPetArmed=false;
-    if(outcome.expired){rpgQ=null;rpgPicked=null;rpgFx='예전에 모아 둔 보스 공격은 보스전이 끝나 사라졌어요. 모험을 계속해요!';}
-    else{
-      rpgAnim={kind:'hit',dmg:outcome.damage,prevPct:beforePct,weapon:ticket.weaponStyle,defeated:outcome.defeated};
-      rpgFx=(options.skip?'📚 기본 공격 반영 · ':outcome.strong?'✨ 강타! ':'⚔️ 공격! ')+outcome.damage+' 피해'
-        +(outcome.skill?' · '+outcome.skill:'')+(outcome.defeated?' · 처치! 경험치 +'+outcome.exp:'');
-      const opened=outcome.defeated&&window.RPG.REGIONS.find(r=>r.need>0&&r.need===window.RPG.totalKills(rpgGame()));
-      if(opened)showFeedbackNotice('🗺️ 새 지역 「'+opened.icon+' '+opened.name+'」이(가) 열렸어요! 이제 '+opened.name+' 몬스터도 나타나요.');
-      if(options.report&&!options.skip)rpgFx+=(options.report.perfect?' · 🌟 완벽한 사냥':'')+(options.report.boosts?' · 강타 '+options.report.boosts+'회':'')+(options.report.hpLost?' · 체력 −'+options.report.hpLost:'');
-      if(outcome.refund)rpgFx+=' · 남은 공격권 '+outcome.refund+'회는 다음 몬스터에게!';
-    }
-  }catch(e){
-    rpgFx='공격을 저장하지 못했어요. 공격 기회는 그대로예요. 다시 시도해주세요.';
-    if(e.message==='ATTACK_ALREADY_USED'){await rpgReloadProgress();rpgQ=null;rpgPicked=null;rpgFx='이미 사용한 공격이에요. 최신 기록을 불러왔어요.';}
-    console.warn('공격 저장 실패',e);
-  }finally{rpgBusy=false;qzBusy=false;avRefresh();}
-  setTimeout(rpgClearAnim,1000);
-  await bossClaimTitle();
-  return saved;
-}
-async function rpgNext(){
-  if(rpgBusy || rpgGame().pendingAttack)return;
-  if(rpgGame().hp===0)return rpgNextMonster();
-  rpgQ=null;rpgPicked=null;rpgFx='';rpgClearAnim();avRefresh();
-}
 let _bossClaimBusy=false;
 async function bossClaimTitle(){
   await bossSettleRewards();
   if(classBossSettled()?.participants) return false; // New rounds grant the frozen title to all participants atomically.
   const b=bossNow(),rec=bossMyRec();
-  if(_bossClaimBusy || rpgBusy || !b || !b.cleared || !b.cfg.rewardTitle || !rec.dmg)return false;
+  if(_bossClaimBusy || qzBusy || !b || !b.cleared || !b.cfg.rewardTitle || !rec.dmg)return false;
   const tag=b.cfg.roundId+':'+b.cfg.rewardTitle;
   if(rec.titles.includes(tag))return false;
   _bossClaimBusy=true;
@@ -8723,558 +7740,25 @@ async function bossClaimTitle(){
   }catch(e){console.warn('보스 칭호 저장 실패',e);return false;}
   finally{_bossClaimBusy=false;}
 }
-/* 보스 무대 — 체력·기여·남은 시간 */
-function bossStageHtml(){
-  const b = bossNow();
-  if(!b || !b.on) return '';
-  const me = bossMyRec();
-  const fromPct = rpgAnim.prevPct >= 0 ? rpgAnim.prevPct : b.pct;
-  return '<div class="rpg-stage boss" style="--mc:' + b.cfg.color + '">'
-    + rpgArenaHtml(window.PeskBosses ? '<img src="'+window.PeskBosses.url(b.cfg.character)+'" width="118" height="118" alt="">' : escHtml(b.cfg.icon), b.cfg.color, true)
-    + '<div class="rpg-mon-title">🗿 ' + escHtml(b.cfg.name) + '</div>'
-    + (b.cleared
-        ? '<div class="boss-clear">🎉 우리 반이 물리쳤어요!'
-          + (b.cfg.rewardTitle ? '<br>칭호 「' + escHtml(b.cfg.rewardTitle) + '」' : '') + '</div>'
-        : '<div class="rpg-hp"><i style="width:' + fromPct + '%" data-to="' + b.pct + '"></i></div>'
-          + '<div class="rpg-hp-num">' + b.remainText + ' / ' + b.maxHp.toLocaleString() + '</div>')
-    + (bossFx ? '<div class="rpg-fx">' + escHtml(bossFx) + '</div>' : '')
-    + '<div class="boss-meta">👥 ' + b.joined + '명이 함께 · 내 기여 <b>' + me.dmg.toLocaleString() + '</b>'
-    + (b.cfg.deadline ? ' · ~' + escHtml(b.cfg.deadline) + (b.cleared ? '' : b.failed ? ' <b>(기간 종료 · 실패)</b>' : b.daysLeft === 0 ? ' <b>(오늘 마감!)</b>' : b.daysLeft > 0 ? ' (D-' + b.daysLeft + ')' : '') : '') + '</div>'
-    + (b.cfg.note ? '<div class="boss-note">' + escHtml(b.cfg.note) + '</div>' : '')
-    + '</div>';
-}
 
-/* 보스 입장 자격 — 오늘 N문제를 풀었거나 오늘 몬스터를 쓰러뜨렸고, 오늘 아직 도전하지 않았다.
-   매일 리셋되므로 뒤처진 아이도 오늘 풀면 바로 들어온다. */
-function bossEntry(){
-  const e = window.RPG.bossChallenge(bossCfg, qzState(), qzToday());
-  return {...e, done:e.tried};
-}
-
-/* 내가 가진 보스 칭호 중 가장 최근 것 */
-function bossTitle(){
-  const t = window.RPG.normalizeBossRec(qzState().boss).titles;
-  return t.length ? String(t[t.length - 1]).split(':').slice(1).join(':') : '';
-}
-
-/* 다음 몬스터 — 학생이 고르지 않는다. 쓰러뜨린 뒤에만 새 몬스터가 무작위로 나타난다.
-   아직 살아 있는 몬스터는 바꿀 수 없다(약한 몬스터만 골라 잡는 것을 막는다). */
-async function rpgNextMonster(){
-  if(rpgBusy)return;
-  if(rpgGame().pendingAttack)return showFeedbackNotice('준비된 공격을 먼저 사용해주세요.');
-  rpgCancelCharge();rpgBusy=true;qzBusy=true;
-  let met=null;
-  try{
-    await rpgMutateProgress(current=>{
-      const G=window.RPG,game=G.normalizeGame(current.game);
-      if(game.pendingAttack)throw new Error('ATTACK_PENDING');
-      if(game.hp>0)return current;
-      const m=G.randomMonster(game.monsterId,undefined,game);
-      game.monsterId=m.id;game.hp=m.hp;met=m;
-      return {...current,game};
-    });
-    rpgQ=null;rpgPicked=null;rpgPetArmed=false;rpgClearAnim();
-    rpgFx=met?'🎲 '+met.name+' 등장! ('+window.RPG.monsterRank(met).label+')':'';
-  }catch(e){showFeedbackNotice('새 몬스터를 불러오지 못했어요. 연결을 확인하고 다시 눌러주세요.');}
-  finally{rpgBusy=false;qzBusy=false;avRefresh();}
-}
-// 진단 결과만 저장한다. 다른 탭에서 진행한 전투 상태를 덮어쓰지 않는다.
-async function rpgSaveProgress(){
-  const rating=qzRating();
-  await rpgMutateProgress(current=>({...current,rating,game:window.RPG.normalizeGame(current.game)}));
-}
-
-/* ── 화면 ── */
-function buildRpgPanel(me){
-  if(!window.QRATE || !window.RPG || !window.PeskCombat)
-    return '<div class="empty-state"><span class="empty-icon">⚔️</span>모험 파일을 불러오지 못했어요<br>quiz-rating.js · rpg-monsters.js 를 확인해주세요.</div>';
-  if(rpgGame().pendingAttack)return rpgBattleHtml(me);
-  if(qzCfg().enabled === false)
-    return '<div class="empty-state"><span class="empty-icon">⚔️</span>지금은 모험 학습이 닫혀 있어요</div>';
-
-  // ① 진단을 아직 안 봤으면 진단부터
-  const c=qzCfg();
-  const subjects=qzSubjects();
-  if(!subjects.length)return '<div class="empty-state">선생님이 아직 과목을 열지 않았어요.</div>';
-  if(!subjects.some(x=>x.id===qzSubject))qzSubject=subjects[0].id;
-  if(!Number(c.difficulty) && !qzHasRating() && qzSubject==='math' && qzAllowedTypeCodes().length) return rpgLearnHeadHtml()+rpgDiagHtml();
-  return rpgBattleHtml(me);
-}
-
-function rpgDiagHtml(){
-  if(!rpgDiag){
-    return '<div class="rpg-intro">'
-      + '<div class="rpg-intro-icon">🧭</div>'
-      + '<b>먼저 실력을 알아볼게요</b>'
-      + '<p>10문제만 풀면 돼요. 맞히든 틀리든 괜찮아요 — 점수가 아니라 '
-      + '<b>너에게 딱 맞는 문제</b>를 찾기 위한 거예요.<br>'
-      + '너무 쉬우면 심심하고 너무 어려우면 힘드니까요.</p>'
-      + '<button class="rpg-go" onclick="rpgStartDiag()">진단 시작하기</button></div>';
-  }
-  const q = rpgDiag.current;
-  if(!q) return '<div class="rpg-intro"><b>정리하는 중...</b></div>';
-  const step = rpgDiag.step + 1;
-  return '<div class="rpg-diag">'
-    + '<div class="rpg-diag-head"><b>실력 진단</b><span>' + step + ' / ' + rpgDiag.n + '</span></div>'
-    + '<div class="rpg-diag-bar"><i style="width:' + Math.round((rpgDiag.step / rpgDiag.n) * 100) + '%"></i></div>'
-    + '<div class="qz-card"><div class="qz-q">' + escHtml(q.prompt).replace(/\n/g,'<br>') + '</div>'
-    + '<div class="qz-opts">'
-    + q.options.map((o,i)=>'<button class="qz-opt" onclick="rpgAnswerDiag(' + i + ')">'
-        + '<span class="qz-opt-no">' + '①②③④'[i] + '</span>'
-        + '<span class="qz-opt-txt">' + escHtml(String(o)) + '</span></button>').join('')
-    + '</div></div>'
-    + '<p class="rpg-hint">모르면 찍어도 괜찮아요. 그것도 정보가 돼요.</p></div>';
-}
-
-/* 퀘스트 탭을 없애면서 옮겨온 것들 — 레벨·오늘 몫·코인, 과목 고르기, 공동 목표 */
-function rpgLearnHeadHtml(){
-  const c = qzCfg(), s = qzState(), d = qzDaily(s);
-  const lv = qzLevel();
-  const inLv = window.QUIZ.xpInLevel(qzXp()), per = window.QUIZ.xpForNextLevel(qzXp());
-  const limit = Math.max(0, Number(c.dailyQuestionLimit || 0));
-  const left = limit > 0 ? Math.max(0, limit - Number(d.tried || 0)) : Infinity;
-  const coinLeft = Math.max(0, Number(c.dailyCoinCap || 0) - Number(d.coin || 0));
-  const accuracy = s.tried ? Math.round((s.correct / s.tried) * 100) : 0;
-
-  const head = '<div class="qz-head">'
-    + '<div class="qz-lv"><span class="qz-lv-badge">🎓 Lv.' + lv + '</span>'
-    +   '<div class="qz-lv-bar"><i style="width:' + Math.round(inLv / per * 100) + '%"></i></div>'
-    +   '<span class="qz-lv-xp">' + inLv + ' / ' + per + ' XP</span></div>'
-    + '<div class="qz-stats">'
-    +   '<div><b>' + (limit > 0 ? left : '∞') + '</b><span>오늘 남은 문제</span></div>'
-    +   '<div><b>' + coinLeft.toLocaleString() + '</b><span>오늘 더 받을 코인</span></div>'
-    +   '<div><b>' + accuracy + '%</b><span>전체 정답률</span></div>'
-    + '</div></div>';
-
-  if(!qzSubjects().length && !litTabOn()) return head + '<div class="empty-state"><span class="empty-icon">🎓</span>선생님이 아직 과목을 열지 않았어요</div>';
-  return head + rpgSubjectTabsHtml() + bossNudgeHtml();
-}
-/* 과목 탭 — 수학 · 영단어 · 📖 오늘의 지문. 지문 화면에서도 같은 탭을 위에 둔다 */
+/* 📖 지문 탭을 보일까 — 선생님이 지문 요일을 정했거나 승인한 지문이 있는 반 */
 function litTabOn(){
   if(!window.LiteracyCore || !litDoc.cfg) return false;
   const days = todoSchedule ? (todoSchedule.weekly.literacy || []) : [];
   return !!(litOpenList().length || days.length || Object.keys(litDoc.sheets).length);
 }
-function rpgSubjectTabsHtml(){
-  // 꺼진 과목도 회색으로 남겨 이유를 알 수 있게 한다
-  const ALL = featOn('hunt') ? qzSubjects().map(x=>[x.id,x.label,true]) : [];   // 사냥을 끄면 📖 지문만
-  const on = ALL.filter(b => b[2]);
-  if(on.length && !on.some(b => b[0] === qzSubject)) qzSubject = on[0][0];
-  const lit = advMode === 'lit', todo = litTabOn() ? litOpenList().filter(x => !litRec(x.date)?.done).length : 0;
-  const offNames = ALL.filter(b => !b[2]).map(b => b[1]);
-  return '<div class="qz-subjects" role="tablist">' + ALL.map(b =>
-      b[2] ? '<button class="qz-subject' + (!lit && qzSubject === b[0] ? ' active' : '') + '" role="tab" aria-selected="' + (!lit && qzSubject === b[0]) + '" onclick="rpgPickSubject(\'' + b[0] + '\')">' + b[1] + '</button>'
-           : '<button class="qz-subject off" disabled title="선생님이 이 과목을 꺼두셨어요">' + b[1] + ' 🔒</button>'
-    ).join('')
-    + (litTabOn() ? '<button class="qz-subject' + (lit ? ' active' : '') + '" role="tab" aria-selected="' + lit + '" onclick="openLiteracy()">📖 오늘의 지문' + (todo ? '<span class="qz-dot">' + todo + '</span>' : '') + '</button>' : '')
-    + '</div>'
-    + (offNames.length ? '<p class="qz-subj-off">' + offNames.join(' · ')
-        + '은(는) 지금 꺼져 있어요. 선생님이 <b>모험 학습 설정 → 과목</b>에서 켜주시면 풀 수 있어요.</p>' : '');
-}
-function rpgPickSubject(sub){
-  if(advMode === 'lit'){ litView = null; advMode = 'rpg'; }   // 📖 지문 탭에서 과목 탭으로
-  if(rpgBusy || rpgGame().pendingAttack){ avRefresh(); return showFeedbackNotice('준비된 공격을 먼저 사용해주세요.'); }
-  qzSubject = sub; rpgQ = null; rpgPicked = null; rpgFx = ''; rpgClearAnim();
-  avRefresh();
-}
 
-/* ── 💪 공격력 ── 장착 아이템 공격력의 합. 사냥·보스 출발 때 공격권에 담겨 실제 피해에 곱해진다 */
-const AV_POWER_LABEL = {weapon:'무기', top:'상의', bottom:'하의', shoes:'신발', hat:'모자', pet:'펫', set:'세트'};
 function avPetTierNow(petId){
   if(!petId || !window.PeskCombat) return 'common';
   const p = window.PeskCombat.petProfile(petId, petLevelOfCare(petNow(petId).care), petTierKey(petId));
   return p ? p.tier : 'common';
 }
-function avPower(eq){
-  eq = eq || avEquipped();
-  if(!window.PeskCombat || !window.PeskCombat.powerOf) return {base:10,total:10,parts:[],bonusPct:0};
-  return window.PeskCombat.powerOf(eq, avPetTierNow(eq.pet));
-}
 function avPowerOfItem(cat, id){
   if(!window.PeskCombat || !window.PeskCombat.itemPower) return 0;
   return window.PeskCombat.itemPower(cat, id, cat === 'pet' ? avPetTierNow(id) : '');
 }
-/* 내 공격력 카드 — 합계, 부위별 공격력, 무기·펫 효과 */
-function avPowerCardHtml(){
-  const eq = avEquipped(), pw = avPower(eq);
-  const w = window.PeskCombat.weaponProfile(rpgWeapon().id, eq.weapon || '');
-  const pet = eq.pet ? window.PeskCombat.petProfile(eq.pet, petLevelOfCare(petNow(eq.pet).care), petTierKey(eq.pet)) : null;
-  const rows = pw.parts.map(p => {
-    const item = p.slot === 'pet' ? {name: (pet && pet.name) || ''} : p.slot === 'set' ? {name: '⚔️ 군단 세트'} : avFind(p.slot, p.id);
-    return '<li><span>' + AV_POWER_LABEL[p.slot] + ' · ' + escHtml(item ? item.name : p.id) + '</span><b>+' + p.power + '</b></li>';
-  }).join('');
-  return '<div class="av-power">'
-    + '<div class="av-power-head"><span>💪 내 공격력</span><b>' + pw.total + '</b><small>피해 +' + pw.bonusPct + '%</small></div>'
-    + '<ul class="av-power-list"><li><span>기본</span><b>' + pw.base + '</b></li>' + rows + '</ul>'
-    + '<div class="av-power-fx">'
-    + '<div>' + w.icon + ' <b>' + escHtml(avFind('weapon', eq.weapon)?.name || '맨손 (' + w.name + ' 모양)') + '</b> · ' + escHtml(w.desc) + '</div>'
-    + (pet ? '<div>' + pet.icon + ' <b>' + escHtml(pet.name) + ' (' + escHtml(pet.tierName) + ')</b> · ' + escHtml(pet.skill + ': ' + pet.desc) + (pet.rank > 0 ? ' · ' + escHtml(pet.trait) : '') + '</div>' : '<div>🐾 펫이 없어요 · 펫을 데려오면 공격력과 스킬이 생겨요</div>')
-    + '</div>'
-    + mySetFx(eq).active.map(a => '<div class="av-power-set">' + a.icon + ' <b>' + escHtml(a.name) + ' 세트 ' + a.level + '단계</b> · ' + escHtml(a.text) + '</div>').join('')
-    + '<div class="av-power-note">공격력 1점마다 피해가 1%씩 커져요 (최대 +50%). 사냥이나 보스전을 <b>출발할 때</b> 입고 있는 장비로 계산해요.</div>'
-    + '</div>';
-}
-function rpgEquipmentHtml(){
- const g=rpgGame(),eq=avEquipped(),w=rpgWeapon(),pet=window.PeskCombat.petProfile(eq.pet,eq.pet?petLevelOfCare(petNow(eq.pet).care):1,petTierKey(eq.pet));
- const pw=avPower(eq);
- return '<div class="rpg-arena-info"><span title="아바타 장착 무기">'+w.icon+' '+escHtml(avFind('weapon',eq.weapon)?.name||'기본 공격')+'</span><span class="rpg-power" title="장착 아이템 공격력의 합 · 피해 +'+pw.bonusPct+'%">💪 '+pw.total+'</span><span class="rpg-health '+(g.heroHp<=24?'low':'')+'">♥ '+g.heroHp+'/'+Math.max(100,g.heroHp)+'</span>'
- +(pet?'<span title="'+escHtml(pet.skill+' · '+pet.trait)+'">'+pet.icon+' '+pet.tierName+' · 스킬 '+g.petCharge+'/3</span>':'')
- +'<label><input type="checkbox" '+(rpgAutoEnabled()?'checked':'')+' onchange="rpgSetAuto(this.checked)"> 항상 건너뛰기</label></div>';
-}
-
-function rpgActionHtml(){
-  const g=rpgGame(),t=g.pendingAttack;if(!t)return '';
-  if(rpgBusy)return '<section class="combat-action" aria-label="준비된 공격" role="status" data-learning-save>공격 결과를 저장하고 있어요…</section>';
-  if(rpgShooterReport?.id===t.id)return '<section class="combat-action" aria-label="준비된 공격"><h3>전투 결과를 다시 저장할까요?</h3><p>명중 '+rpgShooterReport.hits+'회 · 공격 기회는 아직 남아 있어요.</p><button class="rpg-go" onclick="rpgRetryShooter()">결과 저장 다시 시도</button><button class="combat-basic" onclick="rpgSkipBattle()">기본 공격으로 다음 문제 →</button></section>';
-  return '<section class="combat-action" aria-label="준비된 공격"><div id="rpg-battle-choice"><div class="combat-ready">사냥 에너지가 준비됐어요</div><h3>'+t.ammo+'번 공격할 수 있어요</h3><p>몬스터에게 다가가 직접 공격해요.<br>⚡ 붉은 원을 피하거나 막으면 다음 공격이 강타!<br>✨ 무기 스킬은 공격권 2개 — 몬스터 반격을 끊어요.<br>태블릿: 왼쪽 조이스틱 이동 · 오른쪽 공격 버튼<br>키보드: 방향키 · A/S/D/F</p><button class="rpg-go shooter-start" onclick="rpgStartShooter()">⚔️ RPG 전투 시작</button><button class="combat-basic" onclick="rpgSkipBattle()">전투 건너뛰고 다음 문제 →</button><small>학습 코인·경험치는 같아요. 직접 싸우면 피해를 최대 35% 더 줄 수 있고, 일찍 쓰러뜨리면 남은 공격권을 돌려받아요.</small></div>'
-    + rpgShooterDialogHtml('rpg-shooter-host', t.ammo, '숲의 RPG 모험', 'rpgSkipBattle()', '지금 건너뛰고 다음 문제 →') + '</section>';
-}
-/* 전투 창 — 모험과 보스전이 같은 전투 화면을 쓴다 */
-function rpgShooterDialogHtml(id, ammo, label, skipCall, skipLabel){
-  return '<dialog id="'+id+'" class="shooter-host" aria-label="'+label+'" hidden><div class="shooter-top"><b data-shooter-hud>'+ammo+'회 공격 · 준비</b><button data-shooter-pause>Ⅱ 잠깐 쉬기</button></div><canvas tabindex="0" aria-label="방향키 이동, A 기본 공격, S 무기 스킬, D 방어, F 펫 스킬. 왼쪽 조이스틱 이동, 오른쪽 공격 버튼"></canvas>' + window.PeskShooter.controlsHtml() + '<p data-shooter-status role="status" aria-live="polite">상하좌우로 움직이며 공격을 맞혀보세요.</p><button class="combat-basic" onclick="'+skipCall+'">'+skipLabel+'</button></dialog>';
-}
-
-function rpgBattleHtml(me){
-  const G = window.RPG, R = window.QRATE;
-  const g = rpgGame();
-  const mon = rpgMonster();
-  const rank = G.monsterRank(mon);
-  const lv = G.gameLevel(g.gxp);
-  const inLv = G.gxpInLevel(g.gxp), per = G.gxpForNextLevel(g.gxp);
-  const hpPct = Math.round(g.hp / mon.hp * 100);
-  const total = G.totalKills(g);
-
-  const learning=rpgLearnHeadHtml()+(!g.pendingAttack?revengeNudgeHtml()+rpgHuntBar():'');
-  const rev=!!(rpgQ && rpgQ.isReview && !g.pendingAttack && g.hp>0);
-  const petBar='';
-
-  // 레벨 막대는 위의 🎓 학습 레벨 하나만 둔다. 전투 레벨·처치 수·칭호는 한 줄로 (2026-11-12 화면 단순화)
-  const head = (function(){
-        const cur = G.titleOf(g.gxp), nxt = G.nextTitle(g.gxp);
-        return '<div class="rpg-title" title="전투 경험치 ' + inLv + ' / ' + per + '">⚔️ 전투 Lv.' + lv + ' · 쓰러뜨린 몬스터 <b>' + total + '</b>'
-          + (cur ? ' · 🏅 <b>' + escHtml(cur) + '</b>' : '')
-          + (nxt ? '<span> · Lv.' + nxt.lv + ' 에 「' + escHtml(nxt.name) + '」</span>' : cur ? '<span> · 마지막 칭호예요</span>' : '')
-          + '</div>';
-      })()
-    + petBar;
-
-  // 몬스터는 학생이 고르지 않고 무작위로 나온다. 예전 몬스터 도감(목록)은 고르는 버튼처럼 보여서 없애고,
-  // 다음 지역까지 남은 수만 한 줄로 알려 준다 (2026-11-12 화면 단순화)
-  const nextReg = G.nextRegionInfo(g);
-  const dex = '<p class="rpg-hint">🎲 몬스터는 무작위로 나타나요'
-    + (nextReg ? ' · ' + nextReg.region.icon + ' ' + escHtml(nextReg.region.name) + ' 지역까지 ' + nextReg.remain + '마리' : '') + '</p>';
-
-  const fromPct = rpgAnim.prevPct >= 0 ? rpgAnim.prevPct : hpPct;
-  const stage = '<div class="rpg-stage' + (rev ? ' revenge' : '') + '" style="--mc:' + mon.color + '">'
-      + rpgArenaHtml(mon.icon, mon.color)
-      + '<div class="rpg-mon-title">' + (rev ? '🔁 복수의 ' : '') + escHtml(mon.name) + ' <span class="rpg-rank ' + rank.id + '">' + rank.label + '</span></div>'
-      + '<div class="rpg-hp"><i style="width:' + fromPct + '%" data-to="' + hpPct + '"></i></div>'
-      + '<div class="rpg-hp-num">' + g.hp + ' / ' + mon.hp + '</div>'
-      + (rpgFx ? '<div class="rpg-fx">' + escHtml(rpgFx) + '</div>' : '')
-      + '</div>';
-
-  if(g.pendingAttack)return learning+head+stage+rpgActionHtml();
-  if(rpgBusy)return learning+head+stage+'<div class="combat-action" role="status" data-learning-save>학습 기록 저장 중…</div>';
-  if(g.hp===0)return learning+head+stage
-    + '<div class="combat-victory"><span>🏆</span><h3>'+escHtml(mon.name)+' 처치!</h3><p>또 하나의 모험을 해냈어요. 다음엔 어떤 몬스터가 나올까요?</p>'
-    + '<button class="rpg-go" onclick="rpgNext()">🎲 다음 몬스터 만나기 →</button></div>'+dex;
-  if(g.heroHp<=0)return learning+head+stage+rpgCampHtml();
-  const c0 = qzCfg();
-  const limit0 = Math.max(0, Number(c0.dailyQuestionLimit || 0));
-  if(limit0 > 0 && Number(qzDaily().tried || 0) >= limit0 && rpgPicked===null){
-    return learning + head + stage
-      + '<div class="qz-done"><span class="qz-done-icon">🎉</span>'
-      + '<b>오늘 몫을 다 풀었어요!</b><p>내일 또 도전해요.</p></div>';
-  }
-
-  // 한 번에 준비하는 문제 수(교사 설정)를 다 풀면 사냥을 다녀와야 다음 문제가 나온다. 막힌 것처럼 보이지 않게 여기서 바로 출발한다.
-  if(g.huntAttempts>=rpgHuntLimit()&&rpgPicked===null)return learning+head+stage+'<div class="combat-victory"><h3>사냥 준비 완료!</h3>'
-    +(g.huntEnergy.length
-      ?'<p>문제 '+rpgHuntLimit()+'개를 다 풀었어요. 모은 공격권 '+g.huntEnergy.length+'회로 사냥을 다녀오면 바로 다음 문제를 풀 수 있어요.</p>'
-        +'<button class="rpg-go" '+(rpgBusy||g.heroHp<=0?'disabled':'')+' onclick="rpgBeginHunt()">⚔️ 사냥하러 가기 · '+g.huntEnergy.length+'회 공격</button>'
-        +'<button class="combat-basic" '+(rpgBusy||g.heroHp<=0?'disabled':'')+' onclick="rpgBeginHunt(true)">전투 건너뛰고 다음 문제 풀기</button>'
-      :'<p>이번에는 공격권을 모으지 못했어요. 모닥불에서 쉬면 다시 문제를 풀 수 있어요.</p><button class="rpg-go" onclick="rpgRest()">🔥 쉬고 다시 준비하기</button>')
-    +'</div>'+dex;
-  const q = rpgEnsureQuestion();
-  if(!q) return learning + head + stage + '<div class="empty-state">'+escHtml(subjectBankError&&window.PeskSubjects?.CUSTOM.includes(qzSubject)?subjectBankError:'선택한 범위에 준비된 문제가 없어요. 선생님께 학년·학기·단원 설정 확인을 부탁드려요.')+'</div>';
-  const answered = rpgPicked !== null;
-  const isRight = answered && window.QUIZ.sameAnswer(q,rpgPicked);
-
-  const opts = q.options.map((o,i)=>{
-    let cls = 'qz-opt';
-    if(answered){
-      if(String(o) === String(q.answer)) cls += ' right';
-      else if(String(o) === String(rpgPicked)) cls += ' wrong';
-      else cls += ' dim';
-    }
-    return '<button class="' + cls + '"' + (answered ? ' disabled' : '')
-      + ' onclick="rpgAnswer(' + i + ')">'
-      + '<span class="qz-opt-no">' + '①②③④'[i] + '</span>'
-      + '<span class="qz-opt-txt">' + escHtml(String(o)) + '</span></button>';
-  }).join('');
-
-  const fb = !answered ? '' :
-    '<div class="qz-feedback ' + (isRight ? 'ok' : 'no') + '">'
-    + '<b>' + (isRight ? '⭕ 정답이에요!' : '다시 도전해요') + '</b>'
-    + (isRight ? '' : '<span class="qz-ans">정답: ' + escHtml(String(q.answer)) + '</span>')
-    + '<p>' + escHtml(q.explain || '') + '</p>'
-    + '<button class="qz-next" onclick="rpgNext()">다음 문제 →</button></div>';
-
-  // 무대는 문제보다 먼저 그려지므로, 이번 문제가 복수 몬스터면 여기서 모습을 바꾼다
-  const stageNow = q.isReview && !rev ? stage.replace('<div class="rpg-stage"', '<div class="rpg-stage revenge"').replace('<div class="rpg-mon-title">', '<div class="rpg-mon-title">🔁 복수의 ') : stage;
-  return learning + head + stageNow
-    + (q.isReview ? '<div class="qz-review">🔁 <b>복수 몬스터 등장!</b> 전에 틀렸던 유형이에요. 맞히면 공격권 2개 + 🔁 극복 조각!</div>' : '')
-    + '<div class="qz-card"><div class="qz-unit">' + escHtml(q.unit) + ' · '+(q.questionStyle==='word'?'문장제 · ':'')+(q.responseMode==='short'?'직접 입력':'보기 선택')+'</div>'
-    + '<div class="qz-q">' + escHtml(q.q).replace(/\n/g,'<br>') + '</div>'
-    + (q.responseMode==='short'?rpgShortAnswerHtml(q,answered):'<div class="qz-opts">'+opts+'</div>')+'</div>'
-    + fb
-    + dex;
-}
-
-/* QRATE 문항을 quiz-bank 문항 모양으로 맞춘다.
-   unit 문자열('5-1 ④ 약분과 통분')에서 학기와 단원 번호를 되살려야
-   byUnit 통계 키가 기존('5-1-4')과 같아지고 교사앱 '약한 단원'에 제대로 잡힌다. */
-const QZ_UNIT_MARKS = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨'];
-let rpgPadOpen = false;
-function rpgAnswerPadHtml(q,answered){
-  if(answered)return '';
-  const rows=q.inputKind==='word'?['qwertyuiop','asdfghjkl','zxcvbnm']:['123','456','789','.0'];
-  const button=(key,label)=>'<button type="button" data-answer-key="'+escHtml(key)+'" onpointerdown="event.preventDefault()" onclick="rpgPadKey(this.dataset.answerKey)">'+escHtml(label||key)+'</button>';
-  return '<details class="answer-pad" '+(rpgPadOpen?'open':'')+' ontoggle="rpgPadOpen=this.open"><summary onpointerdown="event.preventDefault()">⌨ 화면 키패드 · 키보드가 안 뜨면 눌러주세요</summary>'
-    + rows.map(row=>'<div class="answer-pad-row">'+[...row].map(k=>button(k)).join('')+'</div>').join('')
-    + '<div class="answer-pad-row">'+(q.inputKind==='word'?button(' ','띄어쓰기'):'')+button('backspace','⌫ 지우기')+button('clear','전체 지우기')+'</div></details>';
-}
-function rpgPadKey(key){
-  const input=document.getElementById('rpg-short-answer');
-  if(!input||input.disabled||!rpgQ||rpgBusy||rpgPicked!==null)return;
-  const value=input.value,start=input.selectionStart??value.length,end=input.selectionEnd??start;
-  let next=value,caret=start;
-  if(key==='clear'){next='';caret=0;}
-  else if(key==='backspace'){const from=start===end?Math.max(0,start-1):start;next=value.slice(0,from)+value.slice(end);caret=from;}
-  else if((rpgQ.inputKind==='word'?/^[a-z ]$/:/^[0-9.]$/).test(key)){next=value.slice(0,start)+key+value.slice(end);caret=start+key.length;}
-  if(next.length>80)return;
-  input.value=next;rpgQ._draft=next;input.setSelectionRange(caret,caret);
-  const error=document.getElementById('rpg-short-error');if(error)error.textContent='';
-}
-function rpgShortAnswerHtml(q,answered){
-  const word=q.inputKind==='word',help=word?'영어 단어를 입력하세요. 대소문자는 구분하지 않아요.':'숫자만 입력하세요. 예: 12 또는 1.5';
-  return '<form class="qz-short" onsubmit="event.preventDefault();rpgSubmitShort()">'
-    +'<label for="rpg-short-answer">'+(word?'영어 단어':'숫자 답')+'</label>'
-    +'<div class="qz-short-row"><input id="rpg-short-answer" type="text" inputmode="'+(word?'text':'decimal')+'" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="rpg-short-help rpg-short-error" value="'+escHtml(String(answered?rpgPicked:q._draft||''))+'" '+(answered?'disabled ':'')+'oninput="if(rpgQ)rpgQ._draft=this.value" onkeydown="if(event.key===\'Enter\' &amp;&amp; event.isComposing)event.preventDefault()">'
-    +'<button class="qz-next" type="submit"'+(answered?' disabled':'')+'>정답 확인</button></div>'
-    +'<p id="rpg-short-help">'+help+'</p><p id="rpg-short-error" role="status"></p>'+rpgAnswerPadHtml(q,answered)+'</form>';
-}
-function qzFromRate(q, cfg){
-  if(!q) return null;
-  const c = cfg || qzCfg();
-  const m = String(q.unit || '').match(/^(\d)-(\d)\s*(.)/);
-  const term = m ? Number(m[2]) : c.term;
-  const mark = m ? QZ_UNIT_MARKS.indexOf(m[3]) : -1;
-  return {
-    subject:'math', grade: m ? Number(m[1]) : c.grade, term,
-    unit:q.unit, unitName:q.typeName, unitNo: mark >= 0 ? mark + 1 : null,
-    q:q.prompt, answer:q.answer, options:q.options, explain:q.explain,
-    typeCode:q.typeCode, difficulty:q.actualDifficulty, tier:null
-  };
-}
-
-/* ── 문제 만들기 ── */
-function qzMake(opts={}){
-  if(!window.QUIZ) return null;
-  const c = qzCfg(), s = qzState(), d = qzDaily(s);
-  // 시드에 '오늘 푼 문제 수'를 넣어, 답하기 전에는 새로고침해도 같은 문제가 나오게 함
-  const seed = [roomId, myStudentNum, qzToday(), qzSubject, d.tried].join('|') + (opts.seedSuffix || '');
-  if(!qzSubjects().some(x=>x.id===qzSubject))return null;
-  const allowReview = opts.forceReview || !window.PeskProgress || window.PeskProgress.reviewSlot(d.tried);
-
-  /* 레이팅 모드 — 학생 실력에 맞춰 난이도를 정한다.
-     예전에는 레벨 → tier(1~3) 로만 정해서 레벨 8 이상은 난이도가 더 오르지 않았다.
-     레이팅은 상한이 없으므로 잘하는 학생에게 계속 더 어려운 문제가 나간다. */
-  if(qzRatingMode()){
-    const R = window.QRATE;
-    const rng = R.makeRng(seed);
-    // 오늘 다시 볼 오답이 있으면 그것부터. 같은 유형·난이도로 내되 숫자는 새로 만든다
-    const codes=qzAllowedTypeCodes();
-    const due = allowReview ? R.reviewDue((s.review||[]).filter(x=>codes.includes(x.code)), qzToday()) : null;
-    const target = due ? due.d : R.pickTargetDifficulty(qzRating(), rng);
-    const code = due ? due.code : R.pickTypeFor(target, codes, rng);
-    const q = code ? R.generateQuestion(code, target, seed) : null;
-    if(q){ const out = window.QUIZ.prepareQuestion(qzFromRate(q, c),seed); out.isReview = !!due; return out; }
-  }
-
-  // 🔁 복수 몬스터 — 전에 틀린 단원·난이도(영단어는 같은 단어)를 새 문제로 다시 낸다
-  if(allowReview && window.PeskProgress){
-    const P = window.PeskProgress, units = (c.mathUnits || []).map(Number);
-    const due = P.revengeDue(s.revenge, qzToday(), k => k.subject === qzSubject && (k.subject === 'english'
-      || (k.grade === Number(c.grade) && k.term === Number(c.term) && (!units.length || units.includes(k.unitNo)))))[0];
-    if(due){
-      const k = P.parseKey(due.k);
-      const rq = window.QUIZ.makeQuestion({subject:k.subject, grade:c.grade, term:c.term, unitNos:k.unitNo ? [k.unitNo] : null,
-        tier:k.tier, word:k.word, level:qzQuestionLevel(), seed:seed + ':revenge'});
-      if(rq){ rq.isReview = true; rq.reviewKey = due.k; return rq; }
-    }
-  }
-  return window.QUIZ.makeQuestion({
-    subject: qzSubject, grade: c.grade, term: c.term,
-    unitNos: qzSubject === 'math' ? c.mathUnits : null,
-    level: qzQuestionLevel(), seed
-  });
-}
-/* ── 패널 ── */
-
-/* ── 채점 + 보상 ── */
-/* 기록 저장 + (정답이면) XP·코인 지급.
-   상한은 반드시 '서버에 저장된 오늘 기록'을 기준으로 판정한다. */
-async function qzCommit(q, right, battleInput){
-  const c = qzCfg();
-  const today = qzToday();
-  const unitKey = q.subject!=='math' && q.subject!=='english' ? q.subject+':'+q.grade+'-'+q.term+'-'+q.unitNo : q.subject === 'english' ? 'english'
-    : (q.unitNo != null ? ((q.grade||c.grade) + '-' + (q.term||c.term) + '-' + q.unitNo)
-                        : (q.typeCode || (c.grade + '-' + c.term + '-0')));
-  if(!window._fbReady || !window._db || !roomId || !window._fsRunTxn){
-    if(battleInput)throw new Error('CONNECTION_REQUIRED');
-    // 오프라인이면 로컬만 갱신
-    const s = qzState(), d = qzDaily(s);
-    s.tried++; if(right){ s.correct++; s.xp += Number(c.xpPerCorrect||0); }
-    s.daily[today] = {tried:Number(d.tried||0)+1, correct:Number(d.correct||0)+(right?1:0), coin:Number(d.coin||0)};
-    return;
-  }
-  const db = window._db;
-  const qs = quizStore();
-  const studRef  = window._fsDoc(db,'classrooms',roomId,'data','tesk-students');
-  const configRef = window._fsDoc(db,'classrooms',roomId,'data','pesk-quiz-config');
-  let out = null;
-
-  await runLearningTransaction(db, async (txn)=>{
-    // 내 학생 문서만 읽고 쓴다 — 친구들이 동시에 풀어도 서로 기다리지 않는다
-    const [qctx, studSnap, configSnap] = await Promise.all([qs.open(txn, myStudentNum), txn.get(studRef), txn.get(configRef)]);
-    const c=Object.assign({},QZ_DEFAULT,configSnap.exists() ? configSnap.data().value : qzCfg());
-    const units=q.subject==='math'?c.mathUnits:c.subjectUnits?.[q.subject];
-    const selectedUnits=Array.isArray(units)?units.map(Number):[];
-    if(battleInput && (Number(q.grade)!==Number(c.grade) || (q.subject!=='english' && (Number(q.term)!==Number(c.term) || (selectedUnits.length && !selectedUnits.includes(Number(q.unitNo)))))))throw new Error('STALE_QUESTION');
-    const all  = qctx.all;
-    const prevRaw = all[myStudentNum] || {};
-    const prev = {
-      xp: Number(prevRaw.xp||0), tried: Number(prevRaw.tried||0), correct: Number(prevRaw.correct||0),
-      daily: (prevRaw.daily && typeof prevRaw.daily==='object') ? prevRaw.daily : {},
-      byUnit: (prevRaw.byUnit && typeof prevRaw.byUnit==='object') ? prevRaw.byUnit : {},
-      rating: Math.max(0, Number(prevRaw.rating)||0),
-      review: window.QRATE ? window.QRATE.reviewNormalize(prevRaw.review) : []
-    };
-    const pd = prev.daily[today] || {tried:0, correct:0, coin:0};
-    const triedToday = Number(pd.tried||0), coinToday = Number(pd.coin||0);
-
-    // 하루 문제 수 상한 (서버 기준)
-    const limit = Math.max(0, Number(c.dailyQuestionLimit||0));
-    if(limit > 0 && triedToday >= limit) throw new Error('DAILY_LIMIT');
-    if(c.enabled===false || !['math','english'].includes(q.subject) || c[q.subject==='math'?'mathOn':'englishOn']===false)throw new Error('STALE_QUESTION');
-    if(battleInput && (battleInput.day!==today || battleInput.expectedTried!==triedToday))throw new Error('STALE_QUESTION');
-    if(battleInput && Number(c.difficulty) && Number(q.tier)!==Number(c.difficulty))throw new Error('STALE_QUESTION');
-    if(battleInput?.ticket.mode==='hunt'&&window.RPG.normalizeGame(prevRaw.game).huntAttempts>=Math.max(1,Math.min(30,Number(c.huntQuestionLimit)||8)))throw new Error('HUNT_FULL');
-    const combat=battleInput ? window.PeskCombat.prepare(prevRaw.game,battleInput,window.RPG) : null;
-
-    const gainXp = right ? Math.max(0, Number(c.xpPerCorrect||0)) : 0;
-    // 하루 코인 상한 (서버 기준) — 남은 만큼만 지급
-    const cap = Math.max(0, Number(c.dailyCoinCap||0));
-    const wantCoin = right ? Math.max(0, Number(c.coinPerCorrect||0)) : 0;
-    const gainCoin = Math.max(0, Math.min(wantCoin, cap - coinToday));
-
-    // 오답 복습 목록 갱신 — 틀리면 넣고, 맞히면 다음 간격으로 미룬다
-    if(window.QRATE && q.typeCode){
-      prev.review = right
-        ? window.QRATE.reviewOnRight(prevRaw.review, q.typeCode)
-        : window.QRATE.reviewOnWrong(prevRaw.review, q.typeCode, q.difficulty);
-    }
-
-    // 실력 레이팅 갱신 — 문항 난이도가 있는 문제(레이팅 모드)에서만
-    if(window.QRATE && Number.isFinite(Number(q.difficulty))){
-      const before = Math.max(0, Number(prevRaw.rating) || 0) || qzRating();
-      prev.rating = window.QRATE.updateRating(before, Number(q.difficulty), right);
-    } else if(Number.isFinite(Number(prevRaw.rating))){
-      prev.rating = Number(prevRaw.rating);
-    }
-
-    const unitStat = prev.byUnit[unitKey] || {tried:0, correct:0};
-    prev.byUnit[unitKey] = {tried:Number(unitStat.tried||0)+1, correct:Number(unitStat.correct||0)+(right?1:0)};
-    prev.daily[today] = {tried:triedToday+1, correct:Number(pd.correct||0)+(right?1:0), coin:coinToday+gainCoin};
-    prev.tried += 1; if(right) prev.correct += 1;
-    prev.xp += gainXp;
-
-    // 🔁 복수 몬스터 · 🧩 조각 · 이번 주 집계 (주간 퀘스트)
-    const PGx = window.PeskProgress, grow = {};
-    let fragGain = 0, graduated = false;
-    if(PGx){
-      let list = prevRaw.revenge;
-      const rk = q.reviewKey || PGx.revengeKey(q);
-      if(rk){
-        if(right && q.isReview){ const rr = PGx.revengeOnRight(list, rk, today); list = rr.list; graduated = rr.graduated; }
-        else if(!right) list = PGx.revengeOnWrong(list, rk, today);
-      }else if(right && q.isReview && q.typeCode){
-        graduated = !prev.review.some(x => x.code === q.typeCode);   // 레이팅 유형: 목록에서 빠졌으면 졸업
-      }
-      if(right && q.isReview) fragGain = 1 + (graduated ? 2 : 0);
-      grow.revenge = PGx.revengeNormalize(list);
-      grow.wk = PGx.bumpWeek(prevRaw.wk, today, {correct:right, unitKey, revenge:!!q.isReview});
-      if(fragGain) grow.frags = PGx.addFrags(prevRaw.frags, {grit:fragGain});
-    }
-
-    // 오래된 일별 기록 정리 (문서 비대화 방지 — 최근 60일만)
-    const days = Object.keys(prev.daily).sort();
-    if(days.length > 60) days.slice(0, days.length-60).forEach(k=>{ delete prev.daily[k]; });
-
-    all[myStudentNum] = Object.assign({}, prevRaw, prev, grow, {
-      rating: Math.max(0, Math.round(Number(prev.rating) || 0)),
-      review: window.QRATE ? window.QRATE.reviewNormalize(prev.review) : [],
-      game: window.RPG ? window.RPG.normalizeGame(combat ? combat.game : prevRaw.game) : undefined,
-      studentName: myStudentName || '', accountUid: myAccountUid || '',
-      updatedAt: new Date().toISOString()
-    });
-
-    let before = null, after = null;
-    if(gainCoin > 0){
-      const allStudents = studSnap.exists() ? (studSnap.data().value || []) : [];
-      const i = allStudents.findIndex(s=>Number(s.num)===Number(myStudentNum));
-      if(i >= 0){
-        before = Number(allStudents[i].points||0);
-        after  = before + gainCoin;
-        allStudents[i].points = after;
-        txn.set(studRef, {value: allStudents, updatedAt:new Date().toISOString()});
-        out = {students: allStudents};
-      }
-    }
-    qs.save(qctx, {[myStudentNum]: all[myStudentNum]});
-    out = Object.assign(out||{}, {gainXp, gainCoin, before, after, mine: all[myStudentNum], unitKey,guarded:!!combat?.guarded, fragGain, graduated});
-  });
-
-  if(!out) return;
-  if(out.students) students = out.students;
-  allQuizProgress = withMyQuiz(allQuizProgress);
-  allQuizProgress[myStudentNum] = myQuiz = out.mine;
-  markQuizSummaryDirty();   // 일별 푼 수는 반 요약에 나중에 모아 올린다
-
-  // 정답 PET_QUIZ_PER_CARE 개마다 펫 친밀도 +1 (서버에 저장된 누적 정답 수 기준)
-  if(right){
-    const total = Number(myQuiz?.correct || 0);
-    if(total > 0 && total % PET_QUIZ_PER_CARE === 0) petGrow('quiz', 1);
-  }
-
-  try{
-  if(out.gainCoin > 0){
-    addTxn('모험 학습 정답 보상', out.gainCoin, 'earn');
-    // 문제마다 거래 로그를 쓰지 않고 하루 한 줄로 모아 몇 분마다 올린다 (shared/pesk-econ-ui.js)
-    queueQuizRewardLog({gain: out.gainCoin, before: out.before, after: out.after, unit: q.unit || out.unitKey});
-    renderEconomyPanels(getMyStudent());
-  }
-  // 레벨업 알림
-  const before = window.QUIZ.levelOfXp(qzXp() - (out.gainXp||0));
-  const now = qzLevel();
-  if(now > before){
-    addNotif('🎓 학습 레벨 ' + now + ' 달성! 새 아이템이 열렸는지 마이룸에서 확인해요.');
-    showFeedbackNotice('🎉 학습 레벨 ' + now + ' 달성!');
-  }
-  }catch(e){console.warn('학습 기록 저장 후 알림 갱신 실패',e);}
-  return out;
-}
+/* 화면에 보일 공격력 — 공격력은 용사로 가져간 장비에만 쓰이므로 용사를 켠 반에서만 보인다 */
+function avPowerShown(cat, id){ return peskFeatures.heroBeta ? avPowerOfItem(cat, id) : 0; }
 
 /* ─────────────────────────────────────────
    탭 전환
@@ -9290,19 +7774,17 @@ function applyClassLinks(raw){
   if(home) home.innerHTML = classLinksHomeHtml();
 }
 function showTab(tab){
-  rpgStopShooter();
-  rpgCancelCharge();
   if(tab==='checklist' && !canUseChecklist()){
     showFeedbackNotice('🔒 체크리스트 권한이 필요해요.');
     setBottomMore(false);
     return;
   }
   setBottomMore(false);
-  if(tab==='literacy'){ advMode = 'lit'; tab = 'adventure'; }   // 예전 링크 호환
-  if(!featOn(tab) || (tab==='boss' && !featOn('hunt'))){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
+  if(tab==='literacy') tab = 'adventure';   // 예전 링크 호환
+  if(tab==='boss'){ if(bossPlayable()) return openHero(); tab = 'home'; }   // 🗿 보스는 용사에서 잡는다
+  if(!featOn(tab)){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
   if(featLocked(tab)){ showFeedbackNotice('✍️ 오늘 글을 먼저 내면 다른 메뉴가 열려요.'); tab = 'writing'; }
-  if(tab==='adventure' && !_litOpening) advMode = featOn('hunt') ? 'rpg' : 'lit';
-  ['home','adventure','boss','shop','myroom','writing','counsel','stock','checklist','challenge','links'].forEach(t=>{
+  ['home','adventure','shop','myroom','writing','counsel','stock','checklist','challenge','links'].forEach(t=>{
     const panel = document.getElementById('panel-'+t);
     const btn = document.getElementById('tab-'+t);
     const bottomBtn = document.getElementById('bottom-tab-'+t);
@@ -9317,7 +7799,7 @@ function showTab(tab){
   const topMore=document.getElementById('tab-more');
   if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
   if(tab==='myroom' && !['me','store','class','dex','hero'].includes(avRoomTab)) avRoomTab = 'me';
-  if(tab==='myroom' || tab==='adventure' || tab==='boss'){ avRefresh(); pullQuizProgress(); }
+  if(tab==='myroom' || tab==='adventure'){ avRefresh(); pullQuizProgress(); }
   if(tab==='home') refreshTodayPanel(true);
   if(tab==='writing') markWritingFeedbackSeen();
   if(tab==='shop'||tab==='stock'||tab==='home')pullStudents();
@@ -9348,7 +7830,7 @@ function petTick(on){
    · 선생님이 승인한 지문만, 공개일부터 '놓친 회차 기간'까지 풀 수 있다.
    · 처음 채점한 정답 수를 먼저 저장한다 → 새로고침해도 첫 점수는 바뀌지 않는다.
    · 4문항을 모두 맞히면 완료. 보상은 서버 문서의 설정과 첫 점수로 한 번만 계산한다.
-   · 기록: 내 모험 기록(pesk-quiz-progress/students/{번호}).literacy[날짜] = {first, done, coin, essay, essayOk}
+   · 기록: 내 학습 기록(pesk-quiz-progress/students/{번호}).literacy[날짜] = {first, xp, done, coin, essay, essayOk}
 ───────────────────────────────────────── */
 let litDoc = {cfg: null, sheets: {}};
 let litView = null;   // {date, answers:{blanks, choice}, marks, msg}
@@ -9363,7 +7845,7 @@ function _applyLiteracy(raw){
       essay: s.essay && s.essay.on && s.essay.question ? String(s.essay.question) : ''};
   });
   litDoc = {cfg: window.LiteracyCore ? LiteracyCore.normalizeCfg(v.cfg) : null, sheets};
-  if(!featOn('hunt')) try { applyFeatureUI(); } catch(e){}   // 사냥을 끈 반: 지문이 생기면 📖 지문 탭을 보인다
+  try { applyFeatureUI(); } catch(e){}   // 지문이 생기면 📖 지문 탭을 보인다
 }
 function litRec(date){ return ((myQuiz && myQuiz.literacy) || {})[date] || null; }
 function litState(date){ return LiteracyCore.stateOn(date, todayISO(), litDoc.cfg ? litDoc.cfg.graceDays : 2); }
@@ -9410,23 +7892,20 @@ function litTodayTasks(){
   }).filter(Boolean);
 }
 
-/* 📖 오늘의 지문은 모험 탭 안에서 연다 (advMode 'lit') */
+/* 📖 지문 탭 화면 (id 는 예전 이름 그대로 panel-adventure) */
 function litEnsurePanel(){ return document.getElementById('panel-adventure'); }
 function openLiteracy(date){
   litView = date && litDoc.sheets[date] ? {date, answers:{blanks:['','',''], choice:-1}, marks:null, msg:''} : null;
-  advMode = 'lit';
-  _litOpening = true;
-  try{ showTab('adventure'); } finally{ _litOpening = false; }
+  showTab('adventure');
 }
-function closeLiteracy(){ litView = null; advMode = featOn('hunt') ? 'rpg' : 'lit'; avRefresh(); window.scrollTo({top:0,behavior:'smooth'}); }
+function closeLiteracy(){ litView = null; avRefresh(); window.scrollTo({top:0,behavior:'smooth'}); }
 function renderLiteracyPanel(){
-  if(advMode !== 'lit') return;
   const panel = litEnsurePanel();
   if(!panel || panel.style.display === 'none') return;
   if(!window.LiteracyCore){ panel.innerHTML = '<div class="lit-empty">지문 기능을 불러오지 못했어요. 새로고침해 주세요.</div>'; return; }
   LiteracyCore.injectStyles();
   if(litView && !litDoc.sheets[litView.date]) litView = null;
-  panel.innerHTML = rpgSubjectTabsHtml() + (litView ? litSheetHtml() : litListHtml());
+  panel.innerHTML = (litView ? litSheetHtml() : litListHtml());
   if(litView) litBind(panel);
 }
 function litListHtml(){
@@ -9464,8 +7943,7 @@ function litSheetHtml(){
   if(finished){
     tail = '<div class="lit-card lit-sec lit-reward"><h3>🎉 완료했어요!</h3><div class="lit-note">처음 채점: 4문항 중 ' + r.first + '개 정답</div>'
       + '<div class="lit-rw total"><span>받은 보상</span><b>🪙 ' + Number(r.coin||0) + '</b></div>'
-      + (Number(r.tickets) > 0 ? '<div class="lit-rw on"><span>모험 공격권</span><b>⚔️ +' + Number(r.tickets) + '</b></div>' : '')
-      + ((typeof bossOn === 'function' && bossOn() && String(r.doneAt||'') && LiteracyCore.ymd(new Date(r.doneAt)) === todayISO()) ? '<div class="lit-note" style="margin-top:8px;">오늘 보스 도전 조건도 채웠어요! 🤝</div>' : '')
+      + (Number(r.xp) > 0 ? '<div class="lit-rw on"><span>학습 XP</span><b>🎓 +' + Number(r.xp) + '</b></div>' : '')
       + (Number(r.first) < litDoc.cfg.bonusMin ? '<div class="lit-note" style="margin-top:8px;">처음에 ' + litDoc.cfg.bonusMin + '개 이상 맞히면 보너스 🪙' + litDoc.cfg.coinBonus + '! 다음엔 천천히 읽어 봐요.</div>' : '')
       + '</div>'
       + (s.essay ? litEssayHtml(s, r, closed) : '')
@@ -9483,12 +7961,12 @@ function litSheetHtml(){
         marks: finished ? LiteracyCore.grade(s.sheet, ans) : litView.marks, locked: finished || closed || litBusy})
     + '<div class="lit">' + tail + '</div>';
 }
-/* 다 푼 뒤: 아직 안 푼 지문이 있으면 바로 이어 풀고, 없으면 모험으로 돌아간다 */
+/* 다 푼 뒤: 아직 안 푼 지문이 있으면 바로 이어 풀고, 없으면 목록으로 돌아간다 */
 function litNextHtml(date){
   const next = litOpenList().find(x => x.date !== date && !litRec(x.date)?.done);
   return next
     ? '<button type="button" class="lit-btn" style="margin-top:4px;" onclick="openLiteracy(\'' + next.date + '\')">다음 지문 풀기 · ' + escHtml(next.sheet.title) + ' ›</button>'
-    : '<button type="button" class="lit-btn ghost" style="margin-top:4px;" onclick="closeLiteracy()">⚔️ 모험 문제 풀러 가기</button>';
+    : '<button type="button" class="lit-btn ghost" style="margin-top:4px;" onclick="closeLiteracy()">📖 지문 목록 보기</button>';
 }
 function litEssayHtml(s, r, closed){
   const locked = !!r.essayOk || closed;
@@ -9529,7 +8007,7 @@ async function litCheck(){
   try{
     if(!litRec(date)){
       const f = await litCommit(date, 'first', {score: g.score});
-      if(f && f.tickets > 0) showFeedbackNotice('⚔️ 처음에 ' + g.score + '개 맞혀서 모험 공격권 +' + f.tickets + '!');
+      if(f && f.xp > 0) showFeedbackNotice('🎓 처음에 ' + g.score + '개 맞혀서 학습 XP +' + f.xp + '!');
     }
     if(g.allRight){
       const out = await litCommit(date, 'done', {});
@@ -9583,23 +8061,17 @@ async function litCommit(date, kind, arg){
     const lit = Object.assign({}, me.literacy || {});
     const rec = Object.assign({}, lit[date] || {});
     const now = new Date().toISOString();
-    let gain = 0, before = null, after = null, ticketsOut = 0;
+    let gain = 0, before = null, after = null, xpOut = 0;
     if(kind === 'first'){
       if(rec.firstAt) { out = {gain:0}; return; }
       rec.first = Math.max(0, Math.min(4, Number(arg.score) || 0)); rec.firstAt = now; rec.done = false;
-      // 처음 채점에서 맞힌 문항마다 모험 공격권 2개 (사냥 준비 문제 수는 차지하지 않는다, 최대 30개까지 쌓임)
-      if(window.RPG){
-        const g = window.RPG.normalizeGame(me.game);
-        const room = Math.max(0, 30 - g.huntEnergy.length);
-        const n = Math.min(room, rec.first * 2);
-        for(let i = 0; i < n; i++) g.huntEnergy.push(window.RPG.BASE_DMG);
-        me.game = g; rec.tickets = n; ticketsOut = n;
-      }
+      // 처음 채점에서 맞힌 문항마다 학습 XP (전투용 보상을 대신한다)
+      xpOut = rec.first * LIT_XP; rec.xp = xpOut;
+      me.xp = Math.max(0, Number(me.xp) || 0) + xpOut;
     }else if(kind === 'done'){
       if(rec.done || !rec.firstAt){ out = {gain:0}; return; }
       gain = LiteracyCore.reward(cfg, rec.first).total;
       rec.done = true; rec.doneAt = now; rec.coin = gain;
-      me.litDay = today;   // 오늘의 지문 완료 → 오늘 보스 도전 자격
       if(gain > 0){
         const list = studSnap.exists() ? (studSnap.data().value || []) : [];
         const i = list.findIndex(x => Number(x.num) === Number(myStudentNum));
@@ -9620,7 +8092,7 @@ async function litCommit(date, kind, arg){
     Object.keys(lit).forEach(d => { if(d < keep) delete lit[d]; });
     all[key] = Object.assign(me, {literacy: lit, studentName: myStudentName || '', accountUid: myAccountUid || '', updatedAt: now});
     qs.save(qctx, {[key]: all[key]});
-    out = Object.assign(out || {}, {mine: all[key], gain, before, after, first: rec.first, tickets: ticketsOut});
+    out = Object.assign(out || {}, {mine: all[key], gain, before, after, first: rec.first, xp: xpOut});
   });
   if(out && out.mine){ const view = withMyQuiz(allQuizProgress); view[myStudentNum] = out.mine; _applyQuizProgress(view); markQuizSummaryDirty(); }
   if(out && out.students) students = out.students;
@@ -9642,7 +8114,7 @@ function mySetFx(eq){
     : {wrongDmg:12, petCharge:0, power:0, expPct:0, campHeal:0, royal:0, fragBonus:0, active:[]};
 }
 function questCtx(){
-  return {literacy: !!(todoSchedule && (todoSchedule.weekly.literacy || []).length), boss: typeof bossOn === 'function' && bossOn() && featOn('boss'), noHunt: !featOn('hunt')};
+  return {literacy: !!(todoSchedule && (todoSchedule.weekly.literacy || []).length), boss: bossPlayable() && bossOn()};
 }
 function myQuests(){
   if(!PG()) return [];
@@ -9707,19 +8179,6 @@ async function claimQuest(id){
   finally{ _questBusy = false; avRefresh(); refreshTodayPanel(); }
 }
 
-/* 🔁 오늘 기다리는 복수 몬스터 수 (레이팅 유형 복습 + 일반 문제 복습) */
-function revengeDueCount(){
-  const s = qzState(), today = qzToday();
-  let n = 0;
-  if(window.QRATE) n += window.QRATE.reviewCount(s.review || [], today);
-  if(PG()) n += PG().revengeDue(s.revenge, today).length;
-  return n;
-}
-function revengeNudgeHtml(){
-  const n = revengeDueCount();
-  return n ? '<div class="revenge-nudge">🔁 <b>복수 몬스터 ' + n + '마리</b>가 기다려요. 전에 틀린 유형이 문제 사이사이에 나타나요. 맞히면 공격권 2개 + 🔁 극복 조각!</div>' : '';
-}
-
 /* ── 📚 도감 ── */
 const DEX_CATS = ['weapon','hat','top','bottom','shoes','pet','room','hair'];
 function dexStats(){
@@ -9761,7 +8220,7 @@ function buildDexPanel(){
   const craft = PG().RECIPES.map(r => {
     const item = avFind(r.slot, r.id);
     if(!item) return '';
-    const have = avOwns(r.slot, item), can = PG().canCraft(f, r), pw = avPowerOfItem(r.slot, r.id);
+    const have = avOwns(r.slot, item), can = PG().canCraft(f, r), pw = avPowerShown(r.slot, r.id);
     return '<div class="craft-item' + (have ? ' have' : '') + '">' + dexThumb(r.slot, item)
       + '<span class="craft-name">' + escHtml(r.name) + (pw ? ' <small class="av-item-atk static">💪+' + pw + '</small>' : '') + '</span>'
       + '<small>' + PG().fragText(r.cost) + '</small>'
@@ -9779,7 +8238,7 @@ function buildDexPanel(){
     }).join('');
     return '<div class="set-card' + (s.level ? ' on' : '') + '"><div class="set-head">' + s.icon + ' <b>' + escHtml(s.name) + ' 세트</b><small>입은 부위 ' + s.count + ' / ' + s.total + '</small></div>'
       + '<div class="set-pieces">' + pieces + '</div>'
-      + '<div class="set-fx"><span class="' + (s.level >= 1 ? 'on' : '') + '">3개: ' + escHtml(s.fx[0].text) + '</span><span class="' + (s.level >= 2 ? 'on' : '') + '">' + (s.fullAt ? s.fullAt + '개' : '전부') + ': ' + escHtml(s.fx[1].text) + '</span></div></div>';
+      + (!s.fx[0].royal && !s.fx[0].fragBonus ? '' : '<div class="set-fx"><span class="' + (s.level >= 1 ? 'on' : '') + '">3개: ' + escHtml(s.fx[0].text) + '</span><span class="' + (s.level >= 2 ? 'on' : '') + '">' + (s.fullAt ? s.fullAt + '개' : '전부') + ': ' + escHtml(s.fx[1].text) + '</span></div>') + '</div>';
   }).join('');
   const grid = DEX_CATS.map(c => {
     const list = avCatalog()[c] || [];
@@ -9787,7 +8246,7 @@ function buildDexPanel(){
     const have = list.filter(i => avOwns(c, i)).length;
     return '<div class="dex-cat"><div class="dex-cat-head">' + (AV_LABEL[c] || c) + ' <small>' + have + ' / ' + list.length + '</small></div><div class="dex-grid">'
       + list.map(i => {
-          const own = avOwns(c, i), pw = avPowerOfItem(c, i.id);
+          const own = avOwns(c, i), pw = avPowerShown(c, i.id);
           const src = own ? '' : i.craft ? '🧩 제작' : avPriceOf(c, i).toLocaleString() + '🪙';
           return '<div class="dex-cell' + (own ? '' : ' lock') + '" title="' + escHtml(i.name) + '">' + dexThumb(c, i)
             + (pw ? '<span class="av-item-atk">💪+' + pw + '</span>' : '')
@@ -9800,10 +8259,10 @@ function buildDexPanel(){
     + '<div class="dex-bar"><i style="width:' + st.pct + '%"></i></div>'
     + '<div class="dex-steps">' + steps + '</div>'
     + '<div class="section-title" style="margin:18px 0 8px;">🔨 제작 ' + fragChipsHtml() + '</div>'
-    + '<p class="av-hint">조각은 주간 퀘스트와 복수 몬스터에서 모아요.' + (featOn('heroBeta') ? ' 🗡️ 용사에서도 모여요: 문제 10개 맞히기 📖1 · 틀린 문제 되찾기 🔁1 · 보스 이기기 🔥3.' : '') + ' 제작 아이템은 상점에서 팔지 않아요.</p>'
+    + '<p class="av-hint">조각은 주간 퀘스트에서 모아요.' + (peskFeatures.heroBeta ? ' 🗡️ 용사에서도 모여요: 문제 10개 맞히기 📖1 · 틀린 문제 되찾기 🔁1 · 보스 이기기 🔥3.' : '') + ' 제작 아이템은 상점에서 팔지 않아요.</p>'
     + '<div class="craft-list">' + craft + '</div>'
-    + '<div class="section-title" style="margin:18px 0 8px;">🧷 세트 효과</div>'
-    + '<p class="av-hint">같은 세트를 3개 입으면 1단계, 전부 입으면 2단계 효과가 생겨요. 불꽃 검처럼 강화된 아이템도 같은 계열로 쳐요.</p>'
+    + '<div class="section-title" style="margin:18px 0 8px;">🧷 세트</div>'
+    + '<p class="av-hint">같은 계열로 모아 입는 세트예요. 👑 왕실과 ✨ 노력 세트는 3개부터 효과도 있어요. 불꽃 검처럼 강화된 아이템도 같은 계열로 쳐요.</p>'
     + '<div class="set-list">' + sets + '</div>'
     + '<div class="section-title" style="margin:18px 0 8px;">🗂️ 모든 아이템</div>' + grid
     + dexHeroGearHtml()
@@ -10209,7 +8668,8 @@ function subscribeToUpdates(){
     window._fsDoc(window._db,'classrooms',roomId,'data','pesk-class-boss'),
     (snap)=>{
       _applyBossCfg(snap.exists() ? snap.data().value : null);
-      if(advActive()) scheduleAdventureRefresh();
+      if(avAnyVisible()) scheduleAdventureRefresh();
+      refreshTodayPanel();
     }
   ));
 
@@ -10243,10 +8703,7 @@ function subscribeToUpdates(){
     window._fsDoc(window._db,'classrooms',roomId,'data','pesk-literacy'),
     (snap)=>{
       _applyLiteracy(snap.exists() ? snap.data().value : null);
-      if(advActive() === 'rpg'){
-        if(advMode !== 'lit') scheduleAdventureRefresh();
-        else if(!litView || !litDoc.sheets[litView.date]) renderLiteracyPanel();
-      }
+      if(litVisible() && (!litView || !litDoc.sheets[litView.date])) renderLiteracyPanel();
       refreshTodayPanel();
     }
   ));
@@ -10324,17 +8781,16 @@ function subscribeToUpdates(){
     }
   ));
 
-  // 🎓 모험 학습 설정 (선생님이 학년·단원·보상을 바꾸면 즉시 반영)
+  // 🔒 마이룸 아이템 잠금 설정 (선생님이 바꾸면 즉시 반영)
   _unsubs.push(window._fsOnSnapshot(
     window._fsDoc(window._db,'classrooms',roomId,'data','pesk-quiz-config'),
     (snap)=>{
       _applyQuizConfig(snap.exists() ? snap.data().value : null);
-      rpgQ = null; rpgPicked = null; rpgDiag = null; // 진단도 새 학년·단원 범위로 다시 시작
       if(avAnyVisible()) scheduleAdventureRefresh();
     }
   ));
 
-  // 반 전체 모험 기록은 실시간으로 받지 않는다 — 한 명이 저장할 때마다 접속한 모두가 다시 읽어
+  // 반 전체 학습 기록은 실시간으로 받지 않는다 — 한 명이 저장할 때마다 접속한 모두가 다시 읽어
   // 무료 읽기 한도를 넘겼다. 내 기록은 저장할 때 바로 반영되고, 친구 기록은 화면을 열 때·3분마다 받는다.
   _quizPullAt = Date.now();   // 첫 화면은 시작할 때 이미 읽었다
   // 밀린 내 요약은 3분마다 올린다(받기도 함께). 화면을 떠날 때도 올린다. 쓰기 한도(하루 2만)를 아끼려고 문제마다 올리지 않는다.
@@ -10482,159 +8938,8 @@ waitFirebase(async()=>{
   background:var(--card);color:var(--text);font-size:12.5px;font-weight:800;
   cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s;}
 .av-gender-btn.on{background:var(--pesk);border-color:var(--pesk);color:#fff;}
-/* ⚔️ 모험 */
-.rpg-intro{background:var(--card);border:1.5px solid var(--border);border-radius:14px;
-  padding:22px 18px;text-align:center;margin-top:12px;}
-.rpg-intro-icon{font-size:40px;display:block;margin-bottom:10px;}
-.rpg-intro b{font-size:16px;display:block;margin-bottom:8px;}
-.rpg-intro p{font-size:12.5px;color:var(--sub);line-height:1.75;}
-.rpg-go{margin-top:16px;width:100%;padding:13px;border-radius:12px;border:none;cursor:pointer;
-  background:var(--pesk);color:#fff;font-size:14px;font-weight:800;font-family:inherit;}
-.rpg-diag-head{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 6px;font-size:13px;}
-.rpg-diag-head span{font-size:12px;color:var(--sub);font-weight:800;}
-.rpg-diag-bar{height:7px;border-radius:99px;background:var(--border);overflow:hidden;margin-bottom:10px;}
-.rpg-diag-bar i{display:block;height:100%;background:var(--pesk);transition:width .3s;}
-.rpg-stage{background:var(--card);border:1.5px solid var(--border);border-radius:14px;
-  padding:16px;text-align:center;margin-bottom:12px;}
-.rpg-mon-big{font-size:56px;line-height:1.1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18));
-  position:relative;display:inline-block;}
-
-/* ── 대치 무대 ──
-   왼쪽 내 아바타, 오른쪽 몬스터. 움직이지 않고 서로 마주 본 채
-   공격할 때만 앞으로 파고들었다 돌아온다. */
-.rpg-arena{display:flex;align-items:flex-end;justify-content:center;gap:14px;min-height:96px;}
-.rpg-side{display:flex;flex-direction:column;align-items:center;gap:1px;}
-.rpg-vs{align-self:center;font-size:10.5px;font-weight:800;color:var(--hint);padding-bottom:26px;}
-.rpg-hero{position:relative;display:inline-block;}
-.rpg-hero img{width:74px;height:74px;image-rendering:pixelated;display:block;
-  filter:drop-shadow(0 3px 4px rgba(0,0,0,.28));}
-.rpg-hero-pet{width:28px;height:28px;image-rendering:pixelated;
-  filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));}
-
-/* 정답 — 아바타가 파고들며 팔을 휘두른다 */
-.rpg-hero.attack{animation:heroLunge .42s cubic-bezier(.32,1.5,.5,1);}
-@keyframes heroLunge{
-  0%{transform:translateX(0);}
-  28%{transform:translateX(20px) scale(1.06);}
-  44%{transform:translateX(24px);}
-  100%{transform:translateX(0);}
-}
-/* 휘두른 궤적 */
-.rpg-slash{position:absolute;right:-16px;top:10px;width:36px;height:36px;pointer-events:none;
-  border-right:5px solid #fff;border-top:5px solid #fff;border-radius:50%;
-  opacity:0;animation:rpgSlash .34s ease-out .06s;}
-@keyframes rpgSlash{
-  0%{opacity:0;transform:rotate(-70deg) scale(.45);}
-  35%{opacity:.95;}
-  100%{opacity:0;transform:rotate(45deg) scale(1.3);}
-}
-/* 몬스터 피격 — 흰색 플래시 뒤 흔들림 */
-.rpg-mon-big.hurt{animation:monHurt .44s ease .18s both;}
-@keyframes monHurt{
-  0%{filter:brightness(1);}
-  8%{filter:brightness(4) saturate(0);}
-  26%{filter:brightness(1);transform:translateX(8px);}
-  46%{transform:translateX(-6px);}
-  68%{transform:translateX(4px);}
-  100%{transform:translateX(0);}
-}
-/* 오답 — 몬스터가 달려들고 아바타가 맞는다 */
-.rpg-mon-big.strike{animation:monStrike .46s ease;}
-@keyframes monStrike{
-  0%{transform:translateX(0);}
-  34%{transform:translateX(-22px) scale(1.07);}
-  52%{transform:translateX(-18px);}
-  100%{transform:translateX(0);}
-}
-.rpg-hero.hurt{animation:heroHurt .44s ease .2s both;}
-@keyframes heroHurt{
-  0%{transform:translateX(0);}
-  18%{transform:translateX(-10px);}
-  38%{transform:translateX(7px);}
-  58%{transform:translateX(-5px);}
-  100%{transform:translateX(0);}
-}
-.rpg-hero.hurt img{animation:heroFlash .44s ease .2s both;}
-@keyframes heroFlash{
-  0%,100%{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28));}
-  22%{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28)) sepia(1) saturate(7) hue-rotate(-35deg);}
-}
-/* 임팩트 표시 */
-.rpg-impact{position:absolute;left:50%;top:6px;transform:translateX(-50%);
-  font-size:30px;pointer-events:none;opacity:0;animation:rpgImpact .42s ease-out .2s;}
-.rpg-impact.hurt{font-size:24px;top:0;animation-delay:.24s;}
-@keyframes rpgImpact{
-  0%{opacity:0;transform:translateX(-50%) scale(.4);}
-  28%{opacity:1;transform:translateX(-50%) scale(1.2);}
-  100%{opacity:0;transform:translateX(-50%) scale(1.5);}
-}
-/* 데미지 숫자가 위로 튀어오르며 사라진다 */
-.rpg-dmg{position:absolute;left:50%;top:-6px;font-weight:900;font-size:19px;color:#fff;
-  text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 6px rgba(0,0,0,.35);pointer-events:none;
-  animation:rpgDmg .85s ease-out .2s both;}
-@keyframes rpgDmg{
-  0%{opacity:0;transform:translate(-50%,8px) scale(.6);}
-  20%{opacity:1;transform:translate(-50%,-4px) scale(1.2);}
-  60%{opacity:1;transform:translate(-50%,-22px) scale(1);}
-  100%{opacity:0;transform:translate(-50%,-36px) scale(.95);}
-}
-/* 움직임을 줄이도록 설정한 기기에서는 흔들지 않는다 */
-@media (prefers-reduced-motion:reduce){
-  .rpg-hero.attack,.rpg-hero.hurt,.rpg-hero.hurt img,
-  .rpg-mon-big.hurt,.rpg-mon-big.strike,.rpg-slash,.rpg-impact,.rpg-dmg{animation:none;}
-  .rpg-dmg,.rpg-impact{opacity:1;}
-}
-.rpg-mon-title{font-size:14px;font-weight:900;margin-top:4px;}
-.rpg-hp{height:12px;border-radius:99px;background:var(--border);overflow:hidden;margin:9px 0 4px;}
-.rpg-hp i{display:block;height:100%;border-radius:99px;background:var(--mc,#e88a8a);transition:width .4s;}
-.rpg-hp-num{font-size:11px;font-weight:800;color:var(--sub);}
-.rpg-fx{margin-top:8px;font-size:12.5px;font-weight:800;color:var(--pesk);}
+/* 작은 안내 글 */
 .rpg-hint{font-size:11px;color:var(--hint);line-height:1.65;margin-top:10px;}
-.rpg-pet{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:8px 11px;
-  border-radius:11px;background:var(--pesk-l,#eef3ff);font-size:11.5px;font-weight:800;color:var(--pesk);}
-.rpg-pet.weak{background:#fff7ed;color:#9a3412;}
-.rpg-pet.none{background:var(--bg);color:var(--hint);font-weight:700;}
-.rpg-pet-num{font-weight:800;opacity:.9;}
-.rpg-pet-warn{width:100%;font-weight:700;font-size:10.5px;}
-.rpg-title{margin:0 0 8px;padding:7px 11px;border-radius:11px;background:#fff5d6;color:#a16207;
-  font-size:11.5px;font-weight:800;}
-.rpg-title span{font-weight:700;opacity:.85;}
-.rpg-title-none{color:var(--hint);}
-.qz-review{margin:8px 0;padding:9px 12px;border-radius:11px;background:#eef6ff;
-  border:1.5px solid #93c5fd;color:#1d4ed8;font-size:11.5px;line-height:1.6;}
-.qz-review.soon{background:var(--bg);border-color:var(--border);color:var(--sub);}
-.boss-panel{margin-top:12px;}
-.boss-head{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
-.boss-head-icon{font-size:46px;line-height:1;filter:drop-shadow(0 4px 5px rgba(0,0,0,.2));}
-.boss-head-info{flex:1;min-width:0;}
-.boss-head-info b{display:block;font-size:16px;font-weight:900;}
-.boss-head-info span{display:block;font-size:12px;color:var(--sub);font-weight:700;margin-top:2px;}
-.rpg-hp.big{height:16px;}
-.boss-lock,.boss-ready{margin-top:12px;padding:14px;border-radius:13px;font-size:12.5px;line-height:1.7;}
-.boss-lock{background:var(--bg);border:1.5px solid var(--border);color:var(--sub);}
-.boss-ready{background:var(--pesk-l,#eef3ff);border:1.5px solid var(--pesk);color:var(--pesk);}
-.boss-roster{margin-top:14px;}
-.boss-roster-title{font-size:12px;font-weight:800;color:var(--sub);margin-bottom:6px;}
-/* 🗿 우리 반 보스 */
-.rpg-stage.boss{border-color:var(--mc,#8f7ae0);border-width:2px;}
-.boss-meta{margin-top:8px;font-size:11.5px;font-weight:700;color:var(--sub);}
-.boss-note{margin-top:5px;font-size:11.5px;color:var(--pesk);font-weight:700;}
-.boss-clear{margin:10px 0 4px;font-size:14px;font-weight:900;color:#0f9d58;line-height:1.5;}
-.boss-conts{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px;}
-.boss-cont{font-size:10.5px;font-weight:700;color:var(--sub);background:var(--bg);
-  border-radius:99px;padding:3px 9px;}
-.boss-cont.me{background:var(--pesk-l,#eef3ff);color:var(--pesk);}
-.boss-cont b{font-weight:800;}
-.rpg-mon.boss{border-color:var(--pesk);}
-.rpg-rank{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:99px;font-size:10.5px;font-weight:800;vertical-align:middle;}
-.rpg-rank.easy{background:#e7f7ec;color:#15803d;}
-.rpg-rank.mid{background:#fff5d6;color:#a16207;}
-.rpg-rank.hard{background:#fde8e8;color:#b91c1c;}
-.boss-done{margin-top:12px;padding:14px;border-radius:13px;font-size:12.5px;line-height:1.7;background:#e7f7ec;border:1.5px solid #86d19c;color:#166534;}
-.boss-nudge{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:11px;
-  background:var(--bg);border:1.5px solid var(--border);color:var(--sub);font-size:11.5px;font-weight:700;line-height:1.55;}
-.boss-nudge.ready{background:var(--pesk-l,#eef3ff);border-color:var(--pesk);color:var(--pesk);}
-.boss-nudge .rpg-go{margin:0 0 0 auto;width:auto;padding:7px 12px;font-size:12px;}
 .av-title{display:block;font-size:9px;font-weight:800;color:#ffe08a;margin-top:1px;}
 .av-friend-title{position:relative;display:block;font-size:9px;font-weight:800;color:#a16207;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -10670,18 +8975,6 @@ waitFirebase(async()=>{
 .av-item-price{font-size:9.5px;font-weight:800;color:var(--gold);}
 .av-item{position:relative;}
 .av-item-atk{position:absolute;top:4px;right:4px;font-size:9.5px;font-weight:900;color:#b4232a;background:#fff1f0;border:1px solid #fecaca;border-radius:99px;padding:1px 5px;line-height:1.3;}
-.av-power{background:var(--card);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);padding:14px 16px;margin:12px 0;}
-.av-power-head{display:flex;align-items:baseline;gap:8px;}
-.av-power-head span{font-weight:800;font-size:14px;}
-.av-power-head b{font-size:26px;font-weight:900;color:#b4232a;margin-left:auto;}
-.av-power-head small{font-size:12px;font-weight:800;color:var(--sub);}
-.av-power-list{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12.5px;}
-.av-power-list li{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed var(--border);padding:3px 0;min-width:0;}
-.av-power-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);}
-.av-power-list li b{color:var(--text);}
-.av-power-fx{margin-top:10px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.5;color:var(--text);}
-.av-power-note{margin-top:8px;font-size:11.5px;color:var(--hint);line-height:1.5;}
-.rpg-power{font-weight:900;color:#b4232a;}
 .av-empty{padding:22px 14px;text-align:center;color:var(--sub);font-size:13px;line-height:1.7;background:var(--card);border-radius:var(--radius-sm);border:1.5px dashed var(--border);}
 .av-empty small{color:var(--hint);}
 .av-random-btn{font:inherit;font-size:12.5px;font-weight:800;border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:99px;padding:6px 12px;cursor:pointer;}
@@ -10707,10 +9000,6 @@ waitFirebase(async()=>{
 .quest-ok{font-size:18px;}
 .quest-foot{font-size:11.5px;color:var(--hint);margin-top:6px;}
 .quest-foot a{color:var(--pesk);font-weight:700;}
-.revenge-nudge{background:#f5f3ff;border:1.5px solid #c4b5fd;color:#5b21b6;border-radius:var(--radius-sm);padding:10px 12px;font-size:12.5px;line-height:1.5;margin:10px 0;}
-.rpg-stage.revenge .rpg-arena{filter:hue-rotate(250deg) saturate(1.3);}
-.rpg-stage.revenge .rpg-mon-title{color:#6d28d9;}
-.av-power-set{font-size:12.5px;color:#9a3412;}
 .av-item-atk.static{position:static;display:inline-block;margin-left:4px;}
 .av-friend.royal1{box-shadow:0 0 0 2px #fcd34d,0 0 14px rgba(252,211,77,.55);}
 .av-friend.royal2{box-shadow:0 0 0 3px #f59e0b,0 0 20px rgba(245,158,11,.7);}
@@ -10756,29 +9045,6 @@ waitFirebase(async()=>{
 .dex-name{font-size:10.5px;font-weight:700;text-align:center;word-break:keep-all;line-height:1.25;}
 .dex-src{font-size:9.5px;color:var(--gold);font-weight:800;}
 @media (max-width:420px){.dex-steps{grid-template-columns:repeat(2,1fr);}}
-.boss-tier,.boss-rank{background:var(--card);border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);padding:14px 16px;margin:12px 0;}
-.boss-tier-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;font-weight:800;font-size:14px;}
-.boss-tier-head>b{font-size:20px;color:#ea580c;}
-.boss-tier-head span{font-size:12.5px;font-weight:700;color:var(--sub);margin-left:auto;}
-.boss-tier-head span b{color:#ea580c;}
-.boss-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;}
-.boss-step{border:1.5px solid var(--border);border-radius:12px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px;color:var(--hint);}
-.boss-step b{font-size:14px;}
-.boss-step small{font-size:11px;font-weight:700;word-break:keep-all;}
-.boss-step.on{border-color:#fb923c;background:#fff7ed;color:#c2410c;}
-.boss-tier-note{margin-top:8px;font-size:11.5px;color:var(--hint);line-height:1.5;}
-.boss-rank-head{font-weight:800;font-size:14px;}
-.boss-rank-head small{font-size:11px;color:var(--hint);font-weight:600;margin-left:6px;}
-.boss-rank-tabs{display:flex;gap:6px;margin:10px 0 8px;flex-wrap:wrap;}
-.boss-rank-tabs button{font:inherit;font-size:12.5px;font-weight:700;border:1.5px solid var(--border);background:var(--card);color:var(--sub);border-radius:99px;padding:5px 12px;cursor:pointer;}
-.boss-rank-tabs button.on{border-color:var(--pesk);background:var(--pesk-l);color:var(--pesk-d);}
-.boss-rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
-.boss-rank-list li{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:var(--bg);font-size:13.5px;}
-.boss-rank-list li.me{background:var(--pesk-l);font-weight:800;}
-.boss-rank-n{flex:0 0 34px;font-weight:800;}
-.boss-rank-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.boss-rank-me{margin-top:8px;font-size:12.5px;color:var(--sub);}
-@media (max-width:420px){.av-power-list{grid-template-columns:1fr;}}
 .av-item-price.have{color:var(--hint);}
 .av-item.on .av-item-price{color:var(--pesk);}
 .av-friends{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;}
@@ -10863,6 +9129,7 @@ waitFirebase(async()=>{
 /* 등급 — 색만 다른 게 아니라 눈에 띄게 */
 .pet-tier,.av-pet-tier{font-size:9.5px;font-weight:800;border-radius:99px;padding:2px 7px;margin-left:4px;}
 .pet-tier.rare,.av-pet-tier.rare{background:#e0f5fd;color:#0e7490;}
+.pet-tier.unique,.av-pet-tier.unique{background:#eedeff;color:#8f50c2;}
 .pet-tier.legend,.av-pet-tier.legend{background:#fff5d6;color:#a16207;}
 .av-pet-tier{position:absolute;top:4px;left:4px;margin:0;z-index:2;}
 .av-item{position:relative;}
@@ -10954,33 +9221,11 @@ waitFirebase(async()=>{
 .av-lock-go{display:block;margin-top:7px;padding:7px 12px;border:none;border-radius:9px;
   background:var(--pesk);color:#fff;font-size:11.5px;font-weight:800;
   cursor:pointer;font-family:inherit;min-height:36px;}
-
-/* ── 🎓 모험 학습 ── */
-.qz-head{margin-top:10px;padding:13px 14px;border-radius:var(--radius-sm);
-  background:var(--card);border:1.5px solid var(--border);box-shadow:var(--shadow-sm);}
-.qz-lv{display:flex;align-items:center;gap:9px;}
-.qz-lv-badge{flex-shrink:0;padding:4px 11px;border-radius:99px;background:var(--pesk);
-  color:#fff;font-size:12px;font-weight:900;}
-.qz-lv-bar{flex:1;height:9px;border-radius:99px;background:var(--bg);overflow:hidden;}
-.qz-lv-bar i{display:block;height:100%;border-radius:99px;
-  background:linear-gradient(90deg,var(--pesk),var(--gold));transition:width .35s ease;}
-.qz-lv-xp{flex-shrink:0;font-size:10.5px;font-weight:800;color:var(--sub);}
-.qz-stats{display:flex;gap:8px;margin-top:11px;}
-.qz-stats div{flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--bg);}
-.qz-stats b{display:block;font-size:16px;font-weight:900;color:var(--text);}
-.qz-stats span{display:block;font-size:9.5px;color:var(--sub);font-weight:700;margin-top:1px;}
-/* 🤝 우리 반 공동 목표 */
+/* 🗿 우리 반 보스 카드 · 🤝 공동 보상 · 기금 · 경매 카드 */
 .qz-goal{margin-top:10px;padding:14px 15px;border-radius:var(--radius-sm);
   border:1.5px solid var(--pesk);background:var(--pesk-l);}
 .qz-goal.done{border-color:#059669;background:#ecfdf5;}
 .qz-goal-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
-.qz-goal-title{font-size:13px;font-weight:900;color:var(--text);}
-/* 목표 기간(이번 주/달/학기) 표시 — 언제까지 채워야 하는지 한눈에 */
-.qz-goal-period{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:99px;
-  background:rgba(255,255,255,.8);color:var(--pesk);font-size:10px;font-weight:800;vertical-align:middle;}
-.qz-goal.done .qz-goal-period{color:#059669;}
-.qz-goal-num{font-size:14px;font-weight:900;color:var(--pesk);white-space:nowrap;}
-.qz-goal.done .qz-goal-num{color:#059669;}
 .qz-goal-note{margin-top:4px;font-size:11.5px;color:var(--sub);line-height:1.5;}
 .qz-goal-bar{margin-top:9px;height:12px;border-radius:99px;background:rgba(255,255,255,.75);overflow:hidden;}
 .qz-goal-bar i{display:block;height:100%;border-radius:99px;
@@ -10995,69 +9240,15 @@ waitFirebase(async()=>{
 .qz-goal-claim{width:100%;margin-top:10px;padding:12px;border:none;border-radius:11px;
   background:#059669;color:#fff;font-size:14px;font-weight:900;
   cursor:pointer;font-family:inherit;min-height:46px;}
-.qz-goal-got{margin-top:9px;font-size:12px;font-weight:800;color:#059669;text-align:center;}
-/* 매점 뱃지 (XP 결제 · 공동 목표 조건) */
+/* 매점 뱃지 (XP 결제 · 옛 목표 조건) */
 .shop-badge{display:inline-block;margin-top:4px;margin-right:4px;padding:2px 8px;border-radius:99px;
   font-size:10px;font-weight:800;line-height:1.6;}
 .shop-badge.xp{background:var(--pesk-l);color:var(--pesk);}
 .shop-badge.goal{background:#fff7ed;color:#c2410c;}
 .shop-badge.goal.ok{background:#ecfdf5;color:#059669;}
-
-.qz-subjects{display:flex;gap:6px;margin:10px 0 9px;}
-.qz-subject{flex:1;padding:10px;border-radius:11px;border:1.5px solid var(--border);
-  background:var(--card);font-size:12.5px;font-weight:800;color:var(--sub);
-  cursor:pointer;font-family:inherit;min-height:42px;}
-.qz-subject.active{background:var(--pesk);border-color:var(--pesk);color:#fff;}
-.qz-subject.off{opacity:.45;cursor:not-allowed;}
-.qz-dot{display:inline-block;min-width:18px;margin-left:5px;padding:0 5px;border-radius:99px;background:#ff6b5a;color:#fff;font-size:11px;line-height:18px;}
-.qz-subject.active .qz-dot{background:#fff;color:var(--pesk);}
 #quest-side .quest-card{margin:0 0 14px;}
-.qz-subj-off{font-size:11px;color:var(--hint);line-height:1.6;margin:-4px 0 9px;}
-.qz-card{padding:16px 15px;border-radius:var(--radius-sm);background:var(--card);
-  border:1.5px solid var(--border);box-shadow:var(--shadow-sm);}
 .qz-unit{font-size:10.5px;font-weight:800;color:var(--pesk);background:var(--pesk-l);
   display:inline-block;padding:3px 9px;border-radius:99px;margin-bottom:10px;}
-.qz-q{font-size:17px;font-weight:800;line-height:1.65;color:var(--text);
-  white-space:pre-line;word-break:keep-all;margin-bottom:14px;}
-.qz-opts{display:grid;gap:7px;}
-.qz-short{display:grid;gap:8px;margin-top:12px;}
-.qz-short label{font-size:13px;font-weight:800;}
-.qz-short-row{display:flex;gap:8px;align-items:stretch;}
-.qz-short input{min-width:0;flex:1;width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:12px;padding:13px;font:inherit;font-size:18px;background:var(--surface,#fff);color:var(--text);}
-.qz-short input:focus{outline:3px solid var(--pesk-l);border-color:var(--pesk);}
-.qz-short .qz-next{margin:0;min-height:48px;white-space:nowrap;}
-.qz-short p{margin:0;font-size:12px;line-height:1.5;color:var(--sub);}
-.qz-short #rpg-short-error{color:var(--coral);}
-.qz-short input:disabled{opacity:.8;}
-.qz-opt{display:flex;align-items:center;gap:9px;padding:12px 13px;border-radius:11px;
-  border:1.5px solid var(--border);background:var(--surface);cursor:pointer;
-  font-family:inherit;text-align:left;min-height:48px;transition:all .12s;}
-.qz-opt:hover:not(:disabled){border-color:var(--pesk);background:var(--pesk-l);}
-.qz-opt-no{flex-shrink:0;font-size:14px;font-weight:900;color:var(--hint);}
-.qz-opt-txt{font-size:14.5px;font-weight:700;color:var(--text);word-break:break-all;}
-.qz-opt.right{border-color:#059669;background:#ecfdf5;}
-.qz-opt.right .qz-opt-no{color:#059669;}
-.qz-opt.wrong{border-color:var(--coral);background:#fef2f2;}
-.qz-opt.wrong .qz-opt-no{color:var(--coral);}
-.qz-opt.dim{opacity:.45;}
-.qz-opt:disabled{cursor:default;}
-.qz-feedback{margin-top:10px;padding:13px 14px;border-radius:var(--radius-sm);border:1.5px solid;}
-.qz-feedback.ok{background:#ecfdf5;border-color:#a7f3d0;}
-.qz-feedback.no{background:#fef2f2;border-color:#fecaca;}
-.qz-feedback b{font-size:14px;font-weight:900;}
-.qz-feedback.ok b{color:#059669;}
-.qz-feedback.no b{color:var(--coral);}
-.qz-ans{display:inline-block;margin-left:8px;font-size:12.5px;font-weight:800;color:var(--text);}
-.qz-feedback p{margin-top:6px;font-size:12.5px;color:var(--sub);line-height:1.6;}
-.qz-next{width:100%;margin-top:11px;padding:12px;border:none;border-radius:11px;
-  background:var(--pesk);color:#fff;font-size:14px;font-weight:800;
-  cursor:pointer;font-family:inherit;min-height:46px;}
-.qz-reward{margin-top:9px;text-align:center;font-size:11.5px;color:var(--sub);font-weight:700;}
-.qz-done{margin-top:4px;padding:32px 20px;text-align:center;border-radius:var(--radius-sm);
-  background:var(--card);border:1.5px solid var(--border);}
-.qz-done-icon{font-size:40px;display:block;margin-bottom:10px;}
-.qz-done b{font-size:16px;font-weight:900;color:var(--text);}
-.qz-done p{margin-top:6px;font-size:12.5px;color:var(--sub);}
 .av-hint{margin:9px 2px 0;font-size:11px;color:var(--hint);line-height:1.5;}
 .av-credit{margin:6px 2px 0;font-size:10px;color:var(--hint);opacity:.8;}
 

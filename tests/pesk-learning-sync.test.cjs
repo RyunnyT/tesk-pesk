@@ -44,12 +44,3 @@ test('a no-op progress mutation does not write or notify the whole classroom',as
   f.c._fsRunTxn=async(_,fn)=>fn({get:f.c._fsGetDoc,set(){writes++;}});
   await f.c.rpgMutateProgress(current=>current);assert.equal(writes,0);
 });
-
-test('a slow secondary economy log cannot hold a committed answer in saving state',async()=>{
-  const f=fixture();f.c.pushEconLog=()=>new Promise(()=>{});
-  f.run('rpgEnsureQuestion();rpgQ.responseMode="short";rpgQ.inputKind="number";rpgQ.answer=12');
-  f.elements['rpg-short-answer']={value:'12',focus(){}};
-  await f.c.rpgSubmitShort();
-  assert.equal(f.rec(1).correct,1);
-  assert.equal(f.run('rpgBusy'),false);assert.equal(f.run('qzBusy'),false);
-});

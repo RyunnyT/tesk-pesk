@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const G=require('../rpg-monsters.js'),R=require('../quiz-rating.js'),C=require('../shared/pesk-combat.js');
+const G=require('../rpg-monsters.js'),C=require('../shared/pesk-combat.js');
 function fixture(){
   const storage=new Map([['pesk-room-id','test'],['pesk-student-num','1'],['pesk-account-uid','one']]);
   const elements={};const el=id=>elements[id]||null;
@@ -18,7 +18,7 @@ function fixture(){
   const date=context.qzToday();
   const docs={'pesk-quiz-progress':{1:{xp:0,tried:0,correct:0,rating:1100,byUnit:{},daily:{},game:G.newGameState(),boss:{roundId:'round1',dmg:10,titles:[]},goalClaims:{keep:true}}},'tesk-students':[{num:1,name:'학생',points:0}],'pesk-class-boss':{enabled:true,roundId:'round1',maxHp:3000,entryNeed:0}};
   let fail=false;
-  Object.assign(context,{RPG:G,QRATE:R,PeskCombat:C,PeskSubjects:require('../shared/pesk-subjects.js'),_fbReady:true,_db:{},
+  Object.assign(context,{RPG:G,PeskCombat:C,PeskSubjects:require('../shared/pesk-subjects.js'),_fbReady:true,_db:{},
     _fsDoc:(_,...parts)=>parts.at(-1),_fsGetDoc:async ref=>({exists:()=>!!docs[ref],data:()=>({value:structuredClone(docs[ref])})}),
     _fsRunTxn:async(db,fn)=>{const writes=[];const out=await fn({get:context._fsGetDoc,set:(ref,value)=>writes.push([ref,value.value])});if(fail)throw new Error('unavailable');for(const [ref,value] of writes)docs[ref]=structuredClone(value);return out;},
     avRefresh(){},showFeedbackNotice(){},addNotif(){},addTxn(){},pushEconLog:async()=>{},renderEconomyPanels(){},petGrow:async()=>{},avCharDataURL:()=>''});

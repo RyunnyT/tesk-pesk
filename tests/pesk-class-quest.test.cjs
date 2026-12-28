@@ -55,7 +55,7 @@ test('actual final attack saves XP and separate inventories atomically without d
 
 test('student shows one unified boss goal, with different personal and class reward eligibility',()=>{
   const f=fixture();f.c._applyBossCfg({...cfg,rewardXp:100});
-  f.run('quizConfig={goals:[{id:"old",enabled:true,target:10000,rewardXp:100}]};');
+  f.run('peskFeatures={heroBeta:true};quizConfig={goals:[{id:"old",enabled:true,target:10000,rewardXp:100}]};');
   const html=f.c.buildClassBossQuestCard();assert.match(html,/참여자 개인 보상/);assert.match(html,/학급 전체 보상/);
   assert.doesNotMatch(html,/이전 학습 목표 확인|달성하면 모두에게/);
 });

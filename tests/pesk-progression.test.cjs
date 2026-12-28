@@ -16,16 +16,13 @@ test('review slots keep revenge questions to at most 2 of every 8',()=>{
   assert.equal(Array.from({length:8},(_,i)=>P.reviewSlot(i)).filter(Boolean).length,2);
 });
 test('weekly quests: random per student and week, pinned first, closed activities skipped, teacher targets honoured',()=>{
-  const cfg={types:{acc_days:{on:false},adv_days:{target:3,reward:{brave:5}}},pinned:['revenge']};
+  const cfg={types:{lit_perfect:{on:false},boss_days:{target:5,reward:{brave:5}}},pinned:['boss_days','revenge']};
   const a=P.pickQuests(cfg,'2026-10-05','1',{literacy:true,boss:true}),b=P.pickQuests(cfg,'2026-10-05','2',{literacy:true,boss:true});
-  assert.equal(a.length,3);assert.equal(a[0].id,'revenge');assert.equal(a[0].pinned,true);
-  assert.ok(!a.some(q=>q.id==='acc_days'),'teacher turned it off');
+  assert.equal(a.length,2);assert.equal(a[0].id,'boss_days');assert.equal(a[0].pinned,true);assert.equal(a[0].target,5);assert.equal(a[0].reward.brave,5);assert.equal(b.length,2);
+  assert.ok(!a.some(q=>q.id==='lit_perfect'),'teacher turned it off');
   assert.deepEqual(P.pickQuests(cfg,'2026-10-05','1',{literacy:true,boss:true}),a,'same student and week → same quests');
-  const ids=new Set();for(let n=1;n<=20;n++)P.pickQuests(cfg,'2026-10-05',String(n),{literacy:true,boss:true}).forEach(q=>ids.add(q.id));
-  assert.ok(ids.size>=4,'different students get different mixes');
-  for(let n=1;n<=20;n++)assert.ok(!P.pickQuests(cfg,'2026-10-05',String(n),{}).some(q=>['lit_done','lit_perfect','boss_days'].includes(q.id)));
-  const adv=P.pickQuests({pinned:['adv_days']},'2026-10-05','1',{});assert.equal(adv[0].target,4);
-  assert.equal(P.pickQuests({...cfg,pinned:['adv_days']},'2026-10-05','1',{})[0].reward.brave,5);
+  assert.deepEqual(P.pickQuests({},'2026-10-05','1',{literacy:true}).map(q=>q.id).sort(),['lit_done','lit_perfect']);
+  assert.deepEqual(P.pickQuests({pinned:['adv_days','unit']},'2026-10-05','1',{}),[],'no open activity → no quests (old adventure quests are gone)');
   assert.deepEqual(P.pickQuests({enabled:false},'2026-10-05','1',{}),[]);
 });
 test('quest progress is counted only inside the week',()=>{
@@ -35,9 +32,6 @@ test('quest progress is counted only inside the week',()=>{
   const rec={wk,daily:{'2026-10-04':{tried:20,correct:20},'2026-10-06':{tried:10,correct:8},'2026-10-07':{tried:12,correct:6}},
     literacy:{'2026-10-06':{done:true,doneAt:'2026-10-06T03:00:00',first:4,firstAt:'2026-10-06T02:00:00'},'2026-10-01':{done:true,doneAt:'2026-10-01T03:00:00',first:4,firstAt:'2026-10-01T02:00:00'}},
     boss:{days:['2026-10-03','2026-10-06']}};
-  assert.equal(P.questProgress('unit',rec,week,{}),2);assert.equal(P.questProgress('unit',rec,week,{unitKeys:['5-2-3']}),1);
-  assert.equal(P.questProgress('revenge',rec,week),1,'wrong revenge answers do not count');
-  assert.equal(P.questProgress('adv_days',rec,week),2);assert.equal(P.questProgress('acc_days',rec,week),1);
   assert.equal(P.questProgress('lit_done',rec,week),1);assert.equal(P.questProgress('lit_perfect',rec,week),1);
   assert.equal(P.questProgress('boss_days',rec,week),1);
   assert.equal(P.bumpWeek(wk,'2026-10-12',{correct:true}).correct,1,'a new week starts from zero');

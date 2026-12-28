@@ -43,11 +43,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     assert.notEqual(personal.roundId,'test-boss');
     await page.setViewportSize({width:390,height:844});
     assert.equal(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    await page.goto('http://127.0.0.1:8765/_adventure_preview.html');
+    await page.goto('http://127.0.0.1:8765/_pesk_preview.html');
     frame=await page.locator('iframe').elementHandle().then(x=>x.contentFrame());
     await frame.waitForFunction(()=>window._fbReady && document.getElementById('panel-myroom'));
     await frame.evaluate(()=>{
-      rpgStopShooter();
       const cfg={enabled:true,roundId:'shared-round',name:'우리 반 골렘',maxHp:100,entryNeed:0};
       shopItems=[{id:'pe',name:'체육 시간 1회',icon:'⚽',bossReward:true,price:0,stock:0}];
       const out=PeskBossQuest.plan(cfg,{1:{boss:{roundId:cfg.roundId,dmg:100}}},shopItems,[]);

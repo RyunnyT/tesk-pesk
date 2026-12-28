@@ -14,9 +14,9 @@
 | `avatar-extras.js` | 마이룸 추가 아이템 | 방·펫·염색 팔레트. `pesk.html`·`tesk_teacher_v2.html`이 로드 → **배포 시 함께 올려야 함** |
 | `avatar-female.js` | 여자 아바타 몸·머리 + 여성 의상 | LPC 여성 프레임 12종. `avatar-sprites.js` **다음에** 로드 → **배포 시 함께 올려야 함** |
 | `pet-sprites.js` | 펫 도감 (벡터 픽셀) | 5종 × 3단계 진화 SVG. `pesk.html`이 로드 → **배포 시 함께 올려야 함** |
-| `quiz-rating.js` | 학습 RPG 실력 레이팅 + 유형별 생성기 | 유형 24개(700~1620). `pesk.html`이 로드 → **배포 시 함께 올려야 함** |
-| `rpg-monsters.js` | 학습 RPG 몬스터·경험치·지역 | 몬스터 10종 · 지역 3곳. `pesk.html`이 로드 → **배포 시 함께 올려야 함** |
-| `shared/pesk-combat.js`, `shared/pesk-combat.css` | 무기 조작·펫 스킬·공격 기회 저장 규칙 및 화면 | `ADVENTURE.md`에 검증 및 확장 계획 정리 |
+| `quiz-rating.js` | 유형별 문항 생성기(검사·실험용) | 학생 앱은 2026-12-28부터 쓰지 않음. `_rating_lab.html`과 테스트만 사용 |
+| `rpg-monsters.js` | 경험치·레벨·우리 반 보스 규칙 | `pesk.html`·`tesk_teacher_v2.html`이 로드 → **배포 시 함께 올려야 함** |
+| `shared/pesk-combat.js` | 장비·세트·펫 규칙(도감·용사 장비 꾸러미가 사용) | 모험 화면은 2026-12-28에 없앰 |
 | `quiz-bank.js` | 학습 퀘스트 문제 생성기 | 초등 3~6학년. `pesk.html`·`tesk_teacher_v2.html`이 로드 → **배포 시 함께 올려야 함** |
 | `AVATAR-CREDITS.md` | 아바타 그림 출처·라이선스 | CC-BY-SA 3.0 / GPL 3.0 표기 (삭제 금지) |
 | `landing.html` | 학생 로그인 랜딩 | 학급코드 → 아이디/비밀번호 → Pesk 진입 |
@@ -52,7 +52,7 @@
 | 파일 | 내용 |
 |------|------|
 | `README_파일구조.md` | 이 파일 |
-| `ADVENTURE.md`, `ECONOMY.md` | 모험 학습 · 학급 경제 설계 |
+| `ADVENTURE.md`, `ECONOMY.md` | 모험 학습(2026-12-28 없앰, 지난 기록) · 학급 경제 설계 |
 | `STUDENT-AUTH.md`, `FREE-STUDENT-AUTH.md` | 학생 로그인 구조 (코드 주석에서 참조) |
 | `WRITING-STORAGE.md`, `WRITING-RUBRIC-ANCHORS.md` | 글쓰기 저장 · 채점 기준 |
 | `무료-운영-품질-보완-설계-2026-11-16.md` | 무료 운영 품질 보완 설계서 |

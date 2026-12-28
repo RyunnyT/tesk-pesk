@@ -43,9 +43,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.waitForFunction(()=>typeof getMyStudent==='function'&&getMyStudent()&&document.getElementById('panel-shop')&&window.__featSnap);
   await page.addStyleTag({content:'#morning-overlay{display:none!important}'});
   const shown=id=>page.evaluate(id=>{const el=document.getElementById(id);return !!el&&el.style.display!=='none';},id);
-  const panel=()=>page.evaluate(()=>['home','adventure','boss','shop','myroom','writing','counsel','stock','checklist','challenge'].find(t=>document.getElementById('panel-'+t)?.style.display!=='none'));
-  // 꺼진 메뉴는 버튼이 없고, 더보기 안이 모두 꺼졌으니 더보기도 없다
-  for(const id of ['tab-shop','bottom-tab-shop','tab-myroom','tab-counsel','more-tab-stock','more-tab-checklist','more-tab-challenge','bottom-tab-more','tab-more'])
+  const panel=()=>page.evaluate(()=>['home','adventure','shop','myroom','writing','counsel','stock','checklist','challenge'].find(t=>document.getElementById('panel-'+t)?.style.display!=='none'));
+  // 꺼진 메뉴는 버튼이 없다 (🔗 링크는 끄는 스위치가 없어 더보기는 남는다)
+  for(const id of ['tab-shop','bottom-tab-shop','tab-myroom','tab-counsel','more-tab-stock','more-tab-checklist','more-tab-challenge'])
    assert.equal(await shown(id),false,id+' 숨김');
   for(const id of ['tab-home','tab-writing','bottom-tab-writing'])assert.equal(await shown(id),true,id+' 보임');
   // 바로가기로도 열리지 않는다

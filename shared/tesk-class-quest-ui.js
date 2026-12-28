@@ -14,9 +14,8 @@ function openClassRewardFormT(){
   document.getElementById('shop-price').value='0';
   document.getElementById('shop-stock').value='1';
   document.getElementById('shop-pay').value='coin';
-  document.getElementById('shop-goal').checked=false;
   document.getElementById('shop-boss-reward').checked=true;
-  classRewardFormToggle('shop');onShopGoalToggle('shop');
+  classRewardFormToggle('shop');
   openModal('modal-add-shop');
 }
 function classBossRewardSummaryT(){

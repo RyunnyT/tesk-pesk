@@ -41,10 +41,10 @@ test('게임에 주는 정보와 추천 체력', () => {
   assert.deepEqual(B.info(RPG, null, {}, 1, D), {on: false});
   assert.ok(B.suggestHp(30, 10, 5) > B.suggestHp(30, 1, 5)); assert.equal(B.suggestHp(30, 10, 5), 17000);
 });
-test('모험을 닫은 반: 모험으로만 할 수 있는 주간 퀘스트는 나오지 않는다', () => {
+test('모험으로만 할 수 있던 주간 퀘스트는 선생님이 고정해 두었어도 나오지 않는다', () => {
   for(let n = 1; n <= 30; n++){
-    const q = PG.pickQuests({pinned: ['adv_days']}, '2026-12-21', String(n), {literacy: true, boss: true, noHunt: true}).map(x => x.id);
-    assert.ok(q.length === 3 && !q.some(x => ['unit', 'revenge', 'adv_days', 'acc_days'].includes(x)));
+    const q = PG.pickQuests({pinned: ['adv_days']}, '2026-12-21', String(n), {literacy: true, boss: true}).map(x => x.id);
+    assert.ok(q.length > 0 && !q.some(x => ['unit', 'revenge', 'adv_days', 'acc_days'].includes(x)));
   }
 });
 /* ── 쓰러진 날 안의 늦은 참여 (2026-12-28) ── */
