@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v77-noadv';
+const PESK_CACHE = 'pesk-shell-v78-heroex';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -13,7 +13,7 @@ const PESK_ASSETS = [
   './shared/pesk-boss-quest.js?v=20261228late1',
   './shared/pesk-class-quest-ui.js?v=20261228noadv',
   './shared/pesk-writing-store.js?v=20261021sem1',
-  './shared/pesk-quiz-store.js?v=20261006split1',
+  './shared/pesk-quiz-store.js?v=20261228ex1',
   './shared/stock-list.js?v=20261116names',
   './shared/version.js?v=20261117a',
   './shared/error-report.js?v=20261117a',
