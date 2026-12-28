@@ -26,7 +26,7 @@ async function xlsx({title,rows}){const z=new JSZip(),col=i=>String.fromCharCode
  await f.evaluate(()=>goPage('work'));await f.click('[data-wk-tab=flow]');assert.equal(await f.inputValue('[data-fl-year]'),'2027','1월에는 다음 학년도를 준비한다');assert.match(await body(),/2027학년도 흐름도가 아직 없어요/);await shot('1-empty');
  // 1) 압축 파일: 옛 글자표 이름, 앞 판, 학생 개인 문서, 명단에 있는 이름
  await f.click('.ev-empty [data-fl-panel=in]');assert.match(await body(),/이 컴퓨터에만/);await shot('2-in');
- const list=DOCS.map(d=>[d.path.replace(/\.pdf$/,'.hwp'),doc(d.text+(d.name.includes('최종')?'\n라. 준비물 신청: 김하늘·박 다온 학생 010-1234-5678 확인, 4. 24.(금)까지 신청\n'+SECRET:'')),d.modified]);
+ const list=DOCS.map(d=>[d.path.replace(/\.pdf$/,'.hwp'),doc(d.text+(d.name.includes('최종')?'\n라. 준비물 신청: 김하늘·박 다온 학생 010-1234-5678 확인, 최가온 학생, 4. 24.(금)까지 신청\n'+SECRET:'')),d.modified]);
  list.push(['작년 업무/'+CAL_LAST.name,doc(CAL_LAST.text,CAL_LAST.tables[0].rows),'2026-03-03'],['작년 업무/읽지 못하는 문서.pdf',Buffer.from('그림'),'2026-05-01'],['작년 업무/사진.jpg',Buffer.from('AAAA'),'2026-05-08']);
  await f.setInputFiles('.fl-panel [data-fl-up][accept]',{name:'작년 업무.zip',mimeType:'application/zip',buffer:zip(list)});await f.waitForSelector('[data-fl-put]',{timeout:30000});let t=await body();
  assert.match(t,/2027학년도 지도로 옮길 준비/);assert.match(t,/2026학년도 학사일정표\.hwp/,'옛 글자표로 적힌 이름도 읽는다');await f.locator('.fl-off summary').first().click();t=await body();assert.match(t,/체육대회 운영 계획\(초안\)\.hwp[\s\S]*앞 판이라 뺐어요/);assert.match(t,/학교폭력 사안 조사 보고서[\s\S]*학생 개인의 일/);assert.match(t,/글을 읽지 못한 파일 1개/);assert.doesNotMatch(t,/사진\.jpg/);
@@ -37,7 +37,7 @@ async function xlsx({title,rows}){const z=new JSZip(),col=i=>String.fromCharCode
  let m=await D();const ev=m.find(r=>r.name.includes('체육대회')&&r.kind==='event'&&r.date.slice(5,7)==='05'&&!/점검|협의/.test(r.title)),dr=m.find(r=>r.name.includes('체육대회')&&r.kind==='draft'&&r.rule==='anchor');
  assert.equal(ev.date,'2027-05-07');assert.equal(dr.date,'2027-04-15');assert.match(m.find(r=>/협의회/.test(r.title)).rest,/부처님/);
  // 3) 저장한 것: 글 전체와 원본, 문서 이름은 없다. 근거 문장의 이름과 전화번호는 가려진다
- let raw=JSON.stringify(await store());assert.ok(!raw.includes(SECRET),'문서 전체 글은 저장 자리에 없다');assert.ok(!/김하늘|박 ?다온|010-1234/.test(raw),'명단의 이름과 전화번호를 가린다');assert.match(raw,/준비물 신청: ○○○/);assert.ok(!raw.includes('.hwp'),'문서 이름도 올리지 않는다');assert.ok(!/사안 개요|사안 조사/.test(raw));
+ let raw=JSON.stringify(await store());assert.ok(!raw.includes(SECRET),'문서 전체 글은 저장 자리에 없다');assert.ok(!/김하늘|박 ?다온|최가온|010-1234/.test(raw),'명단의 이름과 전화번호를 가린다');assert.match(raw,/준비물 신청: ○○○/);assert.ok(!raw.includes('.hwp'),'문서 이름도 올리지 않는다');assert.ok(!/사안 개요|사안 조사/.test(raw));
  const idb=await f.evaluate(()=>new Promise((ok,no)=>{const q=indexedDB.open('tesk-work');q.onerror=()=>no(q.error);q.onsuccess=()=>{const s=q.result.objectStoreNames[0],k=q.result.transaction(s).objectStore(s).getAllKeys();k.onsuccess=()=>ok(k.result.map(String));};}));
  assert.ok(idb.some(k=>k.includes('|hereText|')));assert.ok(!idb.some(k=>/\|(up|text|file)\|/.test(k)),'서버에 올릴 줄에 세우지 않는다');
  // 4) 확인해 주세요: 고른 묶음을 기억한다

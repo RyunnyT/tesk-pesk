@@ -21,7 +21,7 @@ const redraw=focus=>{A().render();if(focus)$(focus)?.focus();};
 /* 반 명단에 있는 이름, 전화번호, 주민번호, 메일을 가린다. 서버에 올리는 글은 모두 이것을 거친다 */
 function hider(){
  const list=(typeof students!=='undefined'?students:[]).map(s=>({num:s.num,name:String(s.name||'').trim()})),m=root.AiPrivacy.forRoster(list),full=list.map(s=>s.name).filter(n=>/^[가-힣]{3,}$/.test(n)).map(n=>new RegExp([...n].join('\\s*'),'g'));   // PDF 는 글자 사이가 벌어져 읽히기도 한다
- return s=>{let v=String(s||'');if(!v)return '';full.forEach(n=>{v=v.replace(n,'○○○');});return F.styleText(m.mask(v),200).replace(/학생 \d{2}(?![\d명])/g,'○○○');};
+ return (s,max=200)=>{let v=String(s||'');if(!v)return '';full.forEach(n=>{v=v.replace(n,'○○○');});return C.maskNames(F.styleText(m.mask(v),max).replace(/학생 \d{2}(?![\d명])/g,'○○○'));};
 }
 
 /* ── 지도에 보일 것 ── */
@@ -92,7 +92,7 @@ function panelHtml(d,n){
  const p=ui.panel;
  if(p==='in')return `<section class="ev-edit fl-panel"><h3>작년 문서 넣기</h3><p class="wk-dim">폴더째 골라도 되고, 압축 파일이나 파일 여러 개를 골라도 돼요. 학사일정표도 함께 넣어 주세요. 한글(HWP·HWPX), PDF, 엑셀, 워드 파일을 읽어요.</p>
   <div class="ev-actions">${WorkFiles.canPick()?'<button type="button" class="btn btn-primary" data-fl-folder>폴더 고르기</button>':'<label class="btn btn-primary ev-file">폴더 고르기<input type="file" webkitdirectory multiple data-fl-up aria-label="문서 폴더 고르기"></label>'}<label class="btn btn-secondary ev-file">파일·압축 파일 고르기<input type="file" multiple accept=".hwp,.hwpx,.pdf,.doc,.docx,.xls,.xlsx,.cell,.ppt,.pptx,.show,.txt,.zip" data-fl-up aria-label="문서나 압축 파일 고르기"></label></div>
-  <p class="ev-note">문서의 글과 원본은 <b>이 컴퓨터에만</b> 두고 서버로 보내지 않아요. 선생님 계정에는 일정 제목, 날짜, 업무 이름, 근거 문장 한 줄, 메모만 저장해요. 근거 문장에서 지금 반 명단에 있는 이름은 가려요. 지난해 학생 이름은 명단에 없어 가리지 못할 수 있으니 넣기 전에 한 번 봐 주세요.</p></section>`;
+  <p class="ev-note">문서의 글과 원본은 <b>이 컴퓨터에만</b> 두고 서버로 보내지 않아요. 선생님 계정에는 일정 제목, 날짜, 업무 이름, 근거 문장 한 줄, 메모만 저장해요. 문서를 미리 살펴보지 않으셔도 돼요. 제목과 근거 문장에 나온 사람 이름은 ○○○로 가리고, 학생 개인의 일이 담긴 문서는 빼 둬요.</p></section>`;
  if(p==='add')return `<form class="ev-edit fl-panel" data-wk-form="flAdd"><h3>직접 적기</h3><div class="ev-grid"><label>날짜<input type="date" name="date" value="${h(ui.draft.date||'')}" required></label><label>끝나는 날 <input type="date" name="to"></label><label>어디에<select name="layer"><option value="mine">내 업무</option><option value="school" ${ui.draft.school?'selected':''}>학교 전체</option></select></label><label>종류<select name="kind">${options(Object.entries(C.KIND_NAMES),'event')}</select></label><label class="wide">제목<input name="what" value="${h(ui.draft.what||'')}" maxlength="60" required placeholder="예: 체육대회 평가 협의회"></label><label class="wide">업무<input name="work" value="${h(ui.draft.work||d.works.get(ui.work)?.name||'')}" list="fl-works" maxlength="40" placeholder="비워 두면 제목을 업무 이름으로 써요"></label><datalist id="fl-works">${[...d.works.values()].map(w=>`<option value="${h(w.name)}">`).join('')}</datalist></div><div class="ev-foot"><button type="button" class="btn btn-secondary" data-fl-panel="">닫기</button><button class="btn btn-primary">지도에 넣기</button></div></form>`;
  if(p==='ask'){const list=[...d.works.values()].filter(w=>!w.g);return `<section class="ev-edit fl-panel"><h3>확인해 주세요</h3><p class="wk-dim">어느 묶음인지 정하기 어려운 업무예요. 한 번 고르면 다음부터 같은 일은 고르신 대로 나눠요.</p>${list.map(w=>`<div class="fl-ask"><b>${h(w.name)}</b><small>${h(w.why||'')}</small><div>${C.GROUPS.map(g=>`<button type="button" class="ev-b phrase" data-fl-group="${h(w.id)}|${g[0]}" title="${h(g[2])}">${g[1]}</button>`).join('')}</div></div>`).join('')||'<p>모두 정하셨어요.</p>'}</section>`;}
  if(p==='miss')return missHtml(d,n.miss);
@@ -176,7 +176,9 @@ async function take(found){
 }
 function add(run,src,cal){
  if(cal){const c=C.readCalendar(src,{today:A().today()});if(c.items.length>=1)return run.cals.push({...c,src,on:true});}
- const d={...C.readDoc(src),id:W.uid('d'),src,size:src.size,mt:src.mt,head:src.text.slice(0,400)};
+ /* 제목과 근거 문장을 자르기 전에 글째 가린다(잘린 뒤에는 이름인지 알아볼 말이 없을 수 있다). 학생 개인의 문서는 그 표시를 읽어야 하므로 그대로 읽고, 근거 문장을 남기지 않는다 */
+ const hide=run.hide||=hider(),all=s=>hide(s,1e6),safe=C.isPrivate(src.name,src.text)?src:{...src,name:all(src.name),text:all(src.text),tables:src.tables.map(t=>({...t,title:all(t.title),rows:(t.rows||[]).map(r=>r.map(all))}))};
+ const d={...C.readDoc(safe),name:src.name,id:W.uid('d'),src,size:src.size,mt:src.mt,head:src.text.slice(0,400)};
  d.on=!d.off;if(d.year>year()){d.on=false;d.late=true;}run.docs.push(d);
 }
 /* 같은 문서의 앞 판은 빼 둔다 */

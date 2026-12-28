@@ -444,5 +444,17 @@ function plan(items,now,cals={}){
 function months(year,dates=[]){
  const out=Array.from({length:12},(_,i)=>{const m=(i+2)%12+1;return (m<3?year+1:year)+'-'+pad(m);});if(dates.some(d=>d.slice(0,7)===year+'-02'))out.unshift(year+'-02');return out;
 }
-return {HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
+/* 명단에 없는 이름도 가린다(지난해 학생, 보호자). 이름인지 확실하지 않으면 가리는 쪽을 고른다.
+   이름표(성명:, 학생명) 뒤의 말, 「○○○ 학생」처럼 부르는 말 앞의 이름, 이름이 줄지어 나온 곳을 본다 */
+const SUR='김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반라왕금옥육인맹제모탁국어은편용',FULL='(?:남궁|황보|제갈|선우|독고)[가-힣]{1,2}|['+SUR+'][가-힣]{2}';
+const NOTNAME=/^(신청|이수|선정|전입|전출|조사|지원|지정|제출|방문|우승|진학|정상|유의|도움|주의|안내|위탁|배정|성공|기초|기타|이상|전체|전교|고학|저학|남녀|소수|소속|유치|초등|중등|고등|장애|다문|비만|신입|재학|졸업|우수|모범|일반|특수|학급|하위|상위|이번|지난|올해|모든|어떤|위험|지역|인근|해당|대상|참가|오전|오후|방과|문제|주요|현재|기존|공동|이동|안전|연락|전화|주소|서명|원본|명단|성명|이름|번호|학년|미정|없음|해당)/;
+function maskNames(text){
+ const no='(?![가-힣])',yes=n=>!NOTNAME.test(n);
+ return String(text||'')
+  .replace(/((?:성\s?명|이\s?름|학생명|아동명|보호자명?|학부모명?|피해\s?학생|가해\s?학생|관련\s?학생|수상자|대표자|신고자|상담자|내담자)\s*(?:\([^)]*\))?\s*[:：]\s*)([가-힣](?:\s?[가-힣]){1,3})(?![가-힣])/g,(m,a,n)=>yes(n)?a+'○○○':m)
+  .replace(new RegExp('(^|[^가-힣])('+FULL+')(?=\\s?(?:학생|어린이|아동|군|양|학부모|보호자|어머니|아버지)(?:[^가-힣]|$|[은는이가을를의과와도]))','g'),(m,a,n)=>yes(n)?a+'○○○':m)
+  .replace(new RegExp('(^|[^가-힣])((?:'+FULL+')(?:\\s*[,·、/]\\s*(?:'+FULL+')'+no+')+)','g'),(m,a,l)=>{const p=l.split(/(\s*[,·、/]\s*)/);return p.filter((_,i)=>i%2===0).every(n=>yes(n)&&!/[날절일회증]$/.test(n))?a+p.map((x,i)=>i%2?x:'○○○').join(''):m;})
+  .replace(new RegExp('(\\d\\s?학년\\s?\\d{1,2}\\s?반\\s?(?:\\d{1,2}\\s?번\\s?)?|\\d{1,2}\\s?번\\s)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)?a+'○○○':m);
+}
+return {maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
 });
