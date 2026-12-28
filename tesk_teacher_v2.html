@@ -22,17 +22,18 @@
 <script src="shared/record-prompts.js?v=20261222a"></script>
 <script src="shared/writing-rubric-anchors.js?v=20261117a"></script>
 <script src="shared/writing-rubric.js?v=20261117a"></script>
-<script src="shared/doc-prompts.js?v=20261117a"></script>
+<script src="shared/doc-prompts.js?v=20261228dc1"></script>
 <script src="shared/doc-lint.js?v=20261117a"></script>
-<script src="shared/tesk-ai-assist.js?v=20261117a"></script>
+<script src="shared/tesk-ai-assist.js?v=20261228dc1"></script>
 <script src="shared/tesk-ai-manual.js?v=20261117a"></script>
 <script src="shared/safety-signals.js?v=20261117a"></script>
 <script src="shared/record-evidence.js?v=20261222a"></script>
 <script src="shared/writing-topics.js?v=20261222a"></script>
 <link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261001rel1">
 <link rel="stylesheet" href="shared/tesk-understanding.css?v=20261001su1">
-<link rel="stylesheet" href="shared/tesk-evals.css?v=20261228wk1">
-<link rel="stylesheet" href="shared/tesk-work.css?v=20261228bg1">
+<link rel="stylesheet" href="shared/tesk-evals.css?v=20261228cl1">
+<link rel="stylesheet" href="shared/tesk-work.css?v=20261228dc1">
+<link rel="stylesheet" href="shared/tesk-class.css?v=20261228cl1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
@@ -1116,6 +1117,7 @@ window.addEventListener('error', function(e){
         <div class="page-desc" id="home-desc">오늘도 좋은 하루 되세요.</div>
       </div>
       <div class="home-command-bar"><div><span class="home-live-dot"></span><span>우리 반의 하루, 여기서 시작해요.</span></div><button class="btn btn-primary" onclick="goPage('points')"><span data-icon="plus" aria-hidden="true"></span>포인트 지급</button></div>
+      <section class="card cl-day" id="home-day" aria-label="오늘 한 장" hidden></section>
       <div class="stat-grid" id="home-stat-grid">
         <div class="stat-card green home-shortcut-card" onclick="goPage('students')" role="button" tabindex="0"><div class="stat-icon">👥</div><div class="stat-label">우리 반 학생</div><div class="stat-value" id="home-student-count">0</div><div class="stat-change up" id="home-student-sub">학생관리 바로가기</div></div>
         <div class="stat-card purple home-shortcut-card" onclick="goPage('writing')" role="button" tabindex="0"><div class="stat-icon">✍️</div><div class="stat-label">피드백할 글쓰기</div><div class="stat-value" id="home-writing-unread-count">0</div><div class="stat-change" id="home-writing-unread-sub">글쓰기 지도 바로가기</div></div>
@@ -1358,8 +1360,17 @@ window.addEventListener('error', function(e){
 
     <!-- ── 종합 보고서 ── -->
     <div class="page" id="page-report">
-      <div class="page-header"><div class="page-title">종합 보고서</div><div class="page-desc">시험 · 글쓰기 · 상담 · 교우관계를 종합한 학생별 리포트입니다.</div></div>
-      <div id="report-content"></div>
+      <div class="page-header"><div class="page-title">종합 보고서</div><div class="page-desc">학생 한 명의 기록을 날짜순으로 보고, 한 주와 한 학기를 돌아봐요.</div></div>
+      <div class="file-tabs" role="tablist" aria-label="종합 보고서 메뉴" data-ftabs="rep">
+        <button type="button" class="file-tab active" role="tab" aria-selected="true" data-ftab="one" onclick="showFileTab('rep','one')">👤 학생별</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="week" onclick="showFileTab('rep','week')">🗓 한 주 돌아보기</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="finish" onclick="showFileTab('rep','finish')">🎓 학기말 정리</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="plan" onclick="showFileTab('rep','plan')">🧭 학급경영계획</button>
+      </div>
+      <div class="file-panel" data-fpanel="rep:one"><div id="report-content"></div></div>
+      <div class="file-panel ev-host" data-fpanel="rep:week" id="cl-week" hidden></div>
+      <div class="file-panel ev-host" data-fpanel="rep:finish" id="cl-finish" hidden></div>
+      <div class="file-panel ev-host" data-fpanel="rep:plan" id="cl-plan" hidden></div>
     </div>
 
     <!-- ── 포인트 지급 ── -->
@@ -1653,18 +1664,19 @@ window.addEventListener('error', function(e){
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span style="font-size:18px;">📎</span>
           <strong style="color:var(--purple);font-size:13px;">참고 문서 업로드</strong>
-          <span style="color:var(--sub);font-size:11px;">PDF, HWPX, TXT 파일을 올리면 AI가 내용을 참고해서 작성합니다.</span>
-          <input type="file" id="teachai-file" accept=".pdf,.hwpx,.txt" onchange="handleTeachAiFile(event)" style="flex:1;min-width:200px;font-size:12px;" />
+          <span style="color:var(--sub);font-size:11px;">한글(HWP·HWPX), PDF, TXT 파일을 올리면 AI가 내용을 참고해서 작성합니다.</span>
+          <input type="file" id="teachai-file" accept=".pdf,.hwp,.hwpx,.txt" onchange="handleTeachAiFile(event)" style="flex:1;min-width:200px;font-size:12px;" />
           <button class="btn btn-sm btn-secondary" onclick="clearTeachAiFile()" style="font-size:11px;padding:6px 12px;">✕ 제거</button>
         </div>
         <div id="teachai-file-status" style="margin-top:8px;font-size:12px;color:var(--sub);">첨부된 문서 없음</div>
         <div id="teachai-ref-scope" class="ai-ref-scope" hidden></div>
       </div>
+      <div id="doc-flow" class="doc-flow" hidden></div>
 
       <!-- 서브탭 -->
       <div style="display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;border-bottom:2px solid var(--border);padding-bottom:0;">
         <button class="ai-tab-btn active" id="ai-tb0" onclick="switchAiTab(0)" style="padding:11px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--blue);border-bottom:3px solid var(--blue);margin-bottom:-2px;font-family:inherit;">📄 공문서 작성</button>
-        <button class="ai-tab-btn" id="ai-tb1" onclick="switchAiTab(1)" style="padding:11px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;font-family:inherit;">📋 계획서 작성</button>
+        <button class="ai-tab-btn" id="ai-tb1" onclick="switchAiTab(1)" style="padding:11px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;font-family:inherit;">📋 계획·보고서</button>
         <button class="ai-tab-btn" id="ai-tb2" onclick="switchAiTab(2)" style="padding:11px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;font-family:inherit;">🛒 품의 작성</button>
         <button class="ai-tab-btn" id="ai-tb3" onclick="switchAiTab(3)" style="padding:11px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;font-family:inherit;">📮 가정통신문 작성</button>
         <button class="ai-tab-btn" id="ai-tb4" onclick="switchAiTab(4)" style="padding:11px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;font-family:inherit;">📝 양식 채우기</button>
@@ -1734,9 +1746,13 @@ window.addEventListener('error', function(e){
       <div class="ai-tab-panel" id="ai-tp1" style="display:none;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
           <div class="card">
-            <div class="card-title" style="margin-bottom:12px;">📋 계획서 입력</div>
+            <div class="card-title" id="pl-in-title" style="margin-bottom:12px;">📋 계획서 입력</div>
             <div class="form-group">
-              <label class="form-label">계획서 제목 <span style="color:var(--coral);">*</span></label>
+              <label class="form-label" for="pl-kind">문서 종류</label>
+              <select class="form-input" id="pl-kind"><option value="plan">운영 계획서</option><option value="trip">현장체험학습 계획</option><option value="report">결과보고서</option><option value="settle">정산서</option><option value="minutes">회의록</option><option value="klass">학급경영계획</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span id="pl-title-label">계획서 제목 </span><span style="color:var(--coral);">*</span></label>
               <input class="form-input" id="pl-title" placeholder="예) 2026 AI교육 선도학교 운영 계획서">
             </div>
             <div class="form-group">
@@ -1748,10 +1764,10 @@ window.addEventListener('error', function(e){
           <div>
             <div class="card" style="position:sticky;top:80px;">
               <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:12px;">
-                <div class="card-title" style="margin:0;">📋 생성된 계획서</div>
+                <div class="card-title" id="pl-out-title" style="margin:0;">📋 생성된 계획서</div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <button class="btn btn-sm btn-secondary" onclick="copyAiResult('pl-result')" style="font-size:11px;padding:5px 10px;">📋 복사</button>
-                  <button class="btn btn-sm btn-secondary" onclick="downloadAiHwpx('pl-result','계획서')" style="font-size:11px;padding:5px 10px;background:#d1fae5;color:#065f46;">⬇ HWPX</button>
+                  <button class="btn btn-sm btn-secondary" onclick="downloadAiHwpx('pl-result',window.TeskDocs?.planName()||'계획서')" style="font-size:11px;padding:5px 10px;background:#d1fae5;color:#065f46;">⬇ HWPX</button>
                   <button class="btn btn-sm btn-secondary" onclick="clearAiResult('pl-result')" style="font-size:11px;padding:5px 10px;background:#fee2e2;color:#b91c1c;">🗑 지우기</button>
                 </div>
               </div>
@@ -1921,7 +1937,7 @@ window.addEventListener('error', function(e){
             <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;font-size:11.5px;color:#78350f;margin-bottom:14px;line-height:1.6;">
               <strong>💡 사용법</strong>
               <ol style="padding-left:18px;margin-top:4px;margin-bottom:0;">
-                <li>HWPX/PDF/TXT 양식을 올려요.</li>
+                <li>한글(HWP·HWPX), PDF, TXT 양식을 올려요. 원본 서식을 지키려면 HWPX로 저장해 올려 주세요.</li>
                 <li>요청과 참고 자료를 입력하세요. 알려주지 않은 날짜·금액 등은 확인할 항목으로 남깁니다.</li>
                 <li>AI로 채운 항목을 검토하세요. AI 없이 각 칸을 직접 입력해도 됩니다.</li>
                 <li>HWPX 양식은 원본 서식을 최대한 보존한 채 다시 내려받을 수 있어요.</li>
@@ -1931,7 +1947,7 @@ window.addEventListener('error', function(e){
 
             <div class="form-group">
               <label class="form-label">① 양식 파일 업로드</label>
-              <input type="file" id="ff-file" accept=".pdf,.hwpx,.txt" onchange="handleFormTemplateFile(event)" style="font-size:12px;" />
+              <input type="file" id="ff-file" accept=".pdf,.hwp,.hwpx,.txt" onchange="handleFormTemplateFile(event)" style="font-size:12px;" />
               <div id="ff-file-status" style="margin-top:6px;font-size:11px;color:var(--sub);">채울 양식 파일을 올려주세요</div>
             </div>
 
@@ -1939,7 +1955,7 @@ window.addEventListener('error', function(e){
 
             <div class="form-group">
               <label class="form-label">② 참고 자료 업로드 <span style="font-size:11px;color:var(--hint);">(선택)</span></label>
-              <input type="file" id="ff-info-file" accept=".pdf,.hwpx,.txt" onchange="handleFormInfoFile(event)" style="font-size:12px;" />
+              <input type="file" id="ff-info-file" accept=".pdf,.hwp,.hwpx,.txt" onchange="handleFormInfoFile(event)" style="font-size:12px;" />
               <div id="ff-info-file-status" style="margin-top:6px;font-size:11px;color:var(--sub);">관련 계획서·메모·안내문이 있으면 올려도 됩니다</div>
             </div>
 
@@ -3449,6 +3465,7 @@ function subscribePeskDataRest(){
     (snap)=>{
       checklistRecords = snap.exists() ? (snap.data().value||{}) : {};
       saveLocal('pesk-checklists', checklistRecords);
+      window.TeskClass?.refresh();
       if(document.getElementById('page-checklist')?.classList.contains('active')){
         renderTeacherChecklistPanel();
       }
@@ -4762,6 +4779,7 @@ const _fileTabHooks = {
     if(k==='challenge') renderChallengePanel();
     if(k==='seats'){ const host=document.getElementById('life-seat-host'); if(host && window.TeskUnderstanding?.mountSeats){ host.innerHTML=''; TeskUnderstanding.mountSeats(host); } }
   },
+  rep: k => { if(k!=='one') window.TeskClass?.show(k); },
   people: k => { if(k==='list' || k==='accounts') renderStudents(); },
   adv: k => {
     if(k==='units') renderHeroUnitsT();
@@ -4800,7 +4818,7 @@ function goPage(id){
 function renderPage(id){
   const r={home:renderHome,students:renderStudents,points:renderPoints,economy:renderEconomy,
     missions:renderMissions,'ai-assist':renderAiAssist,records:renderRecords,stats:renderStats,
-    exam:renderExam,writing:renderWriting,counsel:renderCounsel,friends:renderFriends,report:renderReport,
+    exam:renderExam,writing:renderWriting,counsel:renderCounsel,friends:renderFriends,report:()=>{renderReport();if(_fileTabNow.rep) _fileTabHooks.rep(_fileTabNow.rep);},
     checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();if(_fileTabNow.life==='seats')_fileTabHooks.life('seats');},links:renderClassLinksT,adventure:()=>_fileTabHooks.adv(_fileTabNow.adv||'hero'),literacy:renderLiteracy,work:()=>window.TeskWork?.open(),evals:()=>window.TeskEvals?.open(),myroom:loadMyRoom,workspace:()=>{renderHome();renderPeskFeaturesT();}};
   if(r[id]) r[id]();
   // 보고서·생활기록부·통계는 학년 전체 글이 필요하다 — 이번 학기만 받은 상태면 전체를 받은 뒤 다시 그린다
@@ -5641,6 +5659,7 @@ function changeCalMonth(d){
 function renderCalendar(){
   const grid = document.getElementById('cal-grid');
   if(!grid) return;
+  const workEvents = window.TeskWork?.calendar?.() || {};   // 업무 화면의 할 일과 마감 (복사하지 않고 바로 읽는다)
   const year = calViewDate.getFullYear();
   const month = calViewDate.getMonth();
   document.getElementById('cal-title').textContent = `${year}. ${month+1}월`;
@@ -5656,7 +5675,7 @@ function renderCalendar(){
   for(let d=1;d<=totalDays;d++){
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const isToday = dateStr===todayStr;
-    const evs = calEvents[dateStr]||[];
+    const evs = [...(calEvents[dateStr]||[]), ...(workEvents[dateStr]||[])];
     const hasEvent = evs.length>0;
     const dow = new Date(year,month,d).getDay();
     const color = dow===0?'var(--coral)':dow===6?'var(--blue)':'var(--text)';
@@ -5666,17 +5685,20 @@ function renderCalendar(){
   grid.innerHTML = html;
   renderTodoWeekButton();
   // 이번 달 이벤트 목록 (유형별 그룹)
-  const monthEvents = Object.entries(calEvents).filter(([d])=>d.startsWith(`${year}-${String(month+1).padStart(2,'0')}`)).sort();
-  const typeLabels = {school:'🏫 학교',personal:'🙋 개인','class':'📚 학급',exam:'📝 시험'};
-  const typeColors = {school:'var(--tesk-l)',personal:'var(--coral-l)','class':'var(--blue-l)',exam:'var(--gold-l)'};
+  const allEvents = {};
+  Object.entries(calEvents).forEach(([d,evs])=>{ allEvents[d] = evs.map((e,idx)=>({...e, idx})); });
+  Object.entries(workEvents).forEach(([d,evs])=>{ allEvents[d] = [...(allEvents[d]||[]), ...evs]; });
+  const monthEvents = Object.entries(allEvents).filter(([d])=>d.startsWith(`${year}-${String(month+1).padStart(2,'0')}`)).sort();
+  const typeLabels = {work:'🗂 업무',school:'🏫 학교',personal:'🙋 개인','class':'📚 학급',exam:'📝 시험'};
+  const typeColors = {work:'var(--tesk-l)',school:'var(--tesk-l)',personal:'var(--coral-l)','class':'var(--blue-l)',exam:'var(--gold-l)'};
   if(monthEvents.length){
     let evHtml = '<div style="font-weight:700;margin-bottom:6px;font-size:11px;color:var(--sub);">📌 이번달 일정</div>';
-    monthEvents.forEach(([d,evs])=>evs.forEach((e,idx)=>{
+    monthEvents.forEach(([d,evs])=>evs.forEach(e=>{
       const tl = typeLabels[e.type||'personal']||'🙋 개인';
       const tc = typeColors[e.type||'personal']||'var(--coral-l)';
       evHtml += `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:${tc};border-radius:6px;margin-bottom:4px;border-left:3px solid ${e.color||'var(--coral)'};">
-        <span style="font-size:11px;"><span style="font-weight:700;">${d.slice(8)}일</span> · <span style="font-size:10px;opacity:.7;">${tl}</span> · ${e.title}</span>
-        <button onclick="delCalEvent('${d}',${idx})" style="background:none;border:none;color:#b91c1c;cursor:pointer;font-size:11px;">✕</button></div>`;
+        <span style="font-size:11px;"><span style="font-weight:700;">${d.slice(8)}일</span> · <span style="font-size:10px;opacity:.7;">${tl}</span> · ${escHtml(e.title)}</span>
+        ${e.type==='work' ? `<button onclick="TeskWork.openJob('${escHtml(e.jobId)}')" style="background:none;border:none;color:var(--tesk);cursor:pointer;font-size:11px;white-space:nowrap;">열기</button>` : `<button onclick="delCalEvent('${d}',${e.idx})" style="background:none;border:none;color:#b91c1c;cursor:pointer;font-size:11px;">✕</button>`}</div>`;
     }));
     document.getElementById('cal-events').innerHTML = evHtml;
   } else {
@@ -5788,7 +5810,6 @@ function buildHomeTodoRows({unreadWritings=0, pendingCounsels=0}){
   const nameOf = num => students.find(s=>String(s.num)===String(num))?.name || num + '번';
   const names = list => list.slice(0,4).join(', ') + (list.length>4 ? ` 외 ${list.length-4}명` : '');
   const revised = (peskWritingsAll||[]).filter(w=>w && w.needsRevisionReview===true).length;
-  const counselDue = (counselRecords||[]).filter(r=>r && r.reviewDate && String(r.reviewDate)<=today && r.state!=='closed');
   const approvals = (econLogsAll||[]).filter(_isPendingShopUseLog).length;
   const drafts = Object.keys(records||{}).filter(k=>records[k]?.aiDraft && students.some(s=>String(s.num)===String(k)));
   const safety = safetyItems();
@@ -5797,7 +5818,6 @@ function buildHomeTodoRows({unreadWritings=0, pendingCounsels=0}){
     {page:'writing', icon:'pen', title:'글쓰기 피드백', desc:'학생들이 남긴 글을 읽고 답해주세요.', count:unreadWritings},
     {page:'writing', icon:'pen', title:'고쳐 쓴 글 확인', desc:'피드백 뒤 학생이 글을 고쳤어요. 수정 전후를 비교해 주세요.', count:revised},
     {page:'counsel', icon:'chat', title:'학생 상담 신청', desc:'새로운 상담 신청을 확인해 주세요.', count:pendingCounsels},
-    {page:'counsel', icon:'chat', title:'약속한 재확인', desc:names(counselDue.map(r=>r.studentName||'이름 없음')) + ' · 다시 확인하기로 한 날짜가 됐어요.', count:counselDue.length},
     {page:'economy', icon:'bank', title:'살펴볼 잔액', desc:'거래 기록으로 설명되지 않는 잔액 변화가 있어요. 학급 경제 → 학생 자산에서 확인해 주세요.', count:econAuditItems().length},
     {page:'economy', icon:'bank', title:'상점 사용 승인', desc:'학생이 물건 사용 승인을 기다리고 있어요.', count:approvals},
     {page:'records', icon:'book', title:'생활기록부 AI 초안 검토', desc:names(drafts.map(nameOf)) + ' · 초안을 확인하고 적용해 주세요.', count:drafts.length}
@@ -5818,6 +5838,7 @@ function openStudentFromSearch(num){
   reportPicked = Number(num);
   reportFilter = 'all';
   reportQuery = '';
+  showFileTab('rep','one');
   goPage('report');
 }
 
@@ -5863,6 +5884,8 @@ function renderHome(){
   if(pointSubEl) pointSubEl.textContent=`총 ${totalPts.toLocaleString()} ${C()} · 지급 화면으로`;
 
   window.TeskUI?.renderAttention({rows:[...buildDataHealthRows(), ...buildHomeTodoRows({unreadWritings,pendingCounsels})],studentCount:students.length});
+
+  window.TeskClass?.renderDay();
 
   // 달력 렌더링
   renderCalendar();
@@ -14914,6 +14937,7 @@ function renderReportDetail(r, context){
         </div>
         <div class="report-recommendation" style="font-size:12.5px;line-height:1.7;">${escHtml(r.recommendation)}</div>
       </div>
+      ${window.TeskClass?.timelineHtml(r.num)||''}
       ${blocks.join('')}
       ${empties.length?`<div class="rp-sec none"><div class="rp-sec-head"><span class="rp-sec-label">🎒 자료 없는 영역</span><span class="rp-sec-value">${escHtml(empties.join(' · '))}</span></div><p class="rp-note">자료가 없는 영역은 평가하지 않습니다.</p></div>`:''}
     </div>
@@ -15132,6 +15156,7 @@ function renderAiAssist(){
   }
   switchAiTab(_aiAssistTab);
   window.TeskBudget?.onAssist();
+  window.TeskDocs?.onAssist();
   let status=document.getElementById('teacher-ai-connection');
   if(!status){status=document.createElement('div');status.id='teacher-ai-connection';status.className='teacher-ai-status';document.querySelector('#page-ai-assist .page-header').after(status);}
   const creds=_getApiCreds();
@@ -15961,7 +15986,7 @@ function _runAi(resultId, btnId, origLabel, promptFn){
   callTeachAI(promptFn(),{includeReference:kind}).then(r=>{
     // 요일이 달력과 다르면 바로잡고, 입력에 없던 번호·금액 등을 찾아 결과 위에 알린다 (shared/doc-lint.js)
     let text = _cleanAi(r), lint = [];
-    if(window.DocLint){ const f = DocLint.fixWeekdays(text); text = f.text; lint = DocLint.check(kind, text, {input:_docLintInput(kind)});
+    if(window.DocLint){ const f = DocLint.fixWeekdays(text); text = f.text; lint = [...DocLint.check(kind, text, {input:_docLintInput(kind)}), ...(window.TeskDocs?.lint(text, _docLintInput(kind))||[])];
       if(f.fixed) lint.unshift({code:'weekday-fixed', level:'info', message:'요일 '+f.fixed+'곳을 달력에 맞게 바로잡았어요.', match:''}); }
     if(window.TeskAssist) TeskAssist.showResult(resultId, text, {lint});
     else result.textContent = text;
@@ -15997,7 +16022,8 @@ function _schoolDocContext(){
     school: school || '○○초등학교',
     className: klass || '○학년 ○반',
     teacher: teacher || '담임교사',
-    date
+    date,
+    style: window.TeskDocs?.style() || ''
   };
 }
 
@@ -16031,9 +16057,10 @@ async function generateGongmun(){
 async function generatePlan(){
   const title = document.getElementById('pl-title').value.trim();
   const content = document.getElementById('pl-content').value.trim();
-  if(!title) return showToast('⚠️ 계획서 제목을 입력하세요');
+  if(!title) return showToast('⚠️ 문서 제목을 입력하세요');
 
-  _runAi('pl-result','pl-btn','✨ 계획서 생성하기', ()=>DocPrompts.plan({title, content}, _schoolDocContext()));
+  const kind = window.TeskDocs?.planKind()||'plan', name = window.TeskDocs?.planName()||'계획서';
+  _runAi('pl-result','pl-btn','✨ '+name+' 생성하기', ()=>DocPrompts[kind]({title, content}, _schoolDocContext()));
 }
 
 // ── 품의서 생성 (업그레이드 v2) ──
@@ -16299,6 +16326,7 @@ async function deleteStudent(num){
   await step('교우관계', ()=>{ const n=friendData.length; friendData=friendData.filter(keep); if(friendData.length!==n) save('tesk-friends', friendData); });
   await step('관찰 기록', ()=>{ if(window.TeskObservations) TeskObservations.removeStudent(num); });
   await step('과정평가', async ()=>{ if(window.TeskEvals) await TeskEvals.removeStudent(num); });
+  await step('상담 약속', ()=>{ window.TeskClass?.removeStudent(num); });
   await step('생활기록부', ()=>{
     if(records[num]||records[String(num)]){ delete records[num]; delete records[String(num)]; save('tesk-records', records); }
     if(typeof _dropRecordHistory==='function') _dropRecordHistory([num]);
@@ -16737,9 +16765,9 @@ function saveApiSettings(){
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
 <link rel="stylesheet" href="shared/tesk-workspace.css?v=20261222b">
-<script src="shared/tesk-workspace.js?v=20261228bg1"></script>
+<script src="shared/tesk-workspace.js?v=20261228cl1"></script>
 <script src="shared/tesk-hwpx.js?v=20261228ev1"></script>
-<script src="shared/tesk-form-editor.js?v=20260927ref"></script>
+<script src="shared/tesk-form-editor.js?v=20261228dc1"></script>
 <script src="shared/tesk-student-insights.js?v=20261222a"></script>
 <script src="shared/tesk-peer-portfolio.js?v=20260930find"></script>
 <script src="shared/observation-core.js?v=20261001su1"></script>
@@ -16752,12 +16780,16 @@ function saveApiSettings(){
 <script src="shared/eval-plan.js?v=20261228ev1"></script>
 <script src="shared/hwp-read.js?v=20261228ev1"></script>
 <script src="shared/eval-store.js?v=20261228wk1"></script>
-<script src="shared/tesk-evals.js?v=20261228ev1"></script>
-<script src="shared/work-core.js?v=20261228wk1"></script>
+<script src="shared/tesk-evals.js?v=20261228cl1"></script>
+<script src="shared/work-core.js?v=20261228cl1"></script>
 <script src="shared/work-files.js?v=20261228wk1"></script>
 <script src="shared/budget-core.js?v=20261228bg1"></script>
-<script src="shared/tesk-work.js?v=20261228bg1"></script>
-<script src="shared/tesk-budget.js?v=20261228bg1"></script>
+<script src="shared/tesk-work.js?v=20261228dc1"></script>
+<script src="shared/tesk-budget.js?v=20261228dc1"></script>
+<script src="shared/doc-flow.js?v=20261228dc1"></script>
+<script src="shared/tesk-docs.js?v=20261228dc1"></script>
+<script src="shared/class-core.js?v=20261228cl1"></script>
+<script src="shared/tesk-class.js?v=20261228cl1"></script>
 <script src="shared/tesk-peer-relations.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-analysis.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-class-ai.js?v=20261117b"></script>

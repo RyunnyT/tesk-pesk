@@ -28,7 +28,7 @@ const now=new Date(),day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart
  await f.locator('.wk-alert',{hasText:'학예회'}).locator('[data-wk-start]').click();await f.waitForSelector('[data-wk-edit]');assert.match(await f.locator('[data-wk-edit]').innerText(),/지난번에 쓴 비슷한 문서/);assert.equal(await f.inputValue('[data-j=title]'),'학예회 운영 계획');
  await f.fill('[data-wk-form=task] input','무대 꾸미기');await f.click('[data-wk-form=task] button');await f.locator('[data-t=due]').first().fill(W.add(day,2));await f.locator('[data-t=due]').first().blur();
  await f.fill('[data-j=result]','학예회 운영(1부 합창, 2부 연극)');await f.locator('[data-j=result]').blur();await shot('4-job');
- await f.evaluate(()=>goPage('home'));await f.waitForFunction(()=>/업무 마감/.test(document.getElementById('home-attention').innerText));assert.match(await f.locator('#home-attention').innerText(),/무대 꾸미기\(2일 남음\)/);
+ await f.evaluate(()=>goPage('home'));await f.waitForFunction(()=>/업무 마감/.test(document.getElementById('home-day').innerText));assert.match(await f.locator('#home-day').innerText(),/2일 남음[\s\S]*무대 꾸미기/);
  await f.evaluate(()=>goPage('work'));await f.locator('.wk-task [data-t=done]').first().check();await f.setInputFiles('[data-wk-up]',{name:'올해 학예회 안내.txt',mimeType:'text/plain',buffer:Buffer.from('안내')});await toast('문서 1개를 넣었어요');
  await go('jobs');await f.locator('.ev-item',{hasText:'학예회'}).locator('[data-wk-job]').click();assert.match(await f.locator('.wk-files').first().innerText(),/올해 학예회 안내/);await f.click('[data-wk-done]');await toast('일을 마쳤어요');assert.equal(await f.locator('.wk-alert').count(),1);
  // 4) 한 줄 실적

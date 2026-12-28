@@ -13,7 +13,7 @@ const SEEDS=[
 const PREF='tesk-evals-ui';
 const pref=()=>{try{return JSON.parse(localStorage.getItem(PREF)||'{}');}catch(_e){return {};}};
 const ui={tab:'check',year:R.schoolYear(),sem:E.semOf(new Date()),subj:'',itemId:'',roundId:'',layout:pref().layout||'num',brush:null,detail:0,undo:[],edit:null,imp:null,max:Number(pref().max)||4,skipLow:!!pref().skipLow,ai:false};
-let host=null,store=null,silent=false,lastPull=0;
+let host=null,store=null,silent=false,lastPull=0,homeWait=0;
 const savePref=()=>{try{localStorage.setItem(PREF,JSON.stringify({layout:ui.layout,max:ui.max,skipLow:ui.skipLow}));}catch(_e){}};
 const fsApi=()=>root._fbReady&&root._db&&root._fsRunTxn&&root._fsGetDocs?{doc:root._fsDoc,collection:root._fsCollection,getDocs:root._fsGetDocs,runTxn:root._fsRunTxn}:null;
 function db(){
@@ -22,6 +22,7 @@ function db(){
 }
 function changed(what){
  drawStatus();
+ if(what==='data'&&document.getElementById('page-home')?.classList.contains('active')){clearTimeout(homeWait);homeWait=setTimeout(()=>root.TeskClass?.renderDay(),300);}
  if(silent||what!=='data'||!host||!document.getElementById('page-evals')?.classList.contains('active'))return;
  // 무언가 적고 있을 때는 다시 그리지 않는다
  if(ui.edit||ui.imp||ui.ai||(host.contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))return;
@@ -494,5 +495,9 @@ function bind(){
 /* 못 올린 기록이 있으면 과정평가 화면을 열지 않아도 올린다 */
 root.addEventListener('online',()=>{if(store?.status().pending)store.flush();});
 setTimeout(()=>{try{if(db().status().pending)db().flush();}catch(e){console.warn('과정평가 저장 준비 실패',e);}},8000);
-root.TeskEvals={open,mount,render,store:db,removeStudent:n=>db().removeStudent(n),exportAll:()=>db().exportAll(),restoreAll:d=>db().restoreAll(d),clearLocal:()=>db().clearLocal()};
+/* 첫 화면과 종합 보고서가 읽는 창구 */
+const api={items:()=>db().list('items').flatMap(d=>Object.values(d.entries||{})).filter(i=>i&&!i.del&&i.levels),rounds:allRounds,texts:(y,s)=>db().list('text').filter(d=>d.year===y&&Number(d.meta?.sem)===s).map(d=>({subj:d.meta.subj,entries:d.entries||{}})),
+ go(tab,itemId){const i=itemId&&api.items().find(x=>x.id===itemId);if(i){ui.year=i.year;ui.sem=i.sem;ui.subj=i.subj;ui.itemId=i.id;ui.roundId='';ui.brush=null;ui.undo=[];}ui.tab=tab;ui.edit=null;ui.imp=null;root.goPage('evals');}};
+function pull(ms){if(!fsApi()||Date.now()-lastPull<ms)return;lastPull=Date.now();db().pull().then(ok=>{if(!ok)lastPull=0;});}
+root.TeskEvals={api,pull,open,mount,render,store:db,removeStudent:n=>db().removeStudent(n),exportAll:()=>db().exportAll(),restoreAll:d=>db().restoreAll(d),clearLocal:()=>db().clearLocal()};
 })(window);

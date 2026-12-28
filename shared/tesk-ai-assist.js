@@ -33,7 +33,7 @@
  // ── 화면 ──
  const TABS=[
   {kind:'gongmun',label:'공문서',result:'gm-result',fields:['gm-title','gm-content','gm-detail']},
-  {kind:'plan',label:'계획서',result:'pl-result',fields:['pl-title','pl-content']},
+  {kind:'plan',label:'계획서',result:'pl-result',fields:['pl-kind','pl-title','pl-content']},
   {kind:'pumi',label:'품의',result:'pm-result',fields:['pm-title','pm-type','pm-related','pm-budget','pm-purpose','pm-extra']},
   {kind:'letter',label:'가정통신문',result:'lt-result',fields:['lt-school','lt-title','lt-content']},
  ];
@@ -136,6 +136,7 @@
   if(t.kind==='pumi'){$('pm-item-body').innerHTML='';addPmItem();}
   clearAiResult(t.result);
   const ref=$(t.result.replace('-result','-refine-inp'));if(ref)ref.value='';
+  window.TeskDocs?.onTab();
   saveNow();
   showToast(`🧹 ${t.label} 탭을 비웠어요`);
  }
@@ -172,6 +173,7 @@
  function onTab(i){
   for(let k=0;k<5;k++){const b=$('ai-tb'+k);if(!b)continue;b.setAttribute('aria-selected',String(k===i));b.tabIndex=k===i?0:-1;}
   if(ready)saveSoon();
+  window.TeskDocs?.onTab();
  }
 
  // 탭마다 상단 막대(임시저장 상태 + 새로 쓰기)

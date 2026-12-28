@@ -1,6 +1,6 @@
 /* 업무 화면: 사업함 · 한 줄 실적 · 문서 보관함 · 자기실적평가서
    계산 = work-core.js, 저장 = eval-store.js(users/{선생님}/work), 파일 = work-files.js. 학급이 아니라 선생님 계정에 남아 해가 바뀌어도 이어집니다.
-   문서: jobs(사업) budget-<학년도>(예산 장부, tesk-budget.js) logs-<학년도>(한 줄 실적) files-<학년도>(문서 목록) memory(알리지 않기) self-<학년도>(자기실적평가서) */
+   문서: jobs(사업) budget-<학년도>(예산 장부, tesk-budget.js) logs-<학년도>(한 줄 실적) files-<학년도>(문서 목록, 공문·사업 정보는 tesk-docs.js) memory(알리지 않기) self-<학년도>(자기실적평가서) */
 (function(root){
 'use strict';
 const W=root.WorkCore,h=v=>escHtml(String(v??''));
@@ -43,8 +43,7 @@ const alerts=()=>W.reminders({files:allFiles(),jobs:jobs(),memo:memo(),today:tod
 
 /* ── 첫 화면 ── */
 function homeRows(){
- try{db();pull();const out=[],a=alerts(),t=W.dueTasks(jobs(),today());
-  if(t.length)out.push({page:'work',icon:'check',title:'업무 마감',desc:t.slice(0,2).map(x=>x.title+' · '+x.text+'('+left(x.left)+')').join(', ')+(t.length>2?' 외 '+(t.length-2)+'건':''),count:t.length});
+ try{db();pull();const out=[],a=alerts();   // 마감은 첫 화면의 「오늘 한 장」(tesk-class.js)이 보여 준다
   if(a.length)out.push({page:'work',icon:'book',title:'작년 이맘때 한 일',desc:a.slice(0,2).map(x=>when(x.date)+' 「'+x.title+'」').join(', ')+(a.length>2?' 외 '+(a.length-2)+'건':'')+' · 작년 파일을 바로 볼 수 있어요.',count:a.length});
   const b=root.TeskBudget?.homeRow();if(b)out.push(b);
   return out;}catch(e){console.warn('업무 알림을 만들지 못했어요',e);return [];}
@@ -87,8 +86,10 @@ function jobRow(j){
 }
 function jobsHtml(){
  const a=ui.year===thisYear()?alerts():[],list=jobs().filter(j=>jobYear(j)===ui.year).sort((x,y)=>(x.due||'9').localeCompare(y.due||'9')),on=list.filter(j=>!j.doneAt),done=list.filter(j=>j.doneAt),hid=rows('memory').filter(m=>m.never||m.skip);
+ if(root.TeskDocs?.hasLetter())return root.TeskDocs.letterHtml();
  return `${a.length?`<section class="wk-alerts"><h3>작년 이맘때 한 일</h3>${a.map(alertHtml).join('')}</section>`:''}
  <form class="wk-new" data-wk-form="job"><input name="title" list="wk-seeds" placeholder="새 사업 이름 (예: 현장체험학습)" aria-label="새 사업 이름" maxlength="60" required><datalist id="wk-seeds">${Object.keys(W.SEEDS).map(s=>`<option value="${h(s)}">`).join('')}</datalist><button class="btn btn-primary">사업 만들기</button></form>
+ ${root.TeskDocs?.letterBar()||''}
  ${on.length?`<h3 class="wk-h">하고 있는 일 ${on.length}</h3>${on.map(jobRow).join('')}`:''}${done.length?`<h3 class="wk-h">마친 일 ${done.length}</h3>${done.map(jobRow).join('')}`:''}
  ${!list.length?empty(ui.year+'학년도 사업이 아직 없어요','일 하나를 사업 하나로 만들면 할 일, 문서, 결과가 한곳에 모여요. 마친 일은 내년 이맘때 다시 알려 드려요.'):''}
  ${hid.length?`<details class="wk-hid"><summary>알리지 않기로 한 일 ${hid.length}</summary>${hid.map(m=>`<p>${h(m.title||m.id)} ${m.never?'':'('+h(m.skip)+'년만)'} <button type="button" class="ev-link" data-wk-back="${h(m.id)}">다시 알리기</button></p>`).join('')}</details>`:''}`;
@@ -99,9 +100,10 @@ function jobHtml(j){
  const free=allFiles().filter(f=>!f.jobId&&f.year===jobYear(j)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,200);
  return `<button type="button" class="ev-link" data-wk-job="">← 사업 목록</button>
  <div class="ev-edit" data-wk-edit="${h(j.id)}"><div class="ev-grid"><label class="wide">사업 이름<input data-j="title" value="${h(j.title)}" maxlength="60"></label><label>영역<select data-j="sec">${options(W.SECTIONS,j.sec)}</select></label><label>마감${j.prevDue?` (지난번 ${h(md(j.prevDue))})`:''}<input type="date" data-j="due" value="${h(j.due)}"></label></div>
- <h4>할 일</h4>${(j.tasks||[]).map(t=>`<div class="wk-task ${t.done?'done':''}"><input type="checkbox" data-t="done" data-id="${h(t.id)}" ${t.done?'checked':''} aria-label="${h(t.t)} 마침"><input data-t="t" data-id="${h(t.id)}" value="${h(t.t)}" aria-label="할 일" maxlength="80"><input type="date" data-t="due" data-id="${h(t.id)}" value="${h(t.due)}" aria-label="날짜"><button type="button" class="ev-x" data-wk-deltask="${h(t.id)}" aria-label="할 일 빼기">✕</button>${t.done?`<small>${h(md(t.done))}에 마침</small>`:t.prev?`<small>지난번 ${h(md(t.prev))}</small>`:''}</div>`).join('')}
+ <h4>할 일</h4>${(j.tasks||[]).map(t=>`<div class="wk-task ${t.done?'done':''}"><input type="checkbox" data-t="done" data-id="${h(t.id)}" ${t.done?'checked':''} aria-label="${h(t.t)} 마침"><input data-t="t" data-id="${h(t.id)}" value="${h(t.t)}" aria-label="할 일" maxlength="80"><input type="date" data-t="due" data-id="${h(t.id)}" value="${h(t.due)}" aria-label="날짜"><button type="button" class="ev-x" data-wk-deltask="${h(t.id)}" aria-label="할 일 빼기">✕</button>${t.done?`<small>${h(md(t.done))}에 마침</small>`:t.src?`<small title="공문 원문">공문: ${h(t.src)}</small>`:t.prev?`<small>지난번 ${h(md(t.prev))}</small>`:''}</div>`).join('')}
  <form class="wk-new" data-wk-form="task"><input name="t" placeholder="할 일 더하기" aria-label="할 일 더하기" maxlength="80" required><button class="btn btn-secondary">더하기</button></form>
- <h4>이 사업의 문서</h4>${mine.length?`<ul class="wk-files">${mine.map(f=>fileLine(f,`<button type="button" class="ev-link" data-wk-detach="${h(f.id)}">떼기</button>`)).join('')}</ul>`:'<p class="wk-dim">아직 없어요.</p>'}
+ ${root.TeskDocs?.jobBox(j)||''}
+ <h4>이 사업의 문서</h4>${mine.length?`<ul class="wk-files">${mine.map(f=>fileLine(f,`${root.TeskDocs?.fileExtra(f)||''} <button type="button" class="ev-link" data-wk-detach="${h(f.id)}">떼기</button>`)).join('')}</ul>`:'<p class="wk-dim">아직 없어요.</p>'}
  <div class="ev-actions"><label class="btn btn-sm btn-secondary ev-file">파일 올리기<input type="file" multiple data-wk-up="${h(j.id)}" aria-label="사업에 파일 올리기"></label>${free.length?`<select data-wk-attach aria-label="보관함에서 붙이기"><option value="">보관함에서 붙이기…</option>${free.map(f=>`<option value="${h(f.id)}">${h(f.name)}</option>`).join('')}</select>`:''}</div>
  ${refs.length?`<h4>지난번에 쓴 비슷한 문서</h4><ul class="wk-files">${refs.map(f=>fileLine(f)).join('')}</ul>`:''}
  ${root.TeskBudget?.jobBox(j)||''}
@@ -176,9 +178,10 @@ async function view(id){
  const f=file(id);if(!f)return;ui.view=document.activeElement;let t=texts.get(id);
  if(t==null){try{t=await files.text(id)??await files.fetchText(id);}catch(_e){t=null;}if(t!=null)texts.set(id,t);}
  closeView(false);const el=document.createElement('div');el.id='wk-view';
- el.innerHTML=`<div class="ev-dim" data-x></div><div class="ev-sheet wk-sheet" role="dialog" aria-modal="true" aria-label="${h(f.name)}"><header><h3>${h(f.name)}</h3><button type="button" class="ev-nav" data-x aria-label="닫기">✕</button></header><pre tabindex="0">${t?h(t):'이 기기에서 볼 수 있는 글이 없어요. 원본을 받아 확인해 주세요.'}</pre><div class="ev-actions"><button type="button" class="btn btn-primary" data-dl>원본 받기</button>${t?'<button type="button" class="btn btn-secondary" data-cp>글 복사</button>':''}</div></div>`;
+ el.innerHTML=`<div class="ev-dim" data-x></div><div class="ev-sheet wk-sheet" role="dialog" aria-modal="true" aria-label="${h(f.name)}"><header><h3>${h(f.name)}</h3><button type="button" class="ev-nav" data-x aria-label="닫기">✕</button></header><pre tabindex="0">${t?h(t):'이 기기에서 볼 수 있는 글이 없어요. 원본을 받아 확인해 주세요.'}</pre><div class="ev-actions"><button type="button" class="btn btn-primary" data-dl>${f.made?'한글 파일로 받기':'원본 받기'}</button>${t?'<button type="button" class="btn btn-secondary" data-cp>글 복사</button>':''}</div></div>`;
  (host||document.body).append(el);el.querySelector('.ev-nav').focus();
  el.onclick=async e=>{e.stopPropagation();const b=e.target.closest('[data-x],[data-dl],[data-cp]');if(!b)return;if('x' in b.dataset)return closeView();if('cp' in b.dataset)return copy(t);
+  if(f.made){try{save(await _createPlainHwpxBlob(t||'',f.name),f.name+'.hwpx');}catch(e){showToast('한글 파일을 만들지 못했어요: '+e.message);}return;}
   b.disabled=true;const o=await files.original(id,f).catch(()=>null);b.disabled=false;b.focus();if(!o)return showToast('원본은 처음 넣은 컴퓨터의 업무 폴더에 있어요: '+f.path);save(o,f.name);};
  el.onkeydown=e=>{if(e.key==='Escape')closeView();};
 }
@@ -229,7 +232,7 @@ const taskEdit=(tid,v)=>{const j=job(ui.jobId);if(j)editJob(j.id,{tasks:j.tasks.
 const selfRow=id=>rows(selfDoc()).find(r=>r.id===id),editSelf=(id,v)=>{const r=selfRow(id);if(r)putSelf({[id]:{...strip(r),...v}});};
 const hide=(i,v,msg)=>{const a=alerts()[i];if(!a)return;put('memory','memory',{[a.topic]:{title:a.title,...v}});render();showToast(msg);};
 const CLICK={
- wkTab:v=>{ui.tab=v;ui.jobId='';ui.scan=null;root.TeskBudget?.reset();render();},
+ wkTab:v=>{ui.tab=v;ui.jobId='';ui.scan=null;mods().forEach(m=>m.reset());render();},
  wkJob:v=>{ui.jobId=v;ui.tab='jobs';render();},
  wkStart:v=>{const a=alerts()[v];if(!a)return;if(a.topic==='자기실적평가서'){ui.tab='self';ui.year=thisYear();render();return selfFromLibrary();}
   const old=a.jobId&&job(a.jobId),id=W.uid('j'),refs=a.items.filter(x=>x.kind==='file').map(x=>x.id),title=W.titleOf(a.title);
@@ -259,12 +262,13 @@ const FORM={
  editlog:d=>{const old=ui.year,l={date:d.date,kind:d.kind,sec:d.sec,hours:Number(d.hours)||0,count:Number(d.count)||0,text:d.text.trim()};if(W.schoolYear(l.date)!==old)put('logs-'+old,'logs',{[ui.editLog]:{del:true}},old);saveLog(ui.editLog,l);ui.editLog='';render();},
  find:d=>{ui.q=d.q;render();}
 };
+const mods=()=>[root.TeskBudget,root.TeskDocs].filter(Boolean);
 function bind(){
- host.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled||!host.contains(b))return;const c={...CLICK,...root.TeskBudget?.CLICK},k=Object.keys(b.dataset).find(x=>c[x]);if(k){ev.preventDefault();c[k](b.dataset[k]);}};
- host.onsubmit=ev=>{ev.preventDefault();const f=ev.target;({...FORM,...root.TeskBudget?.FORM})[f.dataset.wkForm]?.(Object.fromEntries(new FormData(f)),f);};
- host.oninput=ev=>{if('wkLog' in ev.target.dataset){ui.log=ev.target.value;document.getElementById('wk-logp').innerHTML=logPreview();}root.TeskBudget?.input(ev.target);};
+ host.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled||!host.contains(b))return;const c=Object.assign({},CLICK,...mods().map(m=>m.CLICK)),k=Object.keys(b.dataset).find(x=>c[x]);if(k){ev.preventDefault();c[k](b.dataset[k]);}};
+ host.onsubmit=ev=>{ev.preventDefault();const f=ev.target;Object.assign({},FORM,...mods().map(m=>m.FORM))[f.dataset.wkForm]?.(Object.fromEntries(new FormData(f)),f);};
+ host.oninput=ev=>{if('wkLog' in ev.target.dataset){ui.log=ev.target.value;document.getElementById('wk-logp').innerHTML=logPreview();}mods().forEach(m=>m.input(ev.target));};
  host.onchange=ev=>{const x=ev.target,d=x.dataset,v=x.type==='checkbox'?x.checked:x.value;
-  if(root.TeskBudget?.change(x))return;
+  if(mods().some(m=>m.change(x)))return;
   if('wkYear' in d){root.TeskBudget?.reset();ui.year=Number(v);ui.jobId='';ui.editLog='';render();}
   else if('wkUp' in d){const l=files.fromInput(x.files);x.value='';if(l.length)readAll(l,{jobId:d.wkUp,quiet:!!d.wkUp});else showToast('한글, PDF, 엑셀, 워드 파일을 올려 주세요.');}
   else if('wkSelfup' in d){const l=[...x.files];x.value='';if(l.length)makeSelf(l);}
@@ -278,8 +282,21 @@ function bind(){
  };
 }
 /* 첫 화면 알림에서 올 때는 마지막에 보던 탭이 아니라 알림이 있는 사업 목록을 연다 */
-function show(tab){root.TeskBudget?.reset();ui.tab=tab||'jobs';ui.jobId='';ui.scan=null;ui.year=thisYear();root.goPage('work');}
+function show(tab){mods().forEach(m=>m.reset());ui.tab=tab||'jobs';ui.jobId='';ui.scan=null;ui.year=thisYear();root.goPage('work');}
 /* 예산 장부(tesk-budget.js)가 같은 저장 자리를 쓴다 */
-const api={ui,rows,put,render,jobs,today,ready:()=>!!db()};
-root.TeskWork={api,open,show,render,homeRows,store:db,files:()=>{db();return files;}};
+async function addFile({id,name,text,file=null,type,date,jobId='',made=''}){
+ const old=id&&allFiles().find(f=>f.id===id),fid=id||W.uid('f'),i=W.fileInfo({name,text,modified:date}),kind=type||i.type;
+ try{await files.keep(fid,{name,text,file});}catch(e){console.warn('글을 이 기기에 두지 못했어요',e);}
+ saveFile(fid,{...(old?strip(old):{}),name,path:name,size:file?.size||0,mt:file?.lastModified||0,date,year:W.schoolYear(date),type:kind,topic:W.topicOf(name,kind),yearly:W.yearly(kind),jobId,made,head:String(text||'').replace(/\s+/g,' ').slice(0,120)});
+ texts.set(fid,text||'');return fid;
+}
+function openJob(id){const j=job(id);if(!j)return show('jobs');mods().forEach(m=>m.reset());ui.tab='jobs';ui.scan=null;ui.jobId=id;ui.year=jobYear(j);root.goPage('work');}
+/* 첫 화면 달력: 사업의 할 일과 마감. 따로 복사하지 않아 날짜를 고치면 달력도 바뀐다 */
+function calendar(){
+ const out={},add=(d,title,id)=>{if(d)(out[d]||=[]).push({title,jobId:id,type:'work',color:'var(--tesk)'});};
+ try{jobs().filter(j=>!j.doneAt).forEach(j=>{const l=(j.tasks||[]).filter(t=>!t.done&&t.due);l.forEach(t=>add(t.due,j.title+' · '+t.t,j.id));if(j.due&&!l.some(t=>t.due===j.due))add(j.due,j.title+' · 마감',j.id);});}catch(_e){}
+ return out;
+}
+const api={ui,rows,put,render,jobs,today,saveJob,editJob,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db()};
+root.TeskWork={api,openJob,calendar,open,show,render,homeRows,store:db,files:()=>{db();return files;}};
 })(window);

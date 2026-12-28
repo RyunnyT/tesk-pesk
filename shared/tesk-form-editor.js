@@ -29,8 +29,9 @@
     const name=file.name.toLowerCase();
     if(name.endsWith('.hwpx')){await ensureZip();const model=await TeskHwpx.open(file);return {text:model.text,model};}
     if(name.endsWith('.pdf'))return {text:await pdfText(file),model:null};
+    if(name.endsWith('.hwp'))return {text:(await HwpRead.read(await file.arrayBuffer())).text,model:null};
     if(name.endsWith('.txt'))return {text:await file.text(),model:null};
-    throw new Error('HWPX, PDF, TXT 파일만 지원합니다. HWP는 한글에서 HWPX로 저장해주세요.');
+    throw new Error('한글(HWP·HWPX), PDF, TXT 파일만 읽을 수 있어요.');
   }
   async function upload(event){
     const file=event.target.files?.[0];if(!file)return;

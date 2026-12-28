@@ -116,6 +116,7 @@ function newJob({title,today,due=''}){
 /* 다음 해로 복사: 할 일은 그대로, 날짜는 비우고 지난번 날짜만 참고로 남긴다 */
 function copyJob(job,today){
  return {title:job.title,topic:job.topic||topicOf(job.title),sec:job.sec||'담당 업무',due:'',prevDue:job.due||job.doneAt||'',created:today,doneAt:'',yearly:true,memo:job.memo||'',result:'',prevResult:job.result||job.prevResult||'',from:job.id||'',
+  ...(job.info?{info:Object.fromEntries(['goal','who','need','ask'].filter(k=>job.info[k]).map(k=>[k,job.info[k]]))}:{}),   // 날짜와 근거 공문은 해마다 달라 가져오지 않는다
   tasks:(job.tasks||[]).map(t=>({id:uid('t'),t:t.t,due:'',done:'',prev:t.done||t.due||t.prev||''}))};
 }
 

@@ -34,7 +34,7 @@
   menus.push({id:'workspace',label:'설정 · 연동',group:'학급 설정',icon:'settings'});
   // 사이드바에서 뺐지만 검색으로는 찾을 수 있게 남겨 둔 화면
   menus.push({id:'stats',label:'학급 통계',group:'학급 운영',icon:'chart'});
-  const keywords={work:'예산 장부 정산표 학급운영비 배정액 남은 돈 살 물건 사업 업무 기억 실적 자기실적평가서 문서 보관함 작년 파일 연수 공문 계획서 품의',evals:'평가 평가계획서 수행평가 통지표 생활통지표 성취기준 체크 문장 성적',adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지 자리 자리배치 짝',myroom:'아바타 펫 꾸미기',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'공문 문서 계획서 품의 가정통신문 AI'};
+  const keywords={work:'예산 장부 정산표 학급운영비 배정액 남은 돈 살 물건 사업 업무 기억 실적 자기실적평가서 문서 보관함 작년 파일 연수 공문 계획서 품의 기한 결과보고서 회의록 현장체험학습',report:'학생 한 명 날짜순 기록 한 주 돌아보기 기록 없는 학생 학기말 정리 학급경영계획 학부모 상담 자료 목표',evals:'평가 평가계획서 수행평가 통지표 생활통지표 성취기준 체크 문장 성적',adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지 자리 자리배치 짝',myroom:'아바타 펫 꾸미기',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'공문 문서 계획서 품의 가정통신문 결과보고서 정산서 회의록 AI'};
   let dialog, searchInput, searchReturnFocus;
   function toggleSidebar(force){
     const open=typeof force==='boolean'?force:!document.body.classList.contains('sidebar-open');

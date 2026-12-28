@@ -114,7 +114,7 @@ async function savePumi(fresh){
  if(said!=null&&said!==req&&!await openAppConfirmModal({title:'품의서와 금액이 달라요',message:`만들어진 품의서에는 ${B.won(said)}, 품목 합계는 ${B.won(req)}이에요.\n품목 합계로 장부에 올릴까요? 품의서도 다시 만들어 주세요.`,submitText:'품목 합계로 올리기'}))return;
  let id=fresh?'':ui.saved;const old=id&&spend(id,y);
  if(!old){const same=spends(y).find(s=>s.title===title&&s.st!=='stop');if(same&&!await openAppConfirmModal({title:'같은 제목의 품의가 있어요',message:`${same.date}에 올린 「${title}」(${B.won(B.reqOf(same))})이 장부에 있어요.\n다른 품의라면 새로 올려 주세요.`,submitText:'새로 올리기'}))return;id=W.uid('s');}
- saveSpend(id,{k:'s',date:A().today(),st:'req',paidAt:'',extra:0,jobId:p.jobId||'',n:next(y),...(old||{}),bid:p.id,title,type:document.getElementById('pm-type').value,items:B.fromPumi(items)},y);
+ saveSpend(id,{k:'s',date:A().today(),st:'req',paidAt:'',extra:0,jobId:root.TeskDocs?.jobId()||p.jobId||'',n:next(y),...(old||{}),bid:p.id,title,type:document.getElementById('pm-type').value,items:B.fromPumi(items)},y);
  if(ui.wish.length){const w={};all('w',y).filter(x=>ui.wish.includes(x.id)).forEach(x=>{w[x.id]={...strip(x),sid:id};});put(w,y);ui.wish.forEach(x=>ui.picked.delete(x));ui.wish=[];}
  ui.saved=id;pumiBox();const l=B.ledger(p,spends(y));showToast(l.over?`⚠️ 장부에 올렸어요. 「${p.name}」 예산을 ${B.won(-l.free)} 넘었어요.`:`「${p.name}」 장부에 올렸어요. ${B.won(l.free)} 남았어요.`);
 }
@@ -132,6 +132,13 @@ function jobBox(j){
  return `<h4>이 사업의 예산</h4>${mine.map(p=>{const l=B.ledger(p,spends(y));return `<p class="bg-job"><button type="button" class="ev-link" data-bg-goto="${h(p.id)}|${y}">${h(p.name)}</button> 배정 ${B.won(l.amount)} · 쓴 돈 ${B.won(l.paid)} · ${l.over?`<b>${B.won(-l.free)} 넘음</b>`:`쓸 수 있는 돈 ${B.won(l.free)}`}</p>`;}).join('')}${out.map(s=>`<p class="bg-job"><button type="button" class="ev-link" data-bg-goto="${h(s.bid)}|${y}">${h(s.title)}</button> ${ST[s.st]} · ${B.won(s.st==='done'?B.paidOf(s):B.reqOf(s))}</p>`).join('')}${mine.length||out.length?'':`<p class="wk-dim">아직 없어요. <button type="button" class="ev-link" data-bg-forjob="${h(j.id)}">이 사업의 예산 만들기</button></p>`}`;
 }
 
+/* 사업의 돈. 다른 예산에서 이 사업에 쓴 것은 그 예산의 배정액을 넣지 않는다 */
+function forJob(j){
+ const y=W.schoolYear(j.doneAt||j.due||j.created||A().today()),live=spends(y).filter(s=>s.st!=='stop'),row=s=>({title:s.title,date:s.st==='done'?s.paidAt:s.date,req:B.reqOf(s),paid:s.st==='done'?B.paidOf(s):0,st:s.st});
+ const mine=pots(y).filter(p=>p.jobId===j.id),pack=(p,list,amount)=>({id:p.id,name:p.name,subj:p.subj,amount,paid:list.reduce((n,s)=>n+(s.st==='done'?B.paidOf(s):0),0),rows:list.map(row)});
+ const out=mine.map(p=>pack(p,live.filter(s=>s.bid===p.id),p.amount));
+ pots(y).filter(p=>p.jobId!==j.id).forEach(p=>{const l=live.filter(s=>s.bid===p.id&&s.jobId===j.id);if(l.length)out.push(pack(p,l,0));});return out;
+}
 const redraw=()=>{A().render();drawTotal();};
 const CLICK={
  bgOpen:v=>{ui.open=v;ui.edit='';ui.buy=false;redraw();},
@@ -168,5 +175,5 @@ const input=x=>{if('bgCalc' in x.dataset)drawTotal();};
 function homeRow(){
  const a=alerts();return a.length?{page:'work',tab:'budget',icon:'bank',title:'예산 확인',desc:a.slice(0,2).map(x=>x.text).join(' ')+(a.length>2?' 외 '+(a.length-2)+'건':''),count:a.length}:null;
 }
-root.TeskBudget={html,jobBox,homeRow,pumiBox,onAssist,drawTotal,CLICK,FORM,change,input,reset:()=>{ui.open='';ui.edit='';ui.buy=false;}};
+root.TeskBudget={forJob,setPot:id=>{ui.pot=id;ui.saved='';},html,jobBox,homeRow,pumiBox,onAssist,drawTotal,CLICK,FORM,change,input,reset:()=>{ui.open='';ui.edit='';ui.buy=false;}};
 })(window);

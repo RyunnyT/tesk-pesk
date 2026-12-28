@@ -1,8 +1,8 @@
 /* 과정평가: 체크하기 · 평가 항목 · 통지표 문장 */
-:is(#evals-host,#work-host){--ev-high:#1f7a4a;--ev-high-l:#dff3e6;--ev-mid:#8a6410;--ev-mid-l:#fdf1cf;--ev-low:#b4451f;--ev-low-l:#fde6dc;--ev-line:#d9d3c4;color:var(--text)}
-:is(#evals-host,#work-host) select,:is(#evals-host,#work-host) input:not([type=checkbox]):not([type=file]),:is(#evals-host,#work-host) textarea{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--ev-line);border-radius:9px;background:#fff;color:var(--text);max-width:100%;box-sizing:border-box}
-:is(#evals-host,#work-host) textarea{line-height:1.6;resize:vertical;width:100%}
-:is(#evals-host,#work-host) :is(button,select,input,textarea,summary):focus-visible{outline:2px solid #2d6a4f;outline-offset:2px}
+:is(#evals-host,#work-host,.ev-host){--ev-high:#1f7a4a;--ev-high-l:#dff3e6;--ev-mid:#8a6410;--ev-mid-l:#fdf1cf;--ev-low:#b4451f;--ev-low-l:#fde6dc;--ev-line:#d9d3c4;color:var(--text)}
+:is(#evals-host,#work-host,.ev-host) select,:is(#evals-host,#work-host,.ev-host) input:not([type=checkbox]):not([type=file]),:is(#evals-host,#work-host,.ev-host) textarea{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--ev-line);border-radius:9px;background:#fff;color:var(--text);max-width:100%;box-sizing:border-box}
+:is(#evals-host,#work-host,.ev-host) textarea{line-height:1.6;resize:vertical;width:100%}
+:is(#evals-host,#work-host,.ev-host) :is(button,select,input,textarea,summary):focus-visible{outline:2px solid #2d6a4f;outline-offset:2px}
 .ev-top,.ev-pick,.ev-actions,.ev-brush-row,.ev-fill{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ev-top{margin-bottom:14px;font-size:13px;color:var(--sub)}
 .ev-top label{display:inline-flex;align-items:center;gap:6px}
@@ -57,7 +57,7 @@
 .ev-rows{display:grid;gap:10px;margin-top:12px}.ev-row{background:#fff;border:1px solid var(--ev-line);border-radius:13px;padding:12px 14px}
 .ev-row header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.ev-row header small{font-size:12px;color:var(--sub)}.ev-row header span{margin-left:auto;display:flex;gap:6px}
 .ev-checks{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub);margin-top:4px}
-:is(#evals-host,#work-host) .ev-warn{color:var(--ev-mid);font-weight:700}:is(#evals-host,#work-host) .ev-bad{color:var(--ev-low);font-weight:700}
+:is(#evals-host,#work-host,.ev-host) .ev-warn{color:var(--ev-mid);font-weight:700}:is(#evals-host,#work-host,.ev-host) .ev-bad{color:var(--ev-low);font-weight:700}
 .ev-row ul{margin:2px 0 4px;padding-left:18px;font-size:12.5px;line-height:1.7;color:var(--sub)}
 @media(max-width:760px){
  .ev-status{margin-left:0;flex-basis:100%}.ev-tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}.ev-brush{padding:8px;border-radius:12px;gap:6px}.ev-b{padding:0 12px}
