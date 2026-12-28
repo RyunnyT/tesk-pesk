@@ -26,7 +26,8 @@ function sheetNames(names){
     return name;
   });
 }
-function cell(ref, v, style){
+function cell(ref, v, style, numbers){
+  if(numbers && typeof v === 'number' && Number.isFinite(v)) return '<c r="' + ref + '" s="3"><v>' + v + '</v></c>';   // sheet.numbers 를 켠 시트만: 엑셀에서 더할 수 있는 숫자
   return '<c r="' + ref + '" t="inlineStr" s="' + style + '"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
 }
 function sheetXml(sheet){
@@ -37,7 +38,7 @@ function sheetXml(sheet){
   const out = ['<row r="1">' + headers.map((h, i)=>cell(col(i) + '1', h, 1)).join('') + '</row>'];
   rows.forEach((r, ri)=>{
     const n = ri + 2;
-    out.push('<row r="' + n + '">' + (r || []).map((v, i)=>cell(col(i) + n, v, 2)).join('') + '</row>');
+    out.push('<row r="' + n + '">' + (r || []).map((v, i)=>cell(col(i) + n, v, 2, sheet.numbers)).join('') + '</row>');
   });
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
     + '<worksheet xmlns="' + MAIN + '" xmlns:r="' + REL + '">'
@@ -56,9 +57,10 @@ const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
   + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
   + '<border><left style="thin"><color rgb="FFC8C8C8"/></left><right style="thin"><color rgb="FFC8C8C8"/></right><top style="thin"><color rgb="FFC8C8C8"/></top><bottom style="thin"><color rgb="FFC8C8C8"/></bottom><diagonal/></border></borders>'
   + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-  + '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  + '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
   + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-  + '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>'
+  + '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+  + '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs>'
   + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
   + '</styleSheet>';
 /* sheets: [{name, headers:[...], rows:[[...]], widths:[...]}] → zip 파일 하나 */

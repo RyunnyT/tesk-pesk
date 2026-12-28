@@ -32,7 +32,7 @@
 <link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261001rel1">
 <link rel="stylesheet" href="shared/tesk-understanding.css?v=20261001su1">
 <link rel="stylesheet" href="shared/tesk-evals.css?v=20261228wk1">
-<link rel="stylesheet" href="shared/tesk-work.css?v=20261228wk1">
+<link rel="stylesheet" href="shared/tesk-work.css?v=20261228bg1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
@@ -1039,7 +1039,7 @@ input, textarea, select, [contenteditable] {
 ::-webkit-scrollbar-thumb:hover{background:rgba(26,71,42,0.22);}
 </style>
 <script src="shared/tesk-jszip.min.js"></script>
-<script src="shared/tesk-xlsx.js?v=20261021"></script>
+<script src="shared/tesk-xlsx.js?v=20261228bg1"></script>
 <script src="shared/tesk-data-health.js?v=20261228ev1"></script>
 <script src="shared/checklist-archive.js?v=20261021"></script>
 <script>
@@ -1811,7 +1811,7 @@ window.addEventListener('error', function(e){
             </div>
             <div class="form-group">
               <label class="form-label">📦 소요 품목 <span style="font-size:11px;color:var(--hint);">(수량·단가 입력 시 자동 합계 + 올림)</span></label>
-              <table id="pm-item-table" style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;">
+              <div class="pm-items"><table id="pm-item-table" style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;">
                 <thead>
                   <tr>
                     <th style="background:#f8fafc;padding:7px 4px;border:1px solid var(--border);text-align:center;font-weight:700;font-size:10px;">품목명</th>
@@ -1831,7 +1831,7 @@ window.addEventListener('error', function(e){
                     <td style="border:1px solid var(--border);"></td>
                   </tr>
                 </tfoot>
-              </table>
+              </table></div>
               <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;align-items:center;">
                 <button type="button" class="btn btn-sm btn-secondary" onclick="addPmItem()" style="font-size:11px;padding:5px 12px;">+ 품목 추가</button>
                 <button id="pm-parse-btn" type="button" class="btn btn-sm btn-secondary" onclick="parsePmCart()" style="font-size:11px;padding:5px 12px;background:#fef3c7;color:#92400e;">🤖 텍스트 파싱</button>
@@ -1850,6 +1850,7 @@ window.addEventListener('error', function(e){
               <label class="form-label">추가 정보 / 장바구니 붙여넣기 <span style="font-size:11px;color:var(--hint);">(쿠팡·아이스크림몰·G마켓 등)</span></label>
               <textarea class="form-input" id="pm-extra" rows="4" placeholder="장바구니 텍스트를 그대로 복사해서 붙여넣고 위의 [🤖 텍스트 파싱] 버튼을 누르세요.&#10;스크린샷·영수증 PDF는 [📷 이미지 파싱] 또는 [📄 PDF 파싱] 버튼으로 바로 분석할 수 있어요.&#10;&#10;형식이 어떻든 AI가 알아서 품목·수량·단가를 추출합니다." style="resize:vertical;font-size:13px;line-height:1.6;"></textarea>
             </div>
+            <div id="pm-ledger" class="pm-ledger"></div>
             <button class="btn btn-primary" onclick="generatePumi()" id="pm-btn" style="width:100%;padding:12px;font-size:14px;background:var(--purple);">✨ 품의서 생성하기</button>
           </div>
           <div>
@@ -15130,6 +15131,7 @@ function renderAiAssist(){
     if(pmBody.children.length===0) addPmItem();
   }
   switchAiTab(_aiAssistTab);
+  window.TeskBudget?.onAssist();
   let status=document.getElementById('teacher-ai-connection');
   if(!status){status=document.createElement('div');status.id='teacher-ai-connection';status.className='teacher-ai-status';document.querySelector('#page-ai-assist .page-header').after(status);}
   const creds=_getApiCreds();
@@ -15222,8 +15224,7 @@ function addPmItem(data){
 }
 // 단가 올림 규칙: 10,000원 이상이면 10,000 단위 올림
 function _ceilPrice(p){
-  if(p < 10000) return p;
-  return Math.ceil(p / 10000) * 10000;
+  return BudgetCore.ceilPrice(p);   // 장부(shared/budget-core.js)와 같은 규칙
 }
 // 합계는 품의서에 들어가는 행(품목명이 있는 행)만 더해 품의서 소요예산과 같게 맞춥니다.
 function updatePmTotal(){
@@ -15240,9 +15241,10 @@ function updatePmTotal(){
   });
   document.getElementById('pm-total').textContent = total.toLocaleString()+' 원';
   let note = document.getElementById('pm-total-note');
-  if(!note){ note=document.createElement('div'); note.id='pm-total-note'; note.className='pm-total-note'; note.setAttribute('role','status'); document.getElementById('pm-item-table')?.after(note); }
+  if(!note){ note=document.createElement('div'); note.id='pm-total-note'; note.className='pm-total-note'; note.setAttribute('role','status'); document.querySelector('.pm-items')?.after(note); }
   note.textContent = skipped ? `⚠ 품목명이 없는 행 ${skipped}개는 합계와 품의서에서 빠졌어요. 이름을 적어 주세요.` : '';
   window.TeskAssist?.saveSoon();
+  window.TeskBudget?.pumiBox();
 }
 function _pmItemsData(){
   const arr = [];
@@ -16735,7 +16737,7 @@ function saveApiSettings(){
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
 <link rel="stylesheet" href="shared/tesk-workspace.css?v=20261222b">
-<script src="shared/tesk-workspace.js?v=20261228wk1"></script>
+<script src="shared/tesk-workspace.js?v=20261228bg1"></script>
 <script src="shared/tesk-hwpx.js?v=20261228ev1"></script>
 <script src="shared/tesk-form-editor.js?v=20260927ref"></script>
 <script src="shared/tesk-student-insights.js?v=20261222a"></script>
@@ -16753,7 +16755,9 @@ function saveApiSettings(){
 <script src="shared/tesk-evals.js?v=20261228ev1"></script>
 <script src="shared/work-core.js?v=20261228wk1"></script>
 <script src="shared/work-files.js?v=20261228wk1"></script>
-<script src="shared/tesk-work.js?v=20261228wk1"></script>
+<script src="shared/budget-core.js?v=20261228bg1"></script>
+<script src="shared/tesk-work.js?v=20261228bg1"></script>
+<script src="shared/tesk-budget.js?v=20261228bg1"></script>
 <script src="shared/tesk-peer-relations.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-analysis.js?v=20261001su1"></script>
 <script src="shared/tesk-peer-class-ai.js?v=20261117b"></script>

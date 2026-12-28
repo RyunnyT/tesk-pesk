@@ -44,3 +44,13 @@ test('여러 시트 xlsx — 줄바꿈·특수문자·제어문자를 그대로 
   assert.strictEqual(wb[0][1][2][1], '=1+1');
   assert.strictEqual(wb[1][1][1][0], '봄');
 });
+
+test('numbers 를 켠 시트만 숫자를 숫자로 넣는다', async()=>{
+  const zip = X.fill(new JSZip(), [{name:'정산', numbers:true, headers:['품목', '돈'], rows:[['공', 37500], ['2', -5000]]}, {name:'그대로', headers:['번호'], rows:[[1]]}]);
+  const one = await zip.file('xl/worksheets/sheet1.xml').async('string'), two = await zip.file('xl/worksheets/sheet2.xml').async('string');
+  assert.ok(one.includes('<c r="B2" s="3"><v>37500</v></c>') && one.includes('<v>-5000</v>'));
+  assert.ok(one.includes('t="inlineStr" s="2"><is><t xml:space="preserve">2</t>'), '글자는 글자로');
+  assert.ok(!two.includes('<v>'));
+  const styles = await zip.file('xl/styles.xml').async('string');
+  assert.strictEqual((styles.match(/<cellXfs[\s\S]*<\/cellXfs>/)[0].match(/<xf /g) || []).length, 4);
+});
