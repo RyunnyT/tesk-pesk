@@ -16,6 +16,17 @@ async function sheetTables(file,kind){
  try{const z=await JSZip.loadAsync(await file.arrayBuffer()),get=async n=>z.file(n)?z.file(n).async('string'):'';return kind==='xlsx'?await SheetRead.xlsx(Object.keys(z.files),get):SheetRead.docx(await get('word/document.xml'));}
  catch(e){console.warn('표를 읽지 못했어요',e);return [];}
 }
+/* 파일 안에 적힌 마지막으로 저장한 날. 폴더를 통째로 옮기면 파일의 날짜는 모두 옮긴 날이 되므로 이것을 먼저 믿는다. 모르면 '' */
+async function savedOn(file){
+ const n=file.name.toLowerCase(),day=t=>{const d=new Date(t);return d.getFullYear()>=2000&&d<=Date.now()+864e5?localDay(d):'';};
+ try{
+  if(file.size>MAX_READ)return '';
+  if(/\.(hwp|xls|doc|ppt)$/.test(n)){const d=HwpRead.saved(await file.arrayBuffer());return d?day(d):'';}
+  if(/\.(hwpx|docx|xlsx|pptx)$/.test(n)){await TeskForm.ensureZip();const z=await JSZip.loadAsync(await file.arrayBuffer()),f=z.file(n.endsWith('.hwpx')?'Contents/content.hpf':'docProps/core.xml'),x=f?await f.async('string'):'',m=x.match(/name="ModifiedDate"[^>]*>\s*(\d{4}-[\dT:.\-+Z]+)/)||x.match(/<dcterms:modified[^>]*>\s*(\d{4}-[\dT:.\-+Z]+)/);return m?day(m[1]):'';}
+  if(n.endsWith('.pdf')){const t=new TextDecoder('latin1').decode(await file.arrayBuffer()),m=[...t.matchAll(/\/(?:ModDate|CreationDate)\s*\(D:(\d{4})(\d\d)(\d\d)/g)].map(x=>x.slice(1,4).join('-')).filter(d=>day(d)).sort().pop();return m||'';}
+ }catch(e){console.warn('저장한 날을 읽지 못했어요',e);}
+ return '';
+}
 /* 글과 표를 읽는다. 못 읽는 종류면 빈 글. lines: PDF 를 한 줄씩 나눠 읽는다(흐름도의 근거 문장) */
 async function read(file,{lines=false}={}){
  const n=file.name.toLowerCase();if(file.size>MAX_READ)return {text:'',why:'파일이 커서 이름만 넣어요'};
@@ -88,5 +99,5 @@ function create({uid,fs,db,onChange=()=>{}}){
  async function remove(id){await del('text',id);await del('up',id);const f=fs();if(f)for(const c of ['workText','workFile'])await f.deleteDoc(at(c,id));}
  return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove,keepHere,listHere,textHere,fileHere,removeHere};
 }
-root.WorkFiles={create,read,DOCS,canPick:()=>typeof root.showDirectoryPicker==='function'};
+root.WorkFiles={create,read,savedOn,DOCS,canPick:()=>typeof root.showDirectoryPicker==='function'};
 })(window);

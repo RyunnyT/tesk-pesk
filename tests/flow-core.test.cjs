@@ -155,3 +155,46 @@ test('명단에 없는 이름도 가린다(이름은 모두 지어낸 것)',()=>
  assert.equal(M('5학년 2반 최가온'),'5학년 2반 ○○○');assert.equal(M('5학년 2반 13번 최가온'),'5학년 2반 13번 ○○○');assert.equal(M('최가온 학생의 보호자'),'○○○ 학생의 보호자');
  for(const s of ['신청한 학생은 4. 22.(수)까지 제출','2. 참가 신청: 4. 22.(수)까지','가. 일시: 2026. 5. 8.(금) 09:00~12:00','전교생 대상 학교폭력 예방교육','이수증, 신청서, 안내장 제출','선거일, 현충일','한글날, 설명회','5학년 2반 현장체험학습','체육대회 운영 계획','장애인식개선교육 결과','성명: 해당 없음'])assert.equal(M(s),s,s);
 });
+
+/* ── 실제 문서 묶음에서 드러난 것들(자료는 지어낸 것) ── */
+test('파일 이름의 머리말과 선생님 이름을 떼고, 받은 곳을 안다',()=>{
+ const N=['계획서(한도윤).hwp','평가_한도윤.hwp','신청서(한도윤)1.hwp','안내(최가온).hwp'];assert.deepEqual(C.selfNames(N),['한도윤']);
+ assert.equal(C.cleanName('★붙임 2. 체육대회 계획(한도윤).hwp',['한도윤']).name.replace(/\s+/g,' '),'체육대회 계획 .hwp');
+ assert.equal(C.cleanName('한빛교육지원청 교육과정과_붙임1 신청서.hwp').from,'한빛교육지원청 교육과정과');
+});
+test('개인의 일, 서식, 명단은 까닭과 함께 뺀다',()=>{
+ const why=n=>{const d=doc(n,'2026. 5. 8.(금)까지 제출');return [d.offWhy,d.off];};
+ for(const n of ['범죄경력 조회 회신서(최가온).pdf','심리평가보고서.pdf','비상연락망.xlsx','장학금 신청서.hwp','상담기록부.hwp','개인정보 수집 동의서.pdf'])assert.deepEqual(why(n),['secret',true],n);
+ assert.deepEqual(why('(서식) 운영계획서.hwp'),['form',true]);assert.deepEqual(why('5학년 명렬표.xlsx'),['roster',true]);
+ assert.equal(doc('체육대회 운영 계획.hwp','가. 일시: 2026. 5. 8.(금)').offWhy,'');
+});
+test('나눠 둔 폴더가 곧 업무이고, 「기타」 같은 폴더는 업무가 아니다',()=>{
+ const T='가. 일시: 2026. 5. 8.(금)',D=[['작년/텃밭/모종 심기 계획.hwp','모종 심기 계획.hwp'],['작년/텃밭/물 주기 안내.hwp','물 주기 안내.hwp'],['작년/기타/독서 행사 계획.hwp','독서 행사 계획.hwp'],['작년/기타/급식 안내 계획.hwp','급식 안내 계획.hwp']].map(([path,name],i)=>read({name,text:T,modified:'2026-04-16',path},i));
+ const g=C.groupDocs(D);assert.equal(g.find(w=>w.docs.length===2)?.name,'텃밭');assert.equal(g.length,3);
+});
+test('날짜가 잔뜩 적힌 시수표의 날짜는 일정으로 삼지 않는다',()=>{
+ const text=Array.from({length:20},(_,i)=>`${i%9+4}. ${i+2}.(${C.day(`2026-${String(i%9+4).padStart(2,'0')}-${String(i+2).padStart(2,'0')}`)}) ${'가나다라마바사아자차'[i%10]}활동하기`).join('\n');
+ assert.equal(doc('활동 운영 계획.hwp',text).items.filter(i=>i.kind==='etc').length,0);
+});
+test('「3월 3주차」는 3월 3일이 아니고, 제목은 무슨 일인지만 남긴다',()=>{
+ assert.equal(doc('부원 모집 계획.hwp','1) 3월 3주차에 공고 및 면접').items.filter(i=>i.date.endsWith('03-03')).length,0);
+ const e=doc('알뜰시장 운영 계획.hwp','가. 만족도 조사 개요\n나. 일시: 2026. 5. 8.(금) 10:00').items.find(i=>i.kind==='event');assert.equal(e.date,'2026-05-08');assert.ok(!/일시/.test(e.what));
+});
+test('회의록에 적힌 행사는 바로 위의 이름을 쓴다',()=>{
+ const e=doc('학생 자치회 회의록.hwp','1. 10월 행사 계획\n1) 줄넘기 대회(최가온 의견)\n- 운영 기간: 2026. 11. 2.(월) ~ 11. 6.(금)').items.find(i=>i.kind==='event');
+ assert.equal(e.what,'줄넘기 대회');assert.equal(e.to,'2026-11-06');
+});
+test('다음 학년도 이름이어도 그 전에 쓴 문서는 쓴 해의 일이다',()=>{
+ assert.equal(doc('2027학년도 자치회 선거 계획.hwp','후보자 등록: 2026. 12. 7.(월) ~ 2026. 12. 10.(목)\n선거 일시: 2026. 12. 22.(화)','2026-12-03').year,2026);
+});
+test('다른 문서 속의 학사일정과 시수표에서 개학·방학을 찾는다',()=>{
+ const rows=[['월','일정'],['3','1(월) 삼일절 2(화) 입학식'],['5','4(화) 재량휴업일 5(수) 어린이날'],['6','6(일) 현충일'],['7','16(금) 여름방학식'],['8','18(수) 2학기 개학'],['10','3(일) 개천절 9(토) 한글날'],['12','25(토) 성탄절']];
+ const got=C.embedded({name:'협의 자료.hwp',tables:[{title:'2027학년도 학사일정(안)',rows}]},{today:'2026-12-28'});
+ assert.equal(got.length,1);assert.equal(got[0].year,2027);assert.ok(got[0].items.some(i=>i.kind==='off'&&i.date==='2027-05-04'));
+ assert.deepEqual(C.embedded({name:'계획.hwp',tables:[{title:'',rows:[['순','내용'],['1','준비']]}]}),[]);
+ assert.equal(C.calendarNamed('2027학년도 학사일정.hwp'),true);assert.equal(C.calendarNamed('현장체험학습 계획.hwp'),false);
+});
+test('담임·담당으로 적힌 교직원과 회장 이름도 가린다',()=>{
+ assert.equal(C.maskNames('3학년 담임 최가온 4학년 담임 정나래 수영장'),'3학년 담임 ○○○ 4학년 담임 ○○○ 수영장');assert.equal(C.maskNames('담당자: 최가온'),'담당자: ○○○');assert.equal(C.maskNames('전교 회장(최가온) 소감'),'전교 회장(○○○) 소감');
+ for(const s of ['학급 담임 선생님께 제출','담당자 연수 2026. 5. 8.','회장 선거 안내'])assert.equal(C.maskNames(s),s);
+});

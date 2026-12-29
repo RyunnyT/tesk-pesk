@@ -29,7 +29,7 @@ async function xlsx({title,rows}){const z=new JSZip(),col=i=>String.fromCharCode
  const list=DOCS.map(d=>[d.path.replace(/\.pdf$/,'.hwp'),doc(d.text+(d.name.includes('최종')?'\n라. 준비물 신청: 김하늘·박 다온 학생 010-1234-5678 확인, 최가온 학생, 4. 24.(금)까지 신청\n'+SECRET:'')),d.modified]);
  list.push(['작년 업무/'+CAL_LAST.name,doc(CAL_LAST.text,CAL_LAST.tables[0].rows),'2026-03-03'],['작년 업무/읽지 못하는 문서.pdf',Buffer.from('그림'),'2026-05-01'],['작년 업무/사진.jpg',Buffer.from('AAAA'),'2026-05-08']);
  await f.setInputFiles('.fl-panel [data-fl-up][accept]',{name:'작년 업무.zip',mimeType:'application/zip',buffer:zip(list)});await f.waitForSelector('[data-fl-put]',{timeout:30000});let t=await body();
- assert.match(t,/2027학년도 지도로 옮길 준비/);assert.match(t,/2026학년도 학사일정표\.hwp/,'옛 글자표로 적힌 이름도 읽는다');await f.locator('.fl-off summary').first().click();t=await body();assert.match(t,/체육대회 운영 계획\(초안\)\.hwp[\s\S]*앞 판이라 뺐어요/);assert.match(t,/학교폭력 사안 조사 보고서[\s\S]*학생 개인의 일/);assert.match(t,/글을 읽지 못한 파일 1개/);assert.doesNotMatch(t,/사진\.jpg/);
+ assert.match(t,/2027학년도 지도로 옮길 준비/);assert.match(t,/2026학년도 학사일정표\.hwp/,'옛 글자표로 적힌 이름도 읽는다');await f.locator('.fl-off summary').first().click();t=await body();assert.match(t,/체육대회 운영 계획\(초안\)\.hwp[\s\S]*앞 판이라 뺐어요/);assert.match(t,/학교폭력 사안 조사 보고서[\s\S]*개인의 일이 담긴 문서/);assert.match(t,/글을 읽지 못한 파일 1개/);assert.doesNotMatch(t,/사진\.jpg/);
  await page.screenshot({path:OUT+'/3-review.png'});console.log(t.split('\n').slice(0,8).join(' / '));
  await f.click('[data-fl-put]');await toast('지도에 넣었어요');await shot('4-ask');
  // 2) 지도: 같은 주 같은 요일, 행사에 맞춘 기안, 쉬는 날 알림

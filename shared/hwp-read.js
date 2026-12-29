@@ -2,6 +2,7 @@
    .hwp 는 작은 파일 여러 개를 담은 묶음(CFB)이고, BodyText/Section0… 에 글이 압축되어 있습니다.
    read(ArrayBuffer) → {text, tables:[{title, rows:[[글자,…],…]}]}
    표 모양은 TeskHwpx.readTables 와 같습니다: 합친 칸은 차지하는 자리마다 같은 글자, title 은 앞 표와 이 표 사이의 문단들.
+   saved(ArrayBuffer) → 마지막으로 저장한 때(Date) 또는 null
    암호가 걸린 파일과 배포용 문서는 읽을 수 없어 오류로 알립니다. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.HwpRead=factory();})(typeof window!=='undefined'?window:globalThis,function(){
 'use strict';
@@ -137,5 +138,14 @@ async function read(buffer){
  for(const n of names){const raw=files.get(n)(),r=section(flags&1?inflate(raw):raw);tables.push(...r.tables);lines.push(...r.lines);}
  return {text:lines.join('\n'),tables};
 }
-return {read,inflate};
+/* 파일 안에 적힌 「마지막으로 저장한 때」(없으면 만든 때). 한글(.hwp)과 옛 엑셀·워드·파워포인트가 같은 모양으로 적어 둔다. 폴더를 옮겨도 바뀌지 않는다 */
+function saved(buffer){
+ try{
+  const f=openCfb(buffer),k=[...f.keys()].find(n=>/^\x05(HwpSummaryInformation|SummaryInformation)$/.test(n));if(!k)return null;
+  const b=f.get(k)(),v=new DataView(b.buffer,b.byteOffset,b.length),at=v.getUint32(44,true),n=Math.min(64,v.getUint32(at+4,true)),t={};
+  for(let i=0;i<n;i++){const id=v.getUint32(at+8+i*8,true),o=at+v.getUint32(at+12+i*8,true);if((id===12||id===13)&&v.getUint32(o,true)===64)t[id]=(v.getUint32(o+8,true)*4294967296+v.getUint32(o+4,true))/10000-11644473600000;}
+  const ms=t[13]>0?t[13]:t[12]>0?t[12]:0;return ms?new Date(ms):null;
+ }catch(_e){return null;}
+}
+return {read,inflate,saved};
 });

@@ -19,6 +19,7 @@ function dates(line,near){
    if(m[6]!=='월'&&!/^\s*(\([일월화수목금토]\)|까지|[~∼〜-]|\d{1,2}:)/.test(rest)&&!(m[8]==='.'&&m.index>0&&/[:：~∼〜(\s]$/.test(s.slice(0,m.index))))continue;
    y=year||(()=>{const b=near||'2000-01-01',v=iso(+b.slice(0,4),mo,d);return v&&W.gap(v,b)>60?+b.slice(0,4)+1:+b.slice(0,4);})();
   }
+  if(m[6]==='월'&&/^\s*(째\s*)?주/.test(rest))continue;   // "3월 3주차"는 3일이 아니다
   const v=iso(y,mo,d);if(!v)continue;year=y;
   const w=rest.match(/^\s*\(([일월화수목금토])\)/),t=rest.slice(w?w[0].length:0).match(/^\s*(?:(\d{1,2}):(\d\d)|(오전|오후)?\s*(\d{1,2})시(?:\s*(\d{1,2})분)?)/);
   let time='';if(t){let hh=+(t[1]??t[4]);if(t[3]==='오후'&&hh<12)hh+=12;time=pad(hh)+':'+pad(+(t[2]??t[5]??0));}

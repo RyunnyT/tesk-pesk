@@ -161,14 +161,14 @@ const tidy=t=>String(t||'').replace(/[ \t]+/g,' ').replace(/ +([).,:」])/g,'$1'
 async function take(found){
  const run=ui.imp={busy:'파일을 살펴보는 중…',docs:[],cals:[],old:[],bad:[],rules:[],same:0};ui.panel='';redraw();
  const list=[];for(const x of found){if(ui.imp!==run)return;if(/\.zip$/i.test(x.name))await unzip(x,list,run.bad);else list.push(x);}
- const seen=new Set(),have=new Set([...docs.values()].filter(x=>x.y===year()).map(x=>x.name+'|'+x.size+'|'+x.mt)),todo=list.filter(x=>{const k=x.name+'|'+x.size+'|'+x.mt;if(seen.has(k))return false;seen.add(k);if(have.has(k)){run.same++;return false;}return true;}).slice(0,MAX_FILES),moved=W.movedFiles(todo);
+ const seen=new Set(),have=new Set([...docs.values()].filter(x=>x.y===year()).map(x=>x.name+'|'+x.size+'|'+x.mt)),todo=list.filter(x=>{const k=x.name+'|'+x.size+'|'+x.mt;if(seen.has(k))return false;seen.add(k);if(have.has(k)){run.same++;return false;}return true;}).slice(0,MAX_FILES),moved=W.movedFiles(todo);run.self=C.selfNames(todo.map(x=>x.name));
  let drew=0;
  for(const [n,x] of todo.entries()){
   if(ui.imp!==run)return;run.busy=`${n+1}/${todo.length}개 읽는 중…`;if(Date.now()-drew>300){drew=Date.now();redraw();await new Promise(r=>setTimeout(r));}
   let r={text:'',tables:[]},why='';try{r=await WorkFiles.read(x.file,{lines:true});if(/\.pdf$/i.test(x.name))r.text=tidy(r.text);why=r.why||(!String(r.text||'').trim()&&!r.tables?.length?'글을 읽지 못했어요(스캔한 문서일 수 있어요)':'');}catch(e){why=/암호/.test(e?.message)?'암호가 걸려 글을 읽지 못했어요':/배포용/.test(e?.message)?'배포용으로 잠긴 문서라 글을 읽지 못했어요':/60쪽/.test(e?.message)?'60쪽이 넘는 PDF라 글을 읽지 않았어요':/모듈/.test(e?.message)?'인터넷에 연결되지 않아 글을 읽지 못했어요':'글을 읽지 못했어요';}
-  const src={name:x.name,path:x.path,size:x.size,mt:x.mt,modified:x.modified,moved:moved.has(x.path),text:String(r.text||''),tables:r.tables||[],file:x.file,why};
+  const saved=await WorkFiles.savedOn(x.file),src={name:x.name,path:x.path,size:x.size,mt:x.mt,saved,modified:saved||x.modified,moved:!saved&&moved.has(x.path),self:run.self,text:String(r.text||''),tables:r.tables||[],file:x.file,why};
   if(why)run.bad.push({name:x.name,why:why+' · 이름에 적힌 것만 썼어요'});
-  add(run,src,C.isCalendar(x.name,src.text));
+  add(run,src,C.calendarNamed(x.name));
  }
  if(ui.imp!==run)return;
  if(!run.docs.length&&!run.cals.length){ui.imp=null;ui.panel='in';redraw();return showToast(run.same?'이미 넣은 문서예요. 새로 넣을 것이 없어요.':run.bad[0]?`「${run.bad[0].name}」: ${run.bad[0].why.split(' · ')[0]}`:'읽을 수 있는 문서가 없어요.');}
@@ -179,16 +179,22 @@ function add(run,src,cal){
  /* 제목과 근거 문장을 자르기 전에 글째 가린다(잘린 뒤에는 이름인지 알아볼 말이 없을 수 있다). 학생 개인의 문서는 그 표시를 읽어야 하므로 그대로 읽고, 근거 문장을 남기지 않는다 */
  const hide=run.hide||=hider(),all=s=>hide(s,1e6),safe=C.isPrivate(src.name,src.text)?src:{...src,name:all(src.name),text:all(src.text),tables:src.tables.map(t=>({...t,title:all(t.title),rows:(t.rows||[]).map(r=>r.map(all))}))};
  const d={...C.readDoc(safe),name:src.name,id:W.uid('d'),src,size:src.size,mt:src.mt,head:src.text.slice(0,400)};
+ if(!d.secret)C.embedded(src,{today:A().today()}).forEach(c=>run.cals.push({...c,src,on:true,inside:true}));
  d.on=!d.off;if(d.year>year()){d.on=false;d.late=true;}run.docs.push(d);
 }
 /* 같은 문서의 앞 판은 빼 둔다 */
-function sift(run){const {old}=C.lastOnly(run.docs);old.forEach(o=>{o.doc.on=false;o.doc.by=o.by.name;});}
+function sift(run){const {old}=C.lastOnly(run.docs);old.forEach(o=>{o.doc.on=false;o.doc.by=o.by.name;});
+ // 이름만 다른 똑같은 문서는 하나만 남긴다
+ const seen=new Map();run.docs.filter(d=>d.on&&(d.src.text||'').length>80).forEach(d=>{const o=seen.get(d.src.text);if(o){d.on=false;d.by=o.name;}else seen.set(d.src.text,d);});
+ // 다른 문서 속의 학사일정은 한 학년도에 하나만: 따로 넣은 학사일정표가 있으면 그것, 없으면 가장 많이 적힌 것
+ const best={};run.cals.forEach(c=>{const b=best[c.year],v=c=>(c.inside?0:1000)+c.items.length+Object.keys(c.marks).length*10+(c.src.modified||'').slice(0,4)/1e4;if(!b||v(c)>v(b))best[c.year]=c;});run.cals=run.cals.filter(c=>!c.inside||best[c.year]===c);}
 const impWorks=run=>C.groupDocs(run.docs.filter(d=>d.on).map(d=>({...d})),[...run.rules,...rules()]);
+const OFF={secret:'개인의 일이 담긴 문서로 보여 뺐어요. 넣어도 글과 근거 문장은 저장하지 않아요',type:'수업 자료나 확인서로 보여 뺐어요',form:'서식이나 참고 자료로 보여 뺐어요',roster:'명단이나 목록으로 보여 뺐어요',none:'언제 할 일인지 찾지 못해 뺐어요'};
 function impHtml(){
  const r=ui.imp;if(r.busy)return `<div class="ev-empty"><b role="status">${h(r.busy)}</b><p>원본 파일은 읽기만 해요. 서버로 보내지 않아요.</p><button type="button" class="btn btn-secondary" data-fl-stop>그만두기</button></div>`;
- const works=impWorks(r),n=works.reduce((s,w)=>s+C.itemsOf(w).length,0),off=r.docs.map((d,i)=>[d,i]).filter(([d])=>!d.on),line=(d,i)=>`<label class="wk-chk fl-doc"><input type="checkbox" data-fl-don="${i}" ${d.on?'checked':''}><span>${h(d.name)}<small>${d.year}학년도 · ${h(d.type)} · 날짜 ${d.items.length}개${d.by?` · 「${h(d.by)}」의 앞 판이라 뺐어요`:d.secret?' · 학생 개인의 일이 담긴 문서로 보여 뺐어요. 넣어도 근거 문장은 저장하지 않아요':d.late?' · 이 흐름도보다 뒤 학년도예요':!d.on&&d.off?' · 업무 문서가 아닌 것 같아 뺐어요':''}</small></span></label>`;
+ const works=impWorks(r),n=works.reduce((s,w)=>s+C.itemsOf(w).length,0),off=r.docs.map((d,i)=>[d,i]).filter(([d])=>!d.on),line=(d,i)=>`<label class="wk-chk fl-doc"><input type="checkbox" data-fl-don="${i}" ${d.on?'checked':''}><span>${h(d.name)}<small>${d.year}학년도 · ${h(d.type)} · 날짜 ${d.items.length}개${d.by?` · 「${h(d.by)}」의 앞 판이라 뺐어요`:d.late?' · 이 흐름도보다 뒤 학년도예요':!d.on&&d.offWhy?' · '+OFF[d.offWhy]:''}</small></span></label>`;
  return `<div class="ev-edit fl-imp"><h3>${year()}학년도 지도로 옮길 준비가 됐어요</h3><p class="wk-dim">문서 ${r.docs.filter(d=>d.on).length}개에서 업무 ${works.length}개, 일정 ${n}개를 찾았어요.${r.same?` 이미 넣은 문서 ${r.same}개는 건너뛰었어요.`:''} 이름과 묶음은 나중에도 고칠 수 있어요.</p>
- ${r.cals.length?`<h4>학사일정표</h4>${r.cals.map((c,i)=>`<div class="fl-cal"><label class="wk-chk"><input type="checkbox" data-fl-con="${i}" ${c.on?'checked':''}><span>${h(c.src.name)}<small>일정 ${c.items.length}개${C.MARKS.filter(([k])=>c.marks[k]).map(([k,l])=>' · '+l+' '+(+c.marks[k].slice(5,7))+'/'+(+c.marks[k].slice(8))).join('')}</small></span></label><label>학년도 <input type="number" min="2000" max="2100" data-fl-cy="${i}" value="${c.year}"></label><button type="button" class="ev-link" data-fl-swap="${i}">업무 문서로 읽기</button></div>`).join('')}`:'<p class="ev-note">학사일정표를 찾지 못했어요. 나중에 따로 넣어도 돼요.</p>'}
+ ${r.cals.length?`<h4>학사일정표</h4>${r.cals.map((c,i)=>`<div class="fl-cal"><label class="wk-chk"><input type="checkbox" data-fl-con="${i}" ${c.on?'checked':''}><span>${h(c.src.name)}<small>${c.inside?'이 문서 안의 학사일정 · ':''}일정 ${c.items.length}개${C.MARKS.filter(([k])=>c.marks[k]).map(([k,l])=>' · '+l+' '+(+c.marks[k].slice(5,7))+'/'+(+c.marks[k].slice(8))).join('')}</small></span></label><label>학년도 <input type="number" min="2000" max="2100" data-fl-cy="${i}" value="${c.year}"></label>${c.inside?'':`<button type="button" class="ev-link" data-fl-swap="${i}">업무 문서로 읽기</button>`}</div>`).join('')}`:'<p class="ev-note">학사일정표를 찾지 못했어요. 나중에 따로 넣어도 돼요.</p>'}
  ${works.length?`<h4>업무</h4>${works.map(w=>`<div class="fl-iw"><div class="fl-w"><label>이름<input data-fl-rn="${h(w.topics.join(' '))}" value="${h(w.name)}" maxlength="40"></label><label>묶음<select data-fl-rg="${h(w.topics.join(' '))}">${groupOpts(w.g)}</select></label></div><small class="${w.g?'':'ask'}">${w.g?'':'확인해 주세요 · '}${h(w.why)}</small><details><summary>문서 ${w.docs.length}개</summary>${w.docs.map(d=>line(d,r.docs.findIndex(x=>x.id===d.id))).join('')}</details></div>`).join('')}`:''}
  ${off.length?`<details class="fl-off"><summary>빼 둔 문서 ${off.length}개</summary>${off.map(([d,i])=>line(d,i)).join('')}</details>`:''}
  ${r.bad.length?`<details class="fl-off"><summary>글을 읽지 못한 파일 ${r.bad.length}개</summary>${r.bad.map(b=>`<p class="wk-dim">${h(b.name)}: ${h(b.why)}</p>`).join('')}</details>`:''}
@@ -199,12 +205,13 @@ async function commit(){
  const have=all('w'),live=A().rows(doc()).length,keys=new Set(all('i').map(i=>i.key)),keep=[];let added=0,same=0,over=0;
  const topicOf=t=>hide(t).replace(/[^가-힣A-Za-z0-9]/g,'');
  for(const w of works){
+  const list=C.itemsOf(w);if(!list.length&&!w.yid)continue;
   const name=hide(w.name).slice(0,40)||'이름 없는 업무',topics=w.topics.map(topicOf).filter(Boolean);
   let to=have.find(x=>x.name===name)||have.find(x=>(x.topics||'').split(' ').some(t=>t&&topics.includes(t)));
   if(!to){to={id:W.uid('w'),k:'w',name,g:w.g,why:w.why,yid:w.yid,topics:topics.join(' ')};have.push(to);e[to.id]=to;}
   else{const t=[...new Set([...(to.topics||'').split(' '),...topics].filter(Boolean))].slice(0,12).join(' ');if(t!==to.topics){to.topics=t;e[to.id]=to;}}
-  C.itemsOf(w).forEach(i=>{
-   const v={k:'i',w:to.id,kind:i.kind,year:i.year,old:i.date,oldTo:i.to||'',what:hide(i.what).slice(0,60),line:hide(i.line).slice(0,160),gov:i.gov?1:'',doc:i.doc};
+  list.forEach(i=>{
+   const v={k:'i',w:to.id,kind:i.kind,year:i.year,old:i.date,oldTo:i.to||'',what:hide(i.what).slice(0,60),line:hide(i.line).slice(0,160),gov:i.gov?1:'',doc:i.doc,wide:w.dir?1:''};
    v.key=C.itemKey(to.name,v);if(keys.has(v.key)){same++;return;}if(live+Object.keys(e).length>=MAX_ROWS){over++;return;}
    keys.add(v.key);if(i.year===y&&i.gov){v.ok=1;v.set=i.date;}   // 올해 공문에 적힌 날은 확정
    e[W.uid('i')]=v;added++;});

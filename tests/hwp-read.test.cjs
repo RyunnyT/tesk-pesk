@@ -28,3 +28,12 @@ test('압축 풀기: 압축 정도가 달라도, 뒤에 무엇이 붙어도 같�
     const z=zlib.deflateRawSync(src,o);assert.ok(Buffer.from(H.inflate(Buffer.concat([z,Buffer.from([1,2,3,4,5,6,7,8])]))).equals(src),JSON.stringify(o)+src.length);
     if(z.length>40)assert.throws(()=>H.inflate(z.subarray(0,z.length-20)));}
 });
+
+test('파일 안에 적힌 마지막 저장일을 읽고, 없으면 비워 둔다',()=>{
+  const b=hwp(doc);assert.equal(H.saved(ab(b)),null);assert.equal(H.saved(ab(Buffer.from('글'))),null);
+  // 속성 하나(13 = 마지막으로 저장한 때)만 든 요약 정보로 바꿔 넣는다
+  const name=Buffer.from('FileHeader','utf16le'),at=b.indexOf(name),body=b.indexOf('HWP Document File'),t=BigInt(Date.UTC(2026,3,15,3))*10000n+116444736000000000n,to='\x05HwpSummaryInformation';
+  b.fill(0,at,at+64);b.write(to,at,'utf16le');b.writeUInt16LE((to.length+1)*2,at+64);b.fill(0,body,body+256);
+  b.writeUInt32LE(48,body+44);b.writeUInt32LE(1,body+52);b.writeUInt32LE(13,body+56);b.writeUInt32LE(16,body+60);b.writeUInt32LE(64,body+64);b.writeBigUInt64LE(t,body+68);
+  assert.equal(H.saved(ab(b))?.toISOString(),'2026-04-15T03:00:00.000Z');
+});

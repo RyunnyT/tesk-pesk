@@ -40,22 +40,24 @@ const GROUP_NAMES={...Object.fromEntries(GROUPS.map(g=>[g[0],g[1]])),'':'확인�
    횟수·시간·근거 조문은 확인하지 못해 적지 않았다. 해와 지역마다 다르므로 화면에도 "최종 기준은 학교 공문"이라고 밝힌다. */
 const YEARLY=[
  {id:'self',name:'자기실적평가서',g:'all',re:/자기실적/,ask:true},
+ {id:'point',name:'학교폭력 예방 기여교원 가산점',g:'all',re:/가산점/,ask:false},
  {id:'violence',name:'학교폭력 예방교육',g:'all',re:/학교폭력.{0,6}(예방|근절)|학폭예방/,edu:true,ask:true},
  {id:'child',name:'아동학대 예방·신고의무자 교육',g:'all',re:/아동학대/,edu:true,ask:true},
- {id:'four',name:'성희롱 등 폭력 예방교육',g:'all',re:/성희롱|성폭력|성매매|가정폭력|4대폭력|성인지|폭력예방통합/,edu:true,ask:true},
+ {id:'four',name:'성희롱 등 폭력 예방교육',g:'all',re:/^(?!.*(조회|동의)).*(성희롱|성폭력|성매매|가정폭력|4대폭력|성인지|폭력예방통합)/,edu:true,ask:true},
  {id:'aware',name:'장애인식개선교육',g:'all',re:/장애인?인식개선|장애이해교육/,edu:true,ask:true},
- {id:'disabled',name:'장애인학대 신고의무자 교육',g:'all',re:/장애인학대/,edu:true,ask:true},
+ {id:'disabled',name:'장애인학대 신고의무자 교육',g:'all',re:/^(?!.*(조회|동의)).*장애인학대/,edu:true,ask:true},
  {id:'welfare',name:'긴급복지 신고의무자 교육',g:'all',re:/긴급복지/,edu:true,ask:true},
  {id:'clean',name:'청렴·부패방지 교육',g:'all',re:/청렴|부패방지|청탁금지|부정청탁|행동강령|이해충돌/,edu:true,ask:true},
- {id:'privacy',name:'개인정보보호·정보보안 교육',g:'all',re:/개인정보|정보보안/,edu:true,ask:true},
+ {id:'privacy',name:'개인정보보호·정보보안 교육',g:'all',re:/^(?!.*(동의|수집|신청|명단|목록)).*(개인정보|정보보안)/,edu:true,ask:true},
  {id:'cpr',name:'심폐소생술·응급처치 교육',g:'all',re:/심폐소생|응급처치/,edu:true,ask:true},
- {id:'safe',name:'교직원 안전교육',g:'all',re:/^(?!.*(체험|수련|수영|여행|체육|실험|과학실)).*안전교육/,edu:true,ask:true},
+ {id:'safe',name:'교직원 안전교육',g:'all',re:/^(?!.*(체험|수련|수영|수상|익사|여행|체육|실험|과학실|학년|학생)).*안전교육/,edu:true,ask:true},
  {id:'rights',name:'교육활동 침해 예방교육',g:'all',re:/교육활동침해.{0,4}예방|교권.{0,4}예방/,edu:true,ask:true},
  {id:'life',name:'자살 예방·생명존중 교육',g:'all',re:/자살예방|생명존중/,edu:true,ask:true},
  {id:'virus',name:'감염병 예방교육',g:'all',re:/감염병.{0,6}(교육|연수)/,edu:true,ask:true},
  {id:'rate',name:'교원평가',g:'all',re:/교원능력개발|교원역량개발|교원업적평가|다면평가/,ask:false},
  {id:'open',name:'수업 공개',g:'all',re:/공개수업|수업공개|동료장학|과정안|자기장학/,ask:false},
- {id:'curri',name:'학급교육과정',g:'home',re:/학급교육과정/,ask:false},
+ {id:'curri',name:'학년·학급 교육과정',g:'home',re:/(학급|학년)교육과정/,ask:false},
+ {id:'room',name:'교실 안전점검',g:'home',re:/(교실|특별실|담당구역).{0,8}안전점검/,ask:false},
  {id:'klass',name:'학급경영',g:'home',re:/학급경영|학급운영|학급살이|학급규칙/,ask:true},
  {id:'record',name:'통지표·생활기록부',g:'home',re:/통지표|생활기록부|생기부|행동발달|행발|학기말종합의견/,ask:true},
  {id:'parent',name:'학부모 상담',g:'home',re:/학부모상담|상담주간/,ask:true}
@@ -64,9 +66,12 @@ const OWN=/이수|수료|내연수|연수실적|참석확인/,TEAM=/운영계획
 const ONCE=/\d+주년|이전|신축|증축|공사|파견|출장|공모전|임시대체/;
 /* 학생 개인의 일이 담겼을 수 있는 문서. '신고의무자 교육'이나 '예방교육 계획'은 걸리지 않게 이름을 먼저 본다 */
 const PRIVATE=/(학교폭력|학폭).{0,8}(사안|조사|접수|전담기구|심의|확인서|신고서|조치)|사안(조사|처리|보고|접수)|진술서|학생확인서|상담(기록|일지|카드|내용)|아동학대.{0,4}(신고서|사안|의심)|위기학생|정서행동특성|선도위원회|생활교육위원회|교권보호위원회|침해사안|진단서|개별화교육|특수교육대상자|학업중단|결석생|미인정결석/;
+/* 이름에 이런 말이 있으면 계획이나 안내가 아닌 한 개인의 기록이다: 심리검사, 범죄경력 조회, 건강 상태, 장학금 신청, 동의서, 탄원서 */
+const PERSONAL=/심리(평가|검사)|지능검사|K-?WISC|KOLRA|선별검사|범죄(경력|전력)|성범죄|상담(실적|부|일정표|신청서)|탄원서|건강상태|건강조사|학습클리닉|(장학금|치료비|교육비|급식비).{0,6}신청서|관계회복|위기관리|동의서|개인정보.{0,4}동의|소견서|입원|결석(신고|계)|보조.{0,6}대상자|비상연락망|학생부/i;
 const PRIVATE_TEXT=/사안\s*(번호|개요)|진술서|(피해|가해|관련)\s*학생\s*(성명|이름)|상담\s*(내용|일시)\s*[:：][\s\S]{0,200}학생/;
 function isPrivate(name,text){
  const n=flat(name).replace(/[·・.]/g,'');if(PRIVATE.test(n))return true;
+ if(PERSONAL.test(n)&&!/계획|안내|연수|매뉴얼|지침/.test(n.replace(/치료비지원계획.*신청서/,'')))return true;
  return !/계획|안내|연수|교육/.test(n)&&PRIVATE_TEXT.test(String(text||'').slice(0,800));
 }
 const yearlyOf=(name,text)=>{const n=flat(name).replace(/[·・.]/g,''),hit=YEARLY.find(y=>y.re.test(n));if(hit)return hit;const h=flat(String(text||'').split('\n').slice(0,4).join(' ').slice(0,120)).replace(/[·・.]/g,'');return YEARLY.find(y=>y.re.test(h))||null;};
@@ -85,10 +90,39 @@ function groupOf({name,text='',type='',gov=false}){
  if(kind==='추천·의견서')return {g:'once',id:'',why:'그때 한 번 쓰는 문서예요'};
  if(kind==='연수')return {g:'once',id:'',why:'해마다 받는 의무 교육 목록에 없는 연수예요'};
  if(/학급/.test(n))return {g:'home',id:'',why:'학급 일로 보여요'};
+ if(!gov&&kind!=='평가계획'&&(n.match(/\d학년(?!도)/g)||[]).length===1&&!/[,~·]\d학년/.test(n)&&/현장체험|수련|여행|계획|안내|결과|품의|구입/.test(n))return {g:'home',id:'',why:'한 학년의 일이라 담임이라서 하는 일로 보여요'};
  if(kind==='평가계획')return /학교평가|교육과정평가/.test(n)?{g:'duty',id:'',why:'학교 단위 평가 문서로 보여요'}:{g:'all',id:'',why:'수업하는 교사가 해마다 세우는 평가 계획이에요'};
  if(gov)return {g:'',id:'',why:'받은 공문만 있어 맡은 업무인지 알 수 없어요'};
  if(/계획서|예산·품의|결과보고|현장체험학습|가정통신문|채용·강사|교육과정|회의록|장학·공개수업|공문/.test(kind))return {g:'duty',id:'',why:'계획·품의·보고처럼 업무를 맡아 만든 문서예요'};
  return {g:'',id:'',why:'이름만으로는 어떤 일인지 알 수 없어요'};
+}
+
+/* ── 파일 이름 다듬기 ──
+   업무포털에서 받은 이름: "(우리학교-1382 (첨부) ○○교육지원청 ○○과) 제목", "○○교육지원청 ○○과_(붙임2) 제목" → 보낸 곳과 제목
+   self: 파일마다 붙은 선생님 이름(업무 이름에 섞이지 않게 뺀다) */
+function cleanName(name,self=[]){
+ let s=String(name||'').normalize('NFC'),from='';const m=s.match(/^\s*\([^()]*-\d+\s*\((?:첨부|본문|붙임)\)\s*([^()]*)\)\s*/)||s.match(/^\s*([가-힣]{2,20}(?:교육지원청|교육청|교육원|연수원|시청|도청)(?:\s+[가-힣]+(?:과|부|팀|센터|원))?)\s*_\s*/);
+ if(m){from=m[1].trim();s=s.slice(m[0].length);}
+ self.forEach(n=>{s=s.split(n).join(' ');});s=s.replace(/[(\[]\s*[)\]]/g,' ');
+ s=s.replace(/(?<![\d.])(2\d)년(?!\s*\d)/,'20$1년');
+ for(let p='';p!==s;){p=s;s=s.replace(/^[\s★☆♣♧◆◇■□●○※_.\-]+/,'').replace(/^[(\[【]\s*(붙임|첨부|별첨|협조|협조_공문|수합|제출|공유|\d{1,2})\s*\d*\s*[)\]】]\s*/,'').replace(/^(붙임|첨부|별첨)\s*\d*\s*(?:[).:_]|(?=\s)|(?=20\d\d))\s*/,'').replace(/^\d+(?:-\d+)+\s+/,'').replace(/^\d{1,2}\s*[.)]\s+/,'');}
+ s=s.replace(/^\s*[초중고]\s+/,'');
+ return {name:s.trim()||String(name||''),from};
+}
+/* 여러 파일의 괄호 안이나 밑줄 뒤에 거듭 나오는 이름 = 파일을 만든 선생님 */
+function selfNames(names){
+ const n={};names.forEach(x=>new Set([...String(x).normalize('NFC').matchAll(/[(_]\s*([가-힣]{3})\s*(?=[)_.]|$)/g)].map(m=>m[1])).forEach(v=>{if(new RegExp('^'+FULL+'$').test(v)&&!NOTNAME.test(v)&&!/[서표안장록과식물용생원실부]$/.test(v))n[v]=(n[v]||0)+1;}));
+ return Object.keys(n).filter(k=>n[k]>=3);
+}
+const TPL=/서식|양식|예시|샘플|학교명|(^|[^\d])[0○]학년|참고|매뉴얼|편람|길라잡이|작성법|작성방법|이용절차|도움자료|신구대조|시간표|자료집|사용법/,ROSTER=/명단|명부|명렬|일람표|등록부|방배정|모둠|사이즈|투표용지|이름표|등록원서|발표원서|목록$/;
+/* 날짜가 이보다 많이 적힌 문서는 시수표나 차시 계획이다. 그 날짜들은 업무 일정이 아니다 */
+const MANY=12;
+/* "선거 일시: 10시~", "만족도 조사 개요", "운영 기간(*바뀔 수 있음)" 에서 무슨 일인지만 남긴다. 남는 것이 없으면 '' (화면은 문서나 업무 이름을 쓴다) */
+function label(what){
+ let s=String(what||'');if(s.includes('|'))s=s.split('|').find(x=>(x.match(/[가-힣]/g)||[]).length>=3)||'';s=s.replace(/^[^가-힣A-Za-z0-9(「『]+/,'').replace(/\([^)가-힣]*\)?/g,' ').replace(/\s+/g,' ').trim();
+ const c=s.split(/\s*[:：]\s*/)[0];if(c!==s&&/[가-힣]{2}/.test(c))s=c;
+ s=s.replace(/\s*[(（]?\*.*$/,'').replace(/\s*(운영|행사)?\s*(일시|일자|날짜|기간|개요)$/,'').replace(/([가-힣]{2,}(?:종료|조사|검진|발표))일$/,'$1').replace(/(\s*,)+\s*\d*$/,'').replace(/^([^(]*)\)/,'$1').replace(/^[\s,.\-~·]+|[\s,.\-~·]+$/g,'');
+ return /안녕하|합니다|습니다|바랍니다|드립니다/.test(s)||flat(s).length>34||(s.match(/[가-힣]/g)||[]).length<3&&!/^(면접|투표|연수|답사)$/.test(s)||GENERIC.test(flat(s))?'':s;
 }
 
 /* ── 문서에서 날짜 모두 찾기 ──
@@ -96,8 +130,8 @@ function groupOf({name,text='',type='',gov=false}){
 const KIND_NAMES={draft:'기안',due:'제출',apply:'신청',event:'행사',train:'교육',etc:'그 밖'};
 const DRAFT_TYPES=/계획서|예산·품의|결과보고|현장체험학습|가정통신문|채용·강사|교육과정|평가계획|학급경영|장학·공개수업|자기실적평가|통지표·생기부/;
 const OFF_TYPES=['수업 자료','추천·의견서'];
-const GENERIC=/^(일시|일자|날짜|기간|일정|시기|때|개요|(운영|행사|대회|체험|추진|실시|교육|연수|활동|회의)?(일시|일자|날짜|기간|기일|개요|방침|계획|일정|목적|내용|방법|사항|장소|근거|일)|세부(추진)?(계획|내용|일정)|목적|방침|장소|대상|(제출|신청|회신|보고|등록|접수|입력|응답)?마감|납품기한|비고|구분|내용|순|일정표)$/;
-const SKIP=/생년월일|출생|개정|공포|고시|법률|시행령|시행규칙|훈령|예규|조례|제\s*\d+\s*호|호봉|임용|유효\s*기간|보관|계약\s*기간\s*만료/;
+const GENERIC=/^([가-힣]*(초|중|고)?등?학교|[월화수목금토일]요일|(주요|상세|세부)(내용|계획|일정)|발송일?|제출년월일|점검일?|견적일?|방학|(이론)?교육희망일시|기타사항|일시|일자|날짜|기간|일정|시기|때|개요|(운영|행사|대회|체험|추진|실시|교육|연수|활동|회의)?(일시|일자|날짜|기간|기일|개요|방침|계획|일정|목적|내용|방법|사항|장소|근거|일)|세부(추진)?(계획|내용|일정)|목적|방침|장소|대상|(제출|신청|회신|보고|등록|접수|입력|응답)?마감|납품기한|비고|구분|내용|순|일정표)$/;
+const SKIP=/생년월일|출생|개정|공포|고시|법률|시행령|시행규칙|훈령|예규|조례|제\s*\d+\s*호|호봉|임용|유효\s*기간|유\s*효\s*기\s*간|보유\s*(및\s*이용\s*)?기간|보관|(평가|평정|대상|근무|산정)\s*(대상)?\s*기간|전년도|매년|사안|가해|피해|등교\s*시|\|.*\||계약\s*기간\s*만료/;
 const DRAFT_WORD=/(계획|계획서|안내장|보고서|품의서?|기본안)\s*(을|를)?\s*(수립|작성|기안|결재|상신|올리기)|품의|기안|내부\s*결재/;
 /* 연도 없이 적힌 날짜의 요일이 다르면 앞뒤 해를 견준다 (2월에 미리 쓴 새 학년 계획) */
 function settle(d,lo,hi){
@@ -129,25 +163,32 @@ function draftDay({name,L,letter,modified,moved,lo,hi}){
  const ok=d=>d&&d>=lo&&d<=hi;
  if(letter.docDate)return {date:letter.docDate,line:L.find(l=>/^시행/.test(flat(l)))||''};
  const n=W.dateIn(name,modified||'');if(ok(n))return {date:n,line:'파일 이름에 적힌 날'};
- const own=L.find(l=>/^(작성일자?|기안일자?|기안날짜|등록일자?|품의일자?)[:：\s]/.test(flat(l)+' ')||/^(작성일|기안일|품의일)/.test(flat(l)));
+ const own=L.find(l=>/^(작성일|기안일|기안날짜|등록일|품의일|발송일|발행일|점검일|견적일|제출년월일)/.test(flat(F.bare(l))));
  if(own){const d=F.dates(own,nearOf(schoolYear(lo)))[0]?.iso||W.dateIn(own);if(ok(d))return {date:d,line:own};}
  const tail=L.slice(-12).reverse().find(l=>W.dateIn(l)&&!/[가-힣]{2}/.test(l.replace(/[년월일요]/g,'').replace(/\([일월화수목금토]\)/g,'')));
  if(tail&&ok(W.dateIn(tail)))return {date:W.dateIn(tail),line:tail};
  if(modified&&!moved&&ok(modified))return {date:modified,line:'파일을 고친 날',weak:true};
  return null;
 }
-/* {name,text,tables,modified,moved,path,year} → {type,year,topic,core,title,gov,g,why,yid,secret,draft,items:[{kind,date,to,time,what,line}]} */
+/* 이름은 다음 학년도인데 그 학년도가 되기 전에 쓴 문서(12월에 여는 다음 해 학생자치회 선거). 요일이 맞는 날짜가 어느 해에 많은지 본다 */
+function earlier(text,named){
+ const n=y=>{const lo=y+'-03-01',hi=(y+1)+'-02-'+lastDay(y+1,2);let k=0;F.lines(text).slice(0,400).forEach(l=>F.dates(l,nearOf(y)).forEach(d=>{if(d.iso>=lo&&d.iso<=hi&&!d.wrongDay)k+=d.said?2:1;}));return k;};
+ return n(named)>n(named-1)?named:named-1;
+}
+/* saved: 파일 안에 적힌 마지막으로 저장한 날. {name,text,tables,modified,moved,path,year,self} → {type,year,topic,core,title,gov,g,why,yid,secret,draft,items:[{kind,date,to,time,what,line}]} */
 function readDoc(doc){
- const {name,text='',tables=[],modified='',moved=false,path=''}=doc,info=W.fileInfo({name,text,modified,moved}),pub=/수신/.test(flat(text))&&/시행/.test(flat(text));
+ const {text='',tables=[],modified='',moved=false,path='',self=[]}=doc,cl=cleanName(doc.name,self),name=cl.name,info=W.fileInfo({name,text,modified,moved}),pub=/수신/.test(flat(text))&&/시행/.test(flat(text));
  const L=F.lines(text),first=F.readLetter(text,modified||nearOf(info.year||2000));
- const head=String(text).slice(0,400).match(/(20\d\d)\s*학년도/),year=doc.year||(/(20\d\d)\s*학년도/.test(name)?info.year:head?+head[1]:first.docDate?schoolYear(first.docDate):info.year);
+ const head=String(text).slice(0,400).match(/(20\d\d)\s*학년도/),made=doc.saved||first.docDate||modified,named=doc.year||(/(20\d\d)\s*학년도/.test(name)?info.year:head?+head[1]:first.docDate?schoolYear(first.docDate):info.year),year=!doc.year&&made&&made<named+'-02-01'&&schoolYear(made)===named-1?earlier(text,named):named;
  const near=nearOf(year),lo=year+'-02-01',hi=(year+1)+'-02-'+lastDay(year+1,2),inside=d=>d>=lo&&d<=hi;
  // 받은 공문: 우리가 쓴 것(내부결재, 학교장 이름)은 기안으로 본다
- const gov=pub&&!/수신(자)?[:：]?내부결재/.test(flat(text))&&!/학교장?$/.test(flat(first.from));
+ const gov=!!cl.from||pub&&!/수신(자)?[:：]?내부결재/.test(flat(text))&&!/학교장?$/.test(flat(first.from)),sender=cl.from||first.from;
  const type=pub&&(gov||info.type==='기타')?'공문':info.type,secret=isPrivate(name,text);
  const letter=F.readLetter(text,near,{near,max:60}),wrong=new Map();
  const fix=(line,date)=>{const d=F.dates(line,near).find(x=>x.iso===date);return d?settle(d,lo,hi):date;};
- const items=[],push=i=>{if(!inside(i.date))return;if(i.to&&(i.to<=i.date||!inside(i.to)))i.to='';i.what=String(i.what||'').trim().replace(/([가-힣]{2,})(?:은|는|을|를) (제출|신청|회신|보고|입력)$/,'$1 $2');const s=GENERIC.test(flat(i.what))||flat(i.what).length<2?'':cut(i.what.trim(),44);items.push({...i,what:s,line:cut(String(i.line||'').trim(),160)});};
+ // 회의록의 "- 운영 기간: 11.2.~" 은 바로 위의 "1) 포스터 그리기" 가 행사 이름이다(괄호 안의 이름은 뺀다)
+ const above=line=>{const L=String(text||'').split('\n'),at=L.findIndex(l=>l.trim()&&l.trim()===String(line).trim());for(let k=at-1;at>0&&k>=Math.max(0,at-10);k--){const m=L[k].match(/^\s*(?:\d{1,2}|[가-하])[.)]\s+(.+)$/);if(!m||/[:：]/.test(m[1])||F.dates(m[1],near).length)continue;const s=label(m[1].replace(/\([^)]*\)/g,' '));if(flat(m[1]).length>30)return '';if(s&&!/(상세|세부)|월.{0,4}행사|회의$/.test(s))return s;}return '';};
+ const items=[],push=i=>{if(!inside(i.date))return;if(i.to&&(i.to<=i.date||!inside(i.to)))i.to='';i.what=String(i.what||'').trim().replace(/([가-힣]{2,})(?:은|는|을|를) (제출|신청|회신|보고|입력)$/,'$1 $2');if(!i.main&&(SKIP.test(i.line)||/^[\s(]*[가-힣]+\d*-\d+\s*\(/.test(i.line)))return;const s=i.main?cut(i.what,44):label(i.what);if(i.kind==='etc'&&(!s||HOLI.test(flat(s))||/^(여름|겨울|봄|학년말)방학$/.test(flat(s))))return;if(!s&&i.kind==='event'&&/회의록|협의록/.test(type+name))i.what=above(i.line);else i.what=s;items.push({...i,line:cut(String(i.line||'').trim(),160)});};
  letter.dues.forEach(x=>push({kind:/신청|접수|모집|응모/.test(x.what+' '+x.line)&&!/신청서\s*제출/.test(x.line)?'apply':'due',date:fix(x.line,x.date),to:'',time:x.time,what:x.what.replace(/^(제출|신청|회신|보고|등록|접수|입력|응답) 마감$/,''),line:x.line}));
  letter.events.forEach(x=>push({kind:'event',date:fix(x.line,x.date),to:x.to?fix(x.line,x.to):'',time:x.time,what:x.what,line:x.line}));
  const seen=new Set(items.map(i=>i.date+'|'+flat(i.line)));
@@ -159,20 +200,23 @@ function readDoc(doc){
  };
  tableLines(tables,near).forEach(t=>loose(t.ds,t.what,t.line));
  L.forEach(l=>{const ds=F.dates(l,near);if(!ds.length||l.length>300||seen.has(settle(ds[0],lo,hi)+'|'+flat(l))||items.some(i=>flat(i.line)===flat(cut(l,160))))return;loose(ds,cutDates(l,ds),l);});
- const title=cleanTitle(gov?first.short||name:name)||W.titleOf(name);
+ const title=cleanTitle(gov&&!cl.from?first.short||name:name)||W.titleOf(name);
  items.forEach(i=>{if(i.kind==='event'&&W.alike(flat(cleanTitle(i.what)),flat(title))>=.8)i.what='';});
  const sort=groupOf({name,text,type,gov}),own=!!sort.id&&sort.g!=='duty'&&OWN.test(flat(name)),draft=gov?null:draftDay({name,L,letter,modified,moved,lo,hi});
  if(draft&&own)push({kind:'train',date:draft.date,to:'',time:'',what:title,line:draft.line,main:true});
- else if(draft&&(DRAFT_TYPES.test(type)||pub||sort.id))push({kind:'draft',date:draft.date,to:'',time:'',what:title,line:draft.line,main:true});
+ else if(draft&&(DRAFT_TYPES.test(type)||pub||sort.id||type==='기타'&&/결과|공고|신청서|안내|계획|보고|답사|취합/.test(flat(name))))push({kind:'draft',date:draft.date,to:'',time:'',what:title,line:draft.line,main:true});
+ if(items.filter(i=>i.kind==='etc').length>MANY||/^(교육과정|평가계획)$/.test(type)||sort.id==='point')for(let i=items.length;i--;)if(items[i].kind==='etc'||/^(교육과정|평가계획)$/.test(type)&&!items[i].main||sort.id==='point'&&!items[i].main)items.splice(i,1);
+ if(items.length>MANY*3)items.splice(0,items.length,...items.filter(i=>i.main));
  const list=items.filter((i,n)=>items.findIndex(j=>j.date===i.date&&(j.kind===i.kind||i.kind==='etc')&&(flat(j.what)===flat(i.what)||!i.what||flat(j.what).includes(flat(i.what))))===n);
- return {name,path,type,year,topic:info.topic,core:coreOf(gov?first.short||name:name,path),title,gov,secret,g:sort.g,why:sort.why,yid:sort.id,draft:draft?.date||'',modified,from:gov?first.from:'',
-  items:secret?list.map(i=>({...i,what:'학생 관련 업무',line:''})):list,off:secret||OFF_TYPES.includes(type)||type==='기타'&&!list.length&&!sort.id};
+ const raw=flat(doc.name),named_=self.some(n=>raw.includes(n)),offWhy=secret?'secret':OFF_TYPES.includes(type)?'type':!named_&&TPL.test(raw)?'form':ROSTER.test(flat(cleanTitle(name)))&&!/계획|결과/.test(raw)?'roster':type==='기타'&&!sort.id&&!list.some(i=>i.kind!=='etc')?'none':'';
+ return {name:doc.name,path,type,year,topic:info.topic,core:coreOf(gov&&!cl.from?first.short||name:name,path),title,gov,secret,g:sort.g,why:sort.why,yid:sort.id,draft:draft?.date||'',modified,from:gov?sender:'',
+  items:secret?list.map(i=>({...i,what:'학생 관련 업무',line:''})):list,off:!!offWhy,offWhy};
 }
 
 /* ── 업무 이름과 묶기 ── */
-const FILLER=/운영|계획서?|계획안|물품|구입|구매|품의서?|결과|보고서?|안내장?|안내문|가정통신문|정산서?|개최|실시|추진|신청서?|제출|협의회|회의록|협의록|참가|알림장?|요청|통보|협조|시행문?|공문|작성|양식|서식|붙임|세부|기본|관련|이수증?|예산|견적서?|지출|사용|강사비|강사|채용|모집|차량|임차|실적|현황|평가회|발송|배부|자료/g;
-const cleanTitle=name=>W.titleOf(String(name||'').replace(/\.(\w{2,5})$/,'')).replace(/[(\[【][^)\]】]*[)\]】]/g,' ').replace(/[_]+/g,' ').replace(/(최종|수정|초안|사본|복사본|완료)\s*(본|안)?\s*\d*(?=\s|$)/g,' ').replace(/(?<![가-힣A-Za-z0-9])v?\d{1,2}(?=\s|$)/gi,' ').replace(/^\s*\d{1,2}[.)]\s*/,'').replace(/\s*-\s*$/,'').replace(/\s+/g,' ').replace(/^[\s\-.]+|[\s\-.]+$/g,'');
-const DIRTY_FOLDER=/^(\d+|20\d\d.*|\d{1,2}월|.*(기안|결재|공문|문서|업무|폴더|파일|자료|보관|완료|새|다운로드|바탕).*)$/;
+const FILLER=/운영|계획서?|계획안|물품|구입|구매|품의서?|결과|보고서?|안내장?|안내문|가정통신문|정산서?|개최|실시|추진|신청서?|제출|협의회|회의록|협의록|참가|알림장?|요청|통보|협조|시행문?|공문|작성|양식|서식|붙임|세부|기본|관련|이수증?|(?<!본|참여)예산(?!제)|견적서?|지출|사용|강사비|강사|채용|모집|차량|임차|실적|현황|평가회|발송|배부|자료/g;
+const cleanTitle=name=>W.titleOf(String(name||'').replace(/[+]/g,' ').replace(/(^|[\s_(])[가-힣]{1,4}초(등학교)?(?=[\s_()]|$)/g,'$1 ').replace(/\.(\w{2,5})$/,'')).replace(/[(\[【][^)\]】]*[)\]】]/g,' ').replace(/[_]+/g,' ').replace(/(최종|수정|초안|사본|복사본|완료)\s*(본|안)?\s*\d*(?=\s|$)/g,' ').replace(/(?<![가-힣A-Za-z0-9])v?\d{1,2}(?=\s|$)/gi,' ').replace(/^\s*\d{1,2}[.)]\s*/,'').replace(/\s*-\s*$/,'').replace(/\s+/g,' ').replace(/^[\s\-.]+|[\s\-.]+$/g,'');
+const DIRTY_FOLDER=/^(\d+|20\d\d.*|\d{1,2}월|.*(기안|결재|공문|문서|업무|폴더|파일|자료|보관|완료|새|다운로드|바탕|나머지|기타|제출|서류|서식|양식|사진|영상|이미지|이것저것|잡동사니|임시|백업).*|(\d{2,4}\.?)?\d학년(\d반)?)$/;
 /* 업무 이름의 열쇠: 모든 문서에 붙는 말(운영, 계획, 품의…)을 뺀 나머지. 남는 것이 없으면 폴더 이름을 쓴다 */
 function coreOf(name,path=''){
  const strip=s=>W.topicOf(cleanTitle(s)||s).replace(FILLER,'').replace(/^(및|의|위한|대한|에따른)|(및|의|을|를|위한|대한|용)$/g,'');
@@ -185,6 +229,15 @@ function nameOf(d){
  let s=cleanTitle(d.gov?d.title:d.name);const words=s.split(' ').filter(w=>{const c=flat(w).replace(FILLER,'').replace(/^(및|의)$/,'');return c.length>0;}).map(w=>{const c=w.replace(FILLER,'');return c.length>=2?c:w;});
  s=words.join(' ').replace(/\s+/g,' ').replace(/(^|\s)(및|의|을|를|위한|대한)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
  return flat(s).length>=2&&d.core&&W.alike(flat(s).toLowerCase(),d.core)>=.5?s:d.core||s||d.title;
+}
+/* 선생님이 나눠 둔 폴더가 곧 업무다. 두 문서 넘게 든 폴더만 쓰고, 다른 폴더 이름이 문서 이름에 있으면(현장체험학습 폴더 안의 생존수영 답사) 그쪽으로 보낸다 */
+const folderName=p=>String(p).replace(/[(\[][^)\]]*$/,'').replace(/[(\[][^)\]]*[)\]]/g,' ').replace(/^\s*\d{1,2}[.)_\-\s]+/,'').replace(/(?<!\d)20\d\d\s*(학년도|년도|년)?/g,' ').replace(/\s+/g,' ').trim();
+const folderOf=path=>{const p=String(path||'').split('/').slice(0,-1).reverse().find(p=>p&&!DIRTY_FOLDER.test(flat(p))&&flat(folderName(p)).length>=2);return p?folderName(p):'';};
+function withFolders(docs){
+ const n=new Map();docs.forEach(d=>{const f=folderOf(d.path);if(f)n.set(f,(n.get(f)||0)+1);});
+ const over=new Set();docs.forEach(d=>{const own=folderOf(d.path);String(d.path||'').split('/').slice(0,-1).forEach(p=>{const f=folderName(p);if(own&&f!==own&&n.has(f))over.add(f);});});
+ const dirs=[...n].filter(([f,c])=>c>=2&&!over.has(f)).map(([f])=>f).sort((a,b)=>flat(b).length-flat(a).length);
+ docs.forEach(d=>{if(d.yid)return;const t=flat(d.title+' '+d.core),own=folderOf(d.path),k=dirs.find(f=>flat(f).length>=3&&(t.includes(flat(f))||sameCore(flat(f),d.core)));const f=k||(dirs.includes(own)?own:'');if(f)d.dir=f;});
 }
 const sameCore=(a,b)=>!!a&&!!b&&(a===b||a.length>=4&&b.length>=4&&W.sameWork(a,b));
 
@@ -205,16 +258,16 @@ function lastOnly(docs){
  return {keep:docs.filter(d=>keep.includes(d)),old};
 }
 /* 같은 일끼리. rules: 선생님이 전에 고친 것 [{topic,g,name}] → [{name,core,topic,g,why,yid,docs}] */
-const topicKey=d=>d.yid?d.yid+d.topic:d.core;
+const topicKey=d=>d.yid?d.yid+d.topic:d.dir?flat(d.dir):d.core;
 const ruleFor=(rules,key)=>(rules||[]).find(r=>r.topic===key)||(rules||[]).filter(r=>sameCore(r.topic,key)).sort((a,b)=>W.alike(b.topic,key)-W.alike(a.topic,key))[0];
 function groupDocs(docs,rules=[]){
- const out=[];
+ const out=[];withFolders(docs);
  [...docs].sort((a,b)=>(/계획/.test(b.type)?1:0)-(/계획/.test(a.type)?1:0)||a.core.length-b.core.length).forEach(d=>{
   const r=ruleFor(rules,topicKey(d));if(r&&r.g!==undefined){d.g=r.g;d.why='전에 고치신 대로예요';d.ruled=true;}
   // 해마다 하는 교육은 내 이수 기록과 맡은 업무가 한 이름이 되지 않게 묶음까지 같아야 합친다
-  let w=out.find(w=>d.yid||w.yid?w.yid===d.yid&&w.g===d.g:sameCore(w.core,d.core));
-  if(!w&&!d.yid&&/예산·품의|결과보고|가정통신문|회의록|공문/.test(d.type)){const t=flat(d.head||'').toLowerCase();w=out.find(w=>!w.yid&&w.core.length>=4&&t.includes(w.core));}
-  if(!w){w={core:d.core,yid:d.yid,g:d.g,why:d.why,docs:[],topic:topicKey(d)};out.push(w);}
+  let w=out.find(w=>d.yid||w.yid?w.yid===d.yid&&w.g===d.g:d.dir||w.dir?w.dir===d.dir:sameCore(w.core,d.core));
+  if(!w&&!d.yid&&!d.dir&&/예산·품의|결과보고|가정통신문|회의록|공문/.test(d.type)){const t=flat(d.head||'').toLowerCase();w=out.find(w=>!w.yid&&w.core.length>=4&&t.includes(w.core));}
+  if(!w){w={core:d.dir?flat(d.dir):d.core,dir:d.dir,yid:d.yid,g:d.g,why:d.why,docs:[],topic:topicKey(d)};out.push(w);}
   w.docs.push(d);
  });
  out.forEach(w=>{
@@ -223,7 +276,7 @@ function groupDocs(docs,rules=[]){
    // 받은 공문만 있고 우리가 만든 문서가 없으면 여쭙는다
    if(w.docs.every(d=>d.gov)){w.g='';w.why='받은 공문만 있어 맡은 업무인지 알 수 없어요';}}
   else if(ruled){w.g=ruled.g;w.why=ruled.why;}
-  w.name=r?.name||(y?(w.g==='duty'&&y.edu?y.name+' 운영':y.name):nameOf([...w.docs].sort((a,b)=>nameOf(a).length-nameOf(b).length)[0]));
+  w.name=r?.name||(y?(w.g==='duty'&&y.edu?y.name+' 운영':y.name):w.dir||nameOf([...w.docs].sort((a,b)=>nameOf(a).length-nameOf(b).length)[0]));
   w.topics=[...new Set(w.docs.map(topicKey))].slice(0,6);
  });
  return out;
@@ -231,11 +284,13 @@ function groupDocs(docs,rules=[]){
 /* 업무 하나의 일정: 여러 문서에 같은 날이 적혔으면 하나로. doc = 근거 문서의 id(이 컴퓨터 안의 자리) */
 function itemsOf(work){
  const out=[],R={event:0,train:1,due:2,apply:3,draft:4,etc:5};
- work.docs.flatMap(d=>d.items.map(i=>({...i,year:d.year,gov:d.gov,doc:d.id||'',src:d.type}))).sort((a,b)=>R[a.kind]-R[b.kind]).forEach(i=>{
+ work.docs.flatMap(d=>d.items.map(i=>({...i,year:d.year,gov:d.gov,doc:d.id||'',src:d.type,what:i.what||(work.dir&&i.kind!=='draft'&&W.alike(flat(d.title),flat(work.dir))<.6&&!flat(work.dir).includes(flat(d.title))?cut(d.title,44):'')}))).sort((a,b)=>R[a.kind]-R[b.kind]).forEach(i=>{
   const same=out.find(o=>o.year===i.year&&o.date===i.date&&(o.kind===i.kind&&(i.kind==='event'||!i.what||!o.what||W.alike(flat(o.what),flat(i.what))>=.5)||i.kind==='etc'&&(o.kind==='event'||W.alike(flat(o.what),flat(i.what))>=.5||flat(i.what).includes(work.core))));
   if(!same)return out.push(i);
   if(i.kind===same.kind&&(!same.what||i.what&&i.what.length<same.what.length&&!/[:：]/.test(i.what)))same.what=i.what||same.what;if(!same.to&&i.to&&i.kind===same.kind)same.to=i.to;if(!same.time)same.time=i.time||'';if(i.gov)same.gov=true;
  });
+ // 두 해 치 문서가 있으면 가까운 해의 것만 쓴다
+ const top=Math.max(...out.map(i=>i.year));for(let k=out.length;k--;)if(out[k].year<top)out.splice(k,1);
  return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 /* 다시 넣어도 두 번 생기지 않게 하는 열쇠 */
@@ -248,7 +303,7 @@ function missing({works=[],home,answers={},off={}}){
 
 /* ── 학사일정표 ── */
 const S_NAMES={open:'개학',vac:'방학',off:'쉬는 날',exam:'시험',holiday:'공휴일',event:'행사'};
-const HOLI=/^(신정|설날?|설연휴|삼일절|3[·.]?1절|어린이날|부처님오신날|석가탄신일|현충일|제헌절|광복절|추석|추석연휴|개천절|한글날|성탄절|기독탄신일|노동절|근로자의날|대체공휴일|임시공휴일|(전국동시)?지방선거일?|국회의원선거일?|대통령선거일?)/;
+const HOLI=/^(대체휴일|신정|설날?|설연휴|삼일절|3[·.]?1절|어린이날|부처님오신날|석가탄신일|현충일|제헌절|광복절|추석|추석연휴|개천절|한글날|성탄절|기독탄신일|노동절|근로자의날|대체공휴일|임시공휴일|(전국동시)?지방선거일?|국회의원선거일?|대통령선거일?)/;
 function kindOf(what){
  const s=flat(what);if(HOLI.test(s)||/대체공휴일|임시공휴일/.test(s))return 'holiday';
  if(/재량휴업|휴업일|개교기념일|대체휴업|자율휴업/.test(s))return 'off';
@@ -346,7 +401,8 @@ function readLines(text,year,push){
 /* → {year, items:[{date,to,what,kind,line}], marks} */
 function readCalendar({name='',text='',tables=[]},{year,today='2000-01-01'}={}){
  const y=year||calendarYear(name,text,tables,today)||schoolYear(today),raw=[],lo=y+'-02-15',hi=(y+1)+'-02-'+lastDay(y+1,2);
- const push=x=>{const w=cut(String(x.what||'').replace(/\s+/g,' ').trim(),40);if(!x.date||x.date<lo||x.date>hi||!/[가-힣]{2}/.test(w)||/수업\s*일수|^(소계|합계|비고|요일)$|^[일월화수목금토]요일$/.test(w))return;raw.push({date:x.date,to:x.to>x.date?x.to:'',what:w,line:cut(String(x.line||w),160)});};
+ const push=x=>{let w=String(x.what||'').replace(/\s+/g,' ').replace(/\(\s*[^)가-힣]*\)?\s*$/,'').replace(/\(\s*,\s*/g,'(').trim();const r=w.match(/^(\d{1,2})\s+(?=[가-힣])/);   // "9.21~22 인성수련"에서 끝나는 날만 남은 것
+  if(r){w=w.slice(r[0].length);const e=+r[1],d=x.date&&+x.date.slice(8,10);if(!x.to&&e>d&&e<=lastDay(+x.date.slice(0,4),+x.date.slice(5,7)))x={...x,to:x.date.slice(0,8)+pad(e)};}w=cut(w,40);if(!x.date||x.date<lo||x.date>hi||!/[가-힣]{2}/.test(w)||/수업\s*일수|^(소계|합계|비고|요일|총계|[12]학기|월별|누계)$|^[일월화수목금토]요일$/.test(w))return;raw.push({date:x.date,to:x.to>x.date?x.to:'',what:w,line:cut(String(x.line||w),160)});};
  (tables||[]).forEach(t=>readTable(t,y,push,+((String(t.title).match(/(\d{1,2})\s*월/g)||[]).pop()||'').match(/\d+/)?.[0]||0));
  readLines(text,y,push);
  // 같은 것 하나로, 날마다 적힌 것은 이어서 한 기간으로
@@ -358,6 +414,29 @@ function readCalendar({name='',text='',tables=[]},{year,today='2000-01-01'}={}){
  items.forEach(i=>{i.kind=kindOf(i.what);});
  return {year:y,items,marks:marksOf(items,y)};
 }
+/* 시수표의 첫 주와 마지막 주: "3.2~3.7, 수업일수 4" 에서 개학한 날과 방학한 날 */
+function weekMarks(tables,year){
+ const M={};(tables||[]).forEach(t=>{
+  const near=nearOf(year),R=t.rows.map(r=>r.map(c=>String(c||'').trim())),hi=R.slice(0,6).findIndex(r=>r.some(c=>/^(기간|날짜)$/.test(flat(c)))&&r.some(c=>/수업일수|일수/.test(flat(c))));if(hi<0)return;
+  const pc=R[hi].findIndex(c=>/^(기간|날짜)$/.test(flat(c))),nc=R[hi].findIndex(c=>/일수/.test(flat(c))),W2=[];
+  R.slice(hi+1).forEach(r=>{const p=String(r[pc]||'').split(/[~∼〜]/);if(p.length!==2||!/^\d{1,2}$/.test(r[nc]||''))return;const ds=p.map(x=>(m=>m&&ymd(year,+m[1],+m[2]))(x.match(/(\d{1,2})\s*[.\/]\s*(\d{1,2})/)));if(ds[0]&&ds[1]&&ds[0]<=ds[1]&&gap(ds[0],ds[1])<=7&&+r[nc]>0&&+r[nc]<=6)W2.push({a:ds[0],b:ds[1],n:+r[nc]});});
+  if(W2.length<8)return;const days=w=>{const o=[];for(let v=w.a;v<=w.b;v=add(v,1))if(![0,6].includes(wd(v))&&!holiday(v))o.push(v);return o;},f=W2[0],l=W2[W2.length-1],a=days(f).slice(-f.n)[0],z=days(l)[l.n-1],mo=d=>+d.slice(5,7);
+  if(a&&[2,3].includes(mo(a)))M.open1=a;if(a&&[8,9].includes(mo(a)))M.open2=a;if(z&&[7,8].includes(mo(z)))M.vac1=z;if(z&&[12,1,2].includes(mo(z)))M.end=z;});
+ return M;
+}
+/* 다른 문서 속에 든 학사일정(학년 교육과정의 시수표, 워크숍 자료의 내년 학사일정). 공휴일이 제 날짜에 있는 표만 학사일정으로 본다 → [{year,items,marks}] */
+function embedded({name='',tables=[]},{today='2000-01-01'}={}){
+ const by=new Map();
+ (tables||[]).forEach(t=>{
+  const s=t.rows.map(r=>r.join(' ')).join(' ');if(t.rows.length<5||!/어린이날|현충일|개천절|한글날|성탄|기독탄신/.test(s))return;
+  const said=(s.slice(0,300)+' '+t.title).match(/(20\d\d)\s*학년도/),c0=schoolYear(today),years=said?[+said[1]]:[c0+1,c0,c0-1];let best=null;
+  years.forEach(y=>{const c=readCalendar({name:'',text:'',tables:[t]},{year:y,today}),k=new Set(c.items.filter(i=>i.kind==='holiday'&&holiday(i.date)).map(i=>i.date)).size;if(k>=3&&(!best||k>best.k))best={...c,k,t};});
+  if(best){const o=by.get(best.year)||by.set(best.year,{year:best.year,items:[],tables:[]}).get(best.year);best.items.forEach(i=>{if(!o.items.some(j=>j.date===i.date&&flat(j.what)===flat(i.what)))o.items.push(i);});o.tables.push(t);}
+ });
+ return [...by.values()].map(o=>({year:o.year,items:o.items.sort((a,b)=>a.date.localeCompare(b.date)),marks:{...weekMarks(o.tables,o.year),...marksOf(o.items,o.year)}})).filter(o=>o.items.length>=8||Object.keys(o.marks).length>=2);
+}
+/* 이름에 학사일정이라고 적혀 있거나, 읽어 보니 정말 학사일정인가 */
+const calendarNamed=name=>isCalendar(name,'');
 /* 개학과 방학식. open1 1학기 개학 · vac1 여름방학식 · open2 2학기 개학 · vac2 겨울방학식 · open3 겨울방학 뒤 개학 · end 종업식 */
 const MARKS=[['open1','1학기 개학'],['vac1','여름방학식'],['open2','2학기 개학'],['vac2','겨울방학식'],['open3','겨울방학 뒤 개학'],['end','종업식·졸업식']];
 function marksOf(items,year){
@@ -423,6 +502,8 @@ function move(i,{old,now,anchor}){
 /* 기안이 기대는 행사: 같은 업무, 같은 해. 계획과 품의는 뒤에 오는 행사, 결과보고와 정산은 앞에 있던 행사 */
 function anchorFor(i,events){
  const back=/결과|정산|보고|평가회/.test(i.what),c=events.filter(e=>e.w===i.w&&e.year===i.year&&Math.abs(gap(i.old,e.old))<=90),near=(a,b)=>Math.abs(gap(i.old,a.old))-Math.abs(gap(i.old,b.old));
+ const mine=i.doc&&c.filter(e=>e.doc===i.doc);if(mine&&mine.length)c.splice(0,c.length,...mine);
+ else if(i.wide)c.splice(0,c.length,...c.filter(e=>Math.abs(gap(i.old,e.old))<=45));
  const fwd=c.filter(e=>e.old>=i.old).sort(near),bwd=c.filter(e=>e.old<=i.old).sort(near);return (back?bwd[0]||fwd[0]:fwd[0]||null)||null;
 }
 /* 저장된 일정들 → 올해 날짜. items: [{id,w,kind,year,old,oldTo,what,line,gov,set,ok}] cals: {학년도: calendar} */
@@ -454,7 +535,9 @@ function maskNames(text){
   .replace(/((?:성\s?명|이\s?름|학생명|아동명|보호자명?|학부모명?|피해\s?학생|가해\s?학생|관련\s?학생|수상자|대표자|신고자|상담자|내담자)\s*(?:\([^)]*\))?\s*[:：]\s*)([가-힣](?:\s?[가-힣]){1,3})(?![가-힣])/g,(m,a,n)=>yes(n)?a+'○○○':m)
   .replace(new RegExp('(^|[^가-힣])('+FULL+')(?=\\s?(?:학생|어린이|아동|군|양|학부모|보호자|어머니|아버지)(?:[^가-힣]|$|[은는이가을를의과와도]))','g'),(m,a,n)=>yes(n)?a+'○○○':m)
   .replace(new RegExp('(^|[^가-힣])((?:'+FULL+')(?:\\s*[,·、/]\\s*(?:'+FULL+')'+no+')+)','g'),(m,a,l)=>{const p=l.split(/(\s*[,·、/]\s*)/);return p.filter((_,i)=>i%2===0).every(n=>yes(n)&&!/[날절일회증]$/.test(n))?a+p.map((x,i)=>i%2?x:'○○○').join(''):m;})
+  // 담임·담당자로 적힌 교직원, 회장(이름)
+  .replace(new RegExp('((?:학년|반|학급)\\s?담임\\s*[:：(]?\\s*|(?:담당자?|작성자|인솔\\s?교사|담임\\s?교사)\\s*[:：(]\\s*|회장\\s*[:：(]\\s*)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)&&!/^선생/.test(n)?a+'○○○':m)
   .replace(new RegExp('(\\d\\s?학년\\s?\\d{1,2}\\s?반\\s?(?:\\d{1,2}\\s?번\\s?)?|\\d{1,2}\\s?번\\s)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)?a+'○○○':m);
 }
-return {maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
+return {cleanName,selfNames,embedded,calendarNamed,maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
 });
