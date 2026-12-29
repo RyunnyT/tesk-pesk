@@ -18,7 +18,7 @@
   // 생활기록부 누가기록 연결
   if(O().syncNotes(records,list,_ensureRecord)){
    save('tesk-records',records);
-   if(document.getElementById('page-records')?.classList.contains('active')&&typeof renderNotesPanel==='function')renderNotesPanel();
+   if(repTabOpen('one'))renderNotesPanel();
   }
  }
  const all=()=>list;
@@ -109,7 +109,7 @@
     const entry=O().validate(O().normalize({...prev,...form,id:prev?.id,source:prev?.source||'manual',createdAt:prev?.createdAt,updatedAt:new Date().toISOString()},{roster:students}));
     if(prev)list=list.map(e=>e.id===prev.id?entry:e);else list.push(entry);
     list.sort((a,b)=>a.date.localeCompare(b.date));
-    persist();form=null;editing=null;showToast(prev?'관찰 기록을 고쳤어요. 누가기록에도 반영했어요.':'관찰 기록을 저장했어요. 관련 학생 누가기록에도 넣었어요.');render();
+    persist();form=null;editing=null;showToast(prev?'관찰 기록을 고쳤어요.':'관찰 기록을 저장했어요. 관련 학생의 날짜순 기록에도 보여요.');render();
    }catch(err){showToast('⚠️ '+err.message);}
   };
  }
@@ -148,7 +148,7 @@
    const chosen=preview.items.filter(x=>x.keep&&!x.exists).map(x=>x.e);
    if(!chosen.length){showToast('저장할 새 기록을 골라 주세요.');return;}
    const m=O().merge(list,chosen);list=m.list;persist();preview=null;
-   showToast('관찰 기록 '+m.added.length+'건을 저장하고 누가기록에도 넣었어요.'+(m.updated.length?' 기존 기록 '+m.updated.length+'건에 학생을 더했어요.':''));render();
+   showToast('관찰 기록 '+m.added.length+'건을 저장했어요. 관련 학생의 날짜순 기록에도 보여요.'+(m.updated.length?' 기존 기록 '+m.updated.length+'건에 학생을 더했어요.':''));render();
   };
  }
 
@@ -157,7 +157,7 @@
   const filtered=list.filter(e=>(!filterStudent||e.students.some(s=>s.num===Number(filterStudent)))&&(!filterType||e.types.includes(filterType)))
    .sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
   return '<section class="card peer-analysis"><div class="card-title">교사 관찰 기록</div>'
-   +'<p>친구와 있었던 일을 사건 단위로 기록해요. 저장하면 관련 학생의 <b>친구 관계 누가기록</b>과 <b>생활기록부 누가기록</b>에 함께 들어가고, 관계도와 AI 학생 이해 결과지의 근거로 쓰여요. 학생 화면에는 보이지 않아요.</p>'
+   +'<p>친구와 있었던 일을 사건 단위로 기록해요. 저장하면 관련 학생의 날짜순 기록과 친구관계 화면에 함께 보이고, 생활기록부 문장의 근거로 쓸 수 있어요. 학생 화면에는 보이지 않아요.</p>'
    +'<div class="obs-toolbar"><button type="button" class="btn btn-primary" data-obs-new>+ 새 관찰 기록</button>'
    +'<label class="btn btn-secondary obs-file">📊 엑셀에서 불러오기<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-obs-file></label>'
    +'<label>학생<select data-obs-filter-student><option value="">전체 학생</option>'+roster().map(s=>{const n=O().forStudent(list,s.num).length;return '<option value="'+s.num+'" '+(String(s.num)===String(filterStudent)?'selected':'')+'>'+E(s.num+'. '+s.name)+(n?' ('+n+')':'')+'</option>';}).join('')+'</select></label>'
@@ -189,13 +189,14 @@
  }
  async function remove(id){
   const e=list.find(x=>x.id===id);if(!e)return;
-  if(!await openAppConfirmModal({title:'관찰 기록 삭제',message:e.date+' 관찰 기록을 지울까요?\n관련 학생의 생활기록부 누가기록에서도 함께 지워져요.',submitText:'삭제',danger:true}))return;
+  if(!await openAppConfirmModal({title:'관찰 기록 삭제',message:e.date+' 관찰 기록을 지울까요?\n관련 학생의 기록에서도 함께 지워져요.',submitText:'삭제',danger:true}))return;
   list=list.filter(x=>x.id!==id);persist();render();showToast('🗑 관찰 기록을 지웠어요.');
  }
  /* 다른 화면에서 열기 */
- function openStudent(num){filterStudent=String(num);root.TeskUnderstanding?.setTab('observe');goPage('friends');}
+ const openTab=()=>{_setFileTab('rep','observe');goPage('report');};
+ function openStudent(num){filterStudent=String(num);openTab();}
  function openEntry(id){const e=list.find(x=>x.id===id);if(!e){showToast('원본 관찰 기록을 찾지 못했어요.');return;}
-  filterStudent='';filterType='';root.TeskUnderstanding?.setTab('observe');goPage('friends');setTimeout(()=>edit(id),0);}
+  filterStudent='';filterType='';openTab();setTimeout(()=>edit(id),0);}
  function removeStudent(num){
   const before=JSON.stringify(list);list=O().removeStudent(list,num);
   if(JSON.stringify(list)!==before)persist();

@@ -154,7 +154,7 @@ strength와 support의 evidenceIds는 각각 한 개 이상 네 개 이하이고
   if(String(result.strength.text||'').trim())out.push('[기록에서 확인되는 강점]',result.strength.text,'');
   if(String(result.support.text||'').trim())out.push('[다음 지원 방향]',result.support.text,'');
   if(result.needsCheck.length)out.push('[교사가 확인할 사항]',...result.needsCheck.map(r=>'- '+r.text),'');
-  out.push('AI 초안입니다. 근거와 해석이 맞는지 교사가 확인한 뒤 사용하세요. 생활기록부 문장은 생활기록부 메뉴에서 따로 작성합니다.');
+  out.push('AI 초안입니다. 근거와 해석이 맞는지 교사가 확인한 뒤 사용하세요. 생활기록부 문장은 「학생 기록」의 문장 칸에서 따로 작성합니다.');
   return out.join('\n');
  }
 

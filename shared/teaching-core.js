@@ -38,7 +38,7 @@
  function twinPrompt(ex,qs){return instructions+'\n확인된 원문과 같은 학습 내용을 연습하는 문제를 문항마다 하나 만드세요. 원문 번호를 sourceNo에 적으세요. 단순히 원문을 복사하지 말고 조건을 바꾸되 풀 수 있게 하세요. 스스로 정답과 풀이가 일치하는지 검토하세요. 교사가 확인하기 전의 초안입니다.\n출력: {"items":[{"sourceNo":1,"question":"문제와 필요한 보기","answer":"정답","explanation":"풀이"}]}\nINPUT_JSON\n'+JSON.stringify({subject:ex.subject,questions:qs});}
  function validateTwins(raw,qs){const r=parse(raw);if(!Array.isArray(r?.items)||r.items.length!==qs.length)throw Error('요청한 문항 수와 결과가 다릅니다.');const ids=new Set();return r.items.map(q=>{if(!qs.some(s=>s.no===q.sourceNo)||ids.has(q.sourceNo))throw Error('원문에 없는 번호 또는 중복 번호입니다.');ids.add(q.sourceNo);for(const k of ['question','answer','explanation'])if(typeof q[k]!=='string'||!q[k].trim()||q[k].length>4000)throw Error('문제·정답·풀이가 모두 필요합니다.');return {sourceNo:q.sourceNo,question:q.question,answer:q.answer,explanation:q.explanation};});}
  /* 학생별 맞춤 연습 — 쌍둥이 문제는 문항마다 한 번 만들어 반이 함께 쓰고, 학생에게는 자기 오답의 문제만 모아 준다.
-    ex.personalTwins=[{id,sourceNo,round,question,answer,explanation,reviewed}], ex.programs={학생번호:{results:{문제id:'ok'|'retry'}}}
+    ex.personalTwins=[{id,sourceNo,round,question,answer,explanation,reviewed}], ex.programs={학생번호:{results:{문제id:'ok'|'retry'},answers:{문제id:학생이 화면에서 낸 답(practice-core.js)}}}
     round 는 "다시 연습"이 나온 학생에게 이어서 주는 묶음이다. */
  const TWINS_PER=2;
  const programResults=(ex,num)=>ex.programs?.[num]?.results||{};
@@ -60,7 +60,7 @@
   const twins=items.flatMap(i=>i.twins);
   return {row,items,twins,reviewed:twins.filter(t=>t.reviewed),ok:twins.filter(t=>done[t.id]==='ok').length,retry:twins.filter(t=>done[t.id]==='retry').length,results:done};
  }
- function personalTwinPrompt(ex,qs){return instructions+'\n학생이 틀린 문항과 같은 유형의 쌍둥이 문제를 문항마다 정확히 '+TWINS_PER+'개씩 만드세요.\n- 같은 학습 내용·풀이 방법·문항 형식(선다형이면 보기 수까지)을 지키고 숫자·상황·지문만 바꾸세요.\n- 첫 문제는 원문과 같은 난이도, 다음 문제는 상황을 조금 바꾼 같은 난이도입니다.\n- 원문이나 used의 문제를 그대로 되풀이하지 마세요.\n- 그림이 필요한 문항은 글만 읽고 풀 수 있게 조건을 모두 적으세요.\n- 답이 하나로 정해지는지, 정답과 풀이가 맞는지 다시 풀어 확인하세요. 풀이는 초등학생이 읽을 수 있게 단계별로 쓰세요.\n출력: {"items":[{"sourceNo":1,"question":"문제와 필요한 보기","answer":"정답","explanation":"풀이"}]}\nINPUT_JSON\n'+JSON.stringify({subject:ex.subject,questions:qs.map(q=>({no:q.no,text:q.text,answer:q.answer,skill:q.skill,used:(ex.personalTwins||[]).filter(t=>t.sourceNo===q.no).map(t=>t.question)}))});}
+ function personalTwinPrompt(ex,qs){return instructions+'\n학생이 틀린 문항과 같은 유형의 쌍둥이 문제를 문항마다 정확히 '+TWINS_PER+'개씩 만드세요.\n- 같은 학습 내용·풀이 방법·문항 형식(선다형이면 보기 수까지)을 지키고 숫자·상황·지문만 바꾸세요.\n- 첫 문제는 원문과 같은 난이도, 다음 문제는 상황을 조금 바꾼 같은 난이도입니다.\n- 원문이나 used의 문제를 그대로 되풀이하지 마세요.\n- 그림이 필요한 문항은 글만 읽고 풀 수 있게 조건을 모두 적으세요.\n- 답이 하나로 정해지는지, 정답과 풀이가 맞는지 다시 풀어 확인하세요. 풀이는 초등학생이 읽을 수 있게 단계별로 쓰세요.\n- 학생이 화면에서 풀고 바로 채점받습니다. answer에는 답만 쓰고 설명은 explanation에 쓰세요. 선다형은 보기를 ①②③처럼 한 줄에 하나씩 쓰고 answer에 번호만(예: ③, 여러 개면 ①, ③), 수로 답하면 수와 단위만(예: 12 cm, 2와 3/4) 쓰세요. 분수는 3/4처럼 씁니다.\n출력: {"items":[{"sourceNo":1,"question":"문제와 필요한 보기","answer":"답만","explanation":"풀이"}]}\nINPUT_JSON\n'+JSON.stringify({subject:ex.subject,questions:qs.map(q=>({no:q.no,text:q.text,answer:q.answer,skill:q.skill,used:(ex.personalTwins||[]).filter(t=>t.sourceNo===q.no).map(t=>t.question)}))});}
  function validatePersonalTwins(raw,qs,ex){
   const r=parse(raw);if(!Array.isArray(r?.items)||r.items.length!==qs.length*TWINS_PER)throw Error('요청한 문제 수와 결과가 다릅니다. 다시 시도해주세요.');
   const flat=s=>String(s).replace(/\s/g,''),old=ex.personalTwins||[],seen=new Set([...qs.map(q=>flat(q.text)),...old.map(t=>flat(t.question))]),count={};
@@ -77,7 +77,8 @@
  function keepPersonalTwins(ex,questions){
   const same=no=>{const a=(ex.questions||[]).find(q=>q.no===no),b=questions.find(q=>q.no===no);return !!a&&!!b&&b.confirmed&&['text','answer','skill'].every(k=>a[k]===b[k]);};
   const personalTwins=(ex.personalTwins||[]).filter(t=>same(t.sourceNo)),ids=new Set(personalTwins.map(t=>t.id));
-  const programs=Object.fromEntries(Object.entries(ex.programs||{}).map(([n,p])=>[n,{...p,results:Object.fromEntries(Object.entries(p.results||{}).filter(([id])=>ids.has(id)))}]));
+  const only=o=>Object.fromEntries(Object.entries(o||{}).filter(([id])=>ids.has(id)));
+  const programs=Object.fromEntries(Object.entries(ex.programs||{}).map(([n,p])=>[n,{...p,results:only(p.results),...(p.answers?{answers:only(p.answers)}:{})}]));
   return {personalTwins,programs};
  }
  function validDate(value){if(!value)return '';const d=new Date(value+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw Error('날짜를 확인해주세요.');return value;}

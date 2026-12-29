@@ -19,6 +19,7 @@
     settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3',
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
     seat:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    clock:'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
     menu:'M4 6h16M4 12h16M4 18h16',plus:'M12 5v14M5 12h14',
     logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
     link:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'
@@ -34,7 +35,16 @@
   menus.push({id:'workspace',label:'설정 · 연동',group:'학급 설정',icon:'settings'});
   // 사이드바에서 뺐지만 검색으로는 찾을 수 있게 남겨 둔 화면
   menus.push({id:'stats',label:'학급 통계',group:'학급 운영',icon:'chart'});
-  const keywords={work:'예산 장부 정산표 학급운영비 배정액 남은 돈 살 물건 사업 업무 기억 실적 자기실적평가서 문서 보관함 작년 파일 연수 공문 계획서 품의 기한 결과보고서 회의록 현장체험학습',report:'학생 한 명 날짜순 기록 한 주 돌아보기 기록 없는 학생 학기말 정리 학급경영계획 학부모 상담 자료 목표',evals:'평가 평가계획서 수행평가 통지표 생활통지표 성취기준 체크 문장 성적',adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지 자리 자리배치 짝',myroom:'아바타 펫 꾸미기',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'공문 문서 계획서 품의 가정통신문 결과보고서 정산서 회의록 AI'};
+  menus.push({id:'myroom',label:'마이룸 아이템 가격',group:'학급 경제 · 가게',icon:'room'});
+  menus.push({id:'friends',label:'친구관계 분석',group:'학생 기록',icon:'heart'});
+  menus.push({id:'records',label:'생활기록부 문장',group:'학생 기록',icon:'pen'});
+  menus.push({id:'ai-assist',label:'문서 쓰기',group:'업무',icon:'spark'});
+  // 화면이 아니라 창으로 열리는 것
+  menus.push({id:'quick',label:'빠른 기록',group:'어디서나 · Alt+Q',icon:'pen',run:()=>window.TeskQuick.open()});
+  menus.push({id:'memo',label:'알림장',group:'학생에게 보내기',icon:'file',run:()=>window.TeskMemo.open()});
+  menus.push({id:'tools',label:'수업 도구',group:'큰 화면에 띄우기',icon:'clock',run:()=>window.TeskTools.open()});
+  menus.push({id:'newyear',label:'새 학년 시작',group:'설정 · 연동',icon:'settings',run:()=>window.TeskNewYear.open()});
+  const keywords={newyear:'새 반 학년 넘기기 진급 명단 지난 반',tools:'발표 뽑기 추첨 타이머 시계 모둠 나누기 짝',quick:'관찰 칭찬 포인트 상담 약속 메모',memo:'숙제 준비물 안 챙긴 학생 알릴 말',work:'예산 장부 정산표 학급운영비 배정액 남은 돈 살 물건 사업 업무 기억 실적 자기실적평가서 문서 보관함 작년 파일 연수 공문 계획서 품의 기한 결과보고서 회의록 현장체험학습 학급경영계획 학급 운영 목표 급훈',report:'종합 보고서 학생 한 명 날짜순 기록 관찰 기록 한 주 돌아보기 기록 없는 학생 학기말 정리 학부모 상담 자료',friends:'교우 관계 설문 회차 마음거리 관계도',records:'행동특성 자율 동아리 진로 누가 기록 세특 과목 문장 초안',evals:'평가 평가계획서 수행평가 통지표 생활통지표 성취기준 체크 문장 성적',adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지',students:'명단 계정 아이디 비밀번호 로그인 성별 자리 자리배치 짝',myroom:'아바타 펫 꾸미기 마이룸 관리 심부름',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'교사 도우미 공문 문서 계획서 품의 가정통신문 결과보고서 정산서 회의록 AI'};
   let dialog, searchInput, searchReturnFocus;
   function toggleSidebar(force){
     const open=typeof force==='boolean'?force:!document.body.classList.contains('sidebar-open');
@@ -71,7 +81,7 @@
     ].filter(r=>r.count>0);
     rows=rows.slice().sort((x,y)=>(y.tone==='danger')-(x.tone==='danger'));   // 걱정되는 글은 항상 맨 위
     const list=rows.length
-      ? rows.map(r=>`<button class="attention-row${r.tone==='danger'?' attention-danger':''}" onclick="${r.page==='work'?`TeskWork.show('${esc(r.tab||'jobs')}')`:`goPage('${esc(r.page)}')`}"><span class="attention-icon">${icon(r.icon)}</span><span class="attention-text"><strong>${esc(r.title)}</strong><small>${esc(r.desc)}</small></span>${r.count===null?'':`<span class="attention-count">${Number(r.count)||0}<small>${esc(r.unit||'건')}</small></span>`}<span class="attention-arrow" aria-hidden="true">↗</span></button>`).join('')
+      ? rows.map(r=>`<button class="attention-row${r.tone==='danger'?' attention-danger':''}" onclick="${r.go?esc(r.go):r.page==='work'?`TeskWork.show('${esc(r.tab||'jobs')}')`:`goPage('${esc(r.page)}')`}"><span class="attention-icon">${icon(r.icon)}</span><span class="attention-text"><strong>${esc(r.title)}</strong><small>${esc(r.desc)}</small></span>${r.count===null?'':`<span class="attention-count">${Number(r.count)||0}<small>${esc(r.unit||'건')}</small></span>`}<span class="attention-arrow" aria-hidden="true">↗</span></button>`).join('')
       : `<div class="attention-row attention-clear" role="status"><span class="attention-icon">${icon('check')}</span><span class="attention-text"><strong>지금 먼저 처리할 일이 없어요</strong><small>글쓰기 · 상담 · 승인 · 생기부 초안을 모두 확인했어요.</small></span></div>`;
     box.innerHTML=list+'<p class="attention-note">'+(studentCount?'불러온 학급 데이터 기준 · 처리할 것이 있는 항목만 보여요.':'학생 관리에서 여러 명을 한 번에 추가할 수 있어요.')+'</p>';
   }
@@ -80,7 +90,7 @@
     hits.forEach(s=>{
       const button=document.createElement('button');button.className='menu-search-result';
       const text=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small');
-      strong.textContent=`${s.num}번 ${s.name}`;small.textContent='학생 · 종합 보고서 열기';text.append(strong,small);
+      strong.textContent=`${s.num}번 ${s.name}`;small.textContent='학생 · 기록 열기';text.append(strong,small);
       const ic=document.createElement('span');ic.innerHTML=icon('users');
       const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
       button.append(ic,text,arrow);
@@ -97,7 +107,7 @@
     found.forEach(m=>{
       const button=document.createElement('button');button.className='menu-search-result';
       button.innerHTML=`<span>${icon(m.icon)}</span><span><strong>${m.label}</strong><small>${m.group}</small></span><span aria-hidden="true">↗</span>`;
-      button.addEventListener('click',()=>{dialog.close();goPage(m.id);});results.append(button);
+      button.addEventListener('click',()=>{dialog.close();m.run?m.run():goPage(m.id);});results.append(button);
     });
     if(!found.length&&!studentCount){const empty=document.createElement('p');empty.className='search-empty';empty.textContent='일치하는 메뉴나 학생이 없어요. 다른 단어로 검색해 보세요.';results.append(empty);}
   }
@@ -134,7 +144,6 @@
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
     }
   });
-  document.querySelectorAll('.home-shortcut-card').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();}}));
   // Give existing link-shaped controls native keyboard behavior without changing their actions.
   document.querySelectorAll('.sidebar a[onclick]').forEach(el=>{el.setAttribute('role','button');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();}});});
   const mobile=window.matchMedia('(max-width:760px)');

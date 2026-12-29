@@ -1,4 +1,4 @@
-// 상담 흐름: 신청 → [읽음 처리]/[상담 진행] 선택 → [결과 누적 입력]/[AI 분석] 선택, 종합 보고서의 상담 버튼.
+// 상담 흐름: 신청 → [읽음 처리]/[상담 진행] 선택 → [결과 누적 입력]/[AI 분석] 선택, 학생 기록의 상담 버튼.
 // 로컬 미리보기 서버(8765)와 가상 저장소만 쓴다.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-gpu','--disable-features=CalculateNativeWinOcclusion']});try{
@@ -52,24 +52,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await frame.evaluate(()=>{window._lastPrompt='';callTeachAI=async p=>{window._lastPrompt=p;return JSON.stringify({quote:'친구와 화해했다',change:'화해했다고 말했다.',kept:'쉬는 시간에 다시 이야기하기',todo:['함께 지내는 모습 살피기'],questions:['요즘 그 친구와 어떻게 지내?'],nextFocus:'다음 주 쉬는 시간 모습'});};});
  await content.locator('[data-teach="ai"]').click();await content.locator('#teach-counsel-ai').getByText('지난 상담과 달라진 점',{exact:true}).waitFor();
  assert.match(await frame.evaluate(()=>window._lastPrompt),/친구와 화해했다고 말했다/);
- // 6) 종합 보고서: 상담 있는 학생 → 그 학생의 상담으로, 없는 학생(권수아) → 버튼 비활성
- await frame.evaluate(()=>{peskSurveyAll={};friendData=[];records={};goPage('report');});
- const openReport=async name=>{await frame.locator('[data-report-row]').filter({hasText:name}).first().click();await frame.locator('#report-detail .rp-detail-name').filter({hasText:name}).waitFor();};
+ // 6) 학생 기록: 상담 있는 학생 → 그 학생의 상담으로, 없는 학생(권수아) → 버튼 비활성
+ await frame.evaluate(()=>{peskSurveyAll={};friendData=[];records={};});
+ const openReport=async name=>{await frame.evaluate(()=>{_setFileTab('rep','all');goPage('report');});await frame.locator('[data-report-row]').filter({hasText:name}).first().click();await frame.locator('#sr-head .rp-detail-name').filter({hasText:name}).waitFor();};
  await openReport('권수아');
- const none=frame.locator('#report-detail .rp-actions button',{hasText:'상담'});
+ const none=frame.locator('#sr-head button',{hasText:'상담'});
  assert.equal(await none.innerText(),'상담 기록 없음');assert.equal(await none.isDisabled(),true);
  await openReport('다온');   // 신청만 있고 기록 없음(읽음 처리)
- await frame.locator('#report-detail [data-report-action="counsel"]').click();
+ await frame.locator('#sr-head [data-report-action="counsel"]').click();
  await frame.waitForFunction(()=>document.querySelector('.page.active')?.id==='page-counsel');
  assert.equal(await frame.evaluate(()=>counselDetailId),null);
  assert.match(await content.innerText(),/다온.*학생의 상담만 보는 중/s);assert.match(await content.innerText(),/읽음 처리한 신청 1건/);
- await frame.evaluate(()=>goPage('report'));await openReport('하늘');
- assert.match(await frame.locator('#report-detail [data-report-action="counsel"]').innerText(),/상담 기록 1건/);
- await frame.locator('#report-detail [data-report-action="counsel"]').click();
+ await openReport('하늘');
+ assert.match(await frame.locator('#sr-head [data-report-action="counsel"]').innerText(),/상담 기록 1건/);
+ await frame.locator('#sr-head [data-report-action="counsel"]').click();
  await frame.waitForFunction(id=>counselDetailId===id,rec.id);
  assert.match(await content.innerText(),/하늘 · 진행 중 · 누적 2회/);
  // 보고서의 상담 줄을 누르면 그 기록으로
- await frame.evaluate(()=>{counselDetailId=null;goPage('report');});await openReport('하늘');
+ await frame.evaluate(()=>{counselDetailId=null;});await openReport('하늘');
  await frame.locator('#report-detail .rp-link').first().click();await frame.waitForFunction(id=>counselDetailId===id,rec.id);
  // 사이드바로 들어가면 학생 필터가 풀린다
  await frame.locator('.nav-item[data-page="counsel"]').click();

@@ -1,8 +1,4 @@
 /* 학생 이해 시스템: 친구관계 탭 · 관찰 기록 · 마음거리 · AI 결과지 · 자리배치 */
-.su-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.su-tab{font:inherit;font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;border:1px solid var(--border);background:var(--card,#fff);color:var(--sub);cursor:pointer}
-.su-tab.active{background:var(--tesk,#2d7a47);border-color:var(--tesk,#2d7a47);color:#fff}
-.su-tab b{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:rgba(0,0,0,.12);font-size:11px}
 .su-detail-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .su-detail-head h3{margin:0}
 

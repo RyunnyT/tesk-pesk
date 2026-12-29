@@ -25,7 +25,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   assert.equal(await frame.locator('[data-portfolio-student]').count(),0);
   assert.equal(await frame.locator('#peer-support-form').count(),0);
   assert.doesNotMatch(await frame.locator('#friends-content').innerText(),/지원 기록|관찰·지원|학부모 상담 결과지/);
-  assert.equal(await frame.locator('.su-tab').count(),3);
+  assert.equal(await frame.evaluate(()=>repTabOpen('friends')),true);
   assert.match(await frame.locator('#peer-class-portfolio').innerText(),/원하는 도움 문항 응답 1명 기준/);
   assert.equal(await frame.locator('#peer-class-portfolio img').count(),0);
   await frame.locator('#peer-class-portfolio [data-peer-open="1"]').click();assert.equal(await frame.locator('#friend-focus').inputValue(),'1');

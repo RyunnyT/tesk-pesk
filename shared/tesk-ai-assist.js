@@ -1,4 +1,4 @@
-/* 교사 도우미 화면 보조: 결과 표시(확인 필요 강조·상태 줄·직접 수정), 탭별 임시저장, 참고 문서 적용 범위,
+/* 업무 「문서 쓰기」 화면 보조: 결과 표시(확인 필요 강조·상태 줄·직접 수정), 탭별 임시저장, 참고 문서 적용 범위,
    탭 접근성, 품목 CSV. 순수 함수는 Node 테스트에서도 씁니다. */
 (function(root,factory){
  const api=factory();
@@ -157,7 +157,7 @@
  // 탭 접근성: 역할·선택 상태·화살표 이동
  function initTabs(){
   const first=$('ai-tb0');if(!first)return;
-  const list=first.parentElement;list.setAttribute('role','tablist');list.setAttribute('aria-label','교사 도우미 작업');list.classList.add('ai-tablist');
+  const list=first.parentElement;list.setAttribute('role','tablist');list.setAttribute('aria-label','쓸 문서 고르기');list.classList.add('ai-tablist');
   for(let i=0;i<5;i++){
    const b=$('ai-tb'+i),p=$('ai-tp'+i);if(!b||!p)continue;
    b.setAttribute('role','tab');b.setAttribute('aria-controls','ai-tp'+i);
@@ -188,7 +188,7 @@
  }
 
  function init(){
-  const page=$('page-ai-assist');if(!page||ready)return false;
+  const page=$('work-write');if(!page||ready)return false;
   initTabs();initPanelBars();
   TABS.forEach(t=>{
    const pre=$(t.result);if(!pre)return;

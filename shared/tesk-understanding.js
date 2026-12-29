@@ -1,4 +1,4 @@
-/* 학생 이해 시스템 (교사 전용) — 친구관계 분석 페이지의 탭, 마음거리 결과, AI 학생 이해 결과지(학생별·학급), 자리배치 추천.
+/* 학생 이해 시스템 (교사 전용) — 학생 기록 「친구관계」 탭의 마음거리 결과, AI 학생 이해 결과지(학생별·학급), 자리배치 추천.
    계산: MindDistance · ObservationCore · PeerRelations · SeatPlanner (모두 AI 없이 같은 결과)
    해석: StudentUnderstandingAI (이름을 가린 뒤 보내고, 근거가 확인된 문장만 씁니다) */
 (function(root){
@@ -9,22 +9,6 @@
  const names=ns=>ns.map(nameOf).join(', ');
  const roster=()=>students.slice().sort((a,b)=>Number(a.num)-Number(b.num));
  const stripType=t=>String(t||'').replace(/\s*\([^)]*\)/g,'');
-
- /* ── 탭 ── */
- let tab='analysis';
- // 🪑 자리배치는 2026-12-17 「생활 체크리스트 → 자리배치」 탭으로 옮겼다(mountSeats 를 밖에서 부른다)
- const TABS=[['analysis','👫 친구 관계 분석'],['observe','📝 관찰 기록']];
- function tabBar(){
-  const n=root.TeskObservations?.all().length||0;
-  return '<div class="su-tabs" role="tablist">'+TABS.map(([k,l])=>'<button type="button" role="tab" aria-selected="'+(k===tab)+'" class="su-tab'+(k===tab?' active':'')+'" onclick="TeskUnderstanding.setTab(\''+k+'\');renderFriends()">'+l+(k==='observe'&&n?' <b>'+n+'</b>':'')+'</button>').join('')+'</div>';
- }
- function setTab(t){tab=TABS.some(x=>x[0]===t)?t:'analysis';}
- function renderOther(el){
-  if(tab==='analysis')return false;
-  el.innerHTML=tabBar();
-  if(tab==='observe')root.TeskObservations.mount(el);else mountSeats(el);
-  return true;
- }
 
  /* ── 회차·마음거리 ── */
  function currentRound(){
@@ -413,5 +397,5 @@
   });
  }
 
- root.TeskUnderstanding={tabBar,setTab,renderOther,mountSeats,distanceHtml,distanceFor,openReport,closeReport,generate,gather,mountClass,generateClass,seatRelations,currentRound,get tab(){return tab;}};
+ root.TeskUnderstanding={mountSeats,distanceHtml,distanceFor,openReport,closeReport,generate,gather,mountClass,generateClass,seatRelations,currentRound};
 })(window);

@@ -16,7 +16,7 @@ const PORT=process.env.PORT||8798,OUT='output/budget';fs.mkdirSync(OUT,{recursiv
  // 2) 살 물건 → 품의
  for(const t of ['색연필 12색 5개 3,500원','피구공 3개 12,500원']){await f.fill('[data-wk-form=bgWish] input',t);await f.click('[data-wk-form=bgWish] button');}
  assert.match(await f.locator('.bg-sum').innerText(),/2개 · 물건값 55,000원 · 단가를 올리면 품의 77,500원/);await shot('1-list');
- await f.click('[data-bg-topumi]');await f.waitForFunction(()=>document.getElementById('page-ai-assist').classList.contains('active'));assert.equal(await f.inputValue('#pm-title'),'학급 물품 구입(색연필 12색 외 1종)');
+ await f.click('[data-bg-topumi]');await f.waitForFunction(()=>document.getElementById('page-work').classList.contains('active')&&!document.getElementById('work-write').hidden);assert.equal(await f.inputValue('#pm-title'),'학급 물품 구입(색연필 12색 외 1종)');
  assert.equal(await f.locator('[data-pm-save]').isDisabled(),true,'예산을 고르기 전');await f.selectOption('#pm-pot',{label:'학급운영비'});assert.equal(await f.inputValue('#pm-budget'),'학급운영비');
  assert.match(await pm(),/쓸 수 있는 돈 300,000원 − 이 품의 77,500원 = 222,500원 남아요/);assert.equal((await f.locator('#pm-total').innerText()).replace(/\s/g,''),'77,500원');
  for(const c of ['name','qty','price'])assert.ok((await f.locator('.pm-it-'+c).first().boundingBox()).width>(c==='name'?150:36),'품의 품목 칸이 보인다: '+c);

@@ -41,6 +41,9 @@ test('교사 도우미 문서 4종 프롬프트',()=>{
   same('doc-pumi.txt',DocPrompts.pumi({title:F['pm-title'],type:F['pm-type'],related:F['pm-related'],budget:F['pm-budget'],purpose:F['pm-purpose'],extra:F['pm-extra'],items:inputs.docs.items},docCtx()));
   same('doc-letter.txt',DocPrompts.letter({school:F['lt-school'],title:F['lt-title'],content:F['lt-content']},docCtx()));
 });
+test('신문 기사 요약 프롬프트',()=>{
+  same('news-summary.txt',require('../shared/writing-material.js').newsPrompt('가상시가 학교 앞 길을 넓히기로 했다. 공사는 3월에 시작한다.',5));
+});
 test('모듈마다 버전이 있다',()=>{
-  for(const m of [RecordPrompts,WritingRubric,DocPrompts,require('../shared/writing-rubric-anchors.js')])assert.match(m.version,/^\d{4}-\d{2}-\d{2}\.\d+$/);
+  for(const m of [RecordPrompts,WritingRubric,DocPrompts,require('../shared/writing-rubric-anchors.js'),require('../shared/writing-material.js')])assert.match(m.version,/^\d{4}-\d{2}-\d{2}\.\d+$/);
 });

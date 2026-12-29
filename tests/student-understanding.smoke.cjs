@@ -35,7 +35,7 @@ async function xlsx(rows){
      studentTalk:[{situation:'갈등 직후',script:'화가 났구나. 그래도 친구 몸에 손대는 건 안 돼. 다음엔 선생님한테 먼저 말해 줄래?',evidenceIds:['obs.item.0']}],
      parentTalk:[{point:'학교에서 있었던 일',script:'친구 B와 다툼이 있었는데, 아이가 속상한 마음을 말로 표현하도록 함께 도와주시면 좋겠어요.',evidenceIds:['obs.summary']}],
      classroom:[{action:'친구 B와는 다른 모둠으로 앉혀요.',evidenceIds:['obs.peer.0']}],watch:[{text:'2주 동안 쉬는 시간을 지켜봐요.',evidenceIds:['obs.summary']}]});};
-   window.TeskUnderstanding.setTab('observe');goPage('friends');
+   _setFileTab('rep','observe');goPage('report');
   });
   // 1. 엑셀 불러오기 → 미리보기
   const buf=await xlsx([['날짜','번호','이름','출결','출결 사유','관찰 기록'],
@@ -72,7 +72,7 @@ async function xlsx(rows){
   await f.locator('#obs-form input[name=action]').fill('두 학생과 각각 대화함');await f.locator('#obs-form [type=submit]').click();
   await f.waitForFunction(()=>records[1].notes.some(n=>n.obsId&&n.text.includes('조치: 두 학생과 각각 대화함')));
   // 4. 친구 관계 분석 탭: 관계 지도에 관찰 열, 마음거리 섹션, 학부모 결과지 없음
-  await f.evaluate(()=>{TeskUnderstanding.setTab('analysis');renderFriends();PeerTeacher.select(1);});
+  await f.evaluate(()=>{goPage('friends');PeerTeacher.select(1);});
   await f.locator('#friend-focus-detail .su-dist').waitFor();
   const detail=await f.locator('#friend-focus-detail').innerText();
   assert.match(detail,/교사 관찰/);assert.match(detail,/마음거리 검사/);assert.doesNotMatch(detail,/학부모 상담 결과지/);
@@ -98,14 +98,14 @@ async function xlsx(rows){
   assert.match(await f.locator('#su-class').innerText(),/김하늘과 이서준 사이 갈등/);
   await f.locator('#su-class').screenshot({path:path.join(out,'5-class.png')});
   // 7. 자리배치: 갈등 쌍은 짝이 아님
-  await f.evaluate(()=>{goPage('checklist');showFileTab('life','seats');});   // 자리배치는 생활 체크리스트 탭으로 옮겼다 (2026-12-17)
+  await f.evaluate(()=>{goPage('students');showFileTab('people','seats');});   // 자리배치는 학생 관리 탭으로 옮겼다 (2026-12-29)
   await f.locator('#su-seat-panel [data-seat=rows]').fill('2');await f.locator('#su-seat-panel [data-seat=cols]').fill('4');
   await f.locator('[data-seat-make]').click();await f.locator('.su-seat').first().waitFor();
   const grid=await f.evaluate(()=>JSON.parse(localStorage.getItem('tesk-seats')).grid);
   const desk=i=>Math.floor(i/4)*2+Math.floor((i%4)/2);assert.notEqual(desk(grid.indexOf(1)),desk(grid.indexOf(3)));
   await f.locator('#su-seat-panel').screenshot({path:path.join(out,'6-seats.png')});
   // 8. 모바일 폭
-  await page.setViewportSize({width:390,height:900});await f.evaluate(()=>{TeskUnderstanding.setTab('observe');renderFriends();});
+  await page.setViewportSize({width:390,height:900});await f.evaluate(()=>{_setFileTab('rep','observe');goPage('report');});
   const overflow=await f.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);assert.ok(overflow<=1,'가로 스크롤 없음: '+overflow);
   await page.screenshot({path:path.join(out,'7-mobile.png'),fullPage:true});
   assert.deepEqual(errors,[]);

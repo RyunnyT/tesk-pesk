@@ -7,7 +7,9 @@
  'use strict';
 
  // 학년도: 3월에 시작해 이듬해 2월에 끝납니다.
+ /* 날짜를 주지 않으면 「이 반의 올해」. 3월 전에 만든 새 반은 새 학년도, 다시 열어 본 지난 반은 그 반의 학년도 (classYear 는 교사 앱이 채운다) */
  function schoolYear(date){
+  if(date===undefined&&api.classYear){const c=api.classYear()||{};if(c.only)return c.only;return Math.max(schoolYear(new Date()),c.from||0);}
   const d=date instanceof Date?date:new Date(date||Date.now());
   return d.getMonth()+1>=3?d.getFullYear():d.getFullYear()-1;
  }
@@ -229,6 +231,7 @@
  }
  // NEIS 바이트: 한글 3, 줄바꿈 2, 그 밖 1
  function neisBytes(str){let b=0;for(const ch of String(str||'')){b+=ch==='\n'||ch==='\r'?2:ch.charCodeAt(0)>127?3:1;}return b;}
- return {schoolYear,lint,RULES,findSimilar,commonEndings,neisBytes,BANDS,gradeBand,gradeFromClassName,recordFields,
+ const api={classYear:null,schoolYear,lint,RULES,findSimilar,commonEndings,neisBytes,BANDS,gradeBand,gradeFromClassName,recordFields,
   sentences,buildSentenceIndex,findRepeats,MASK,maskName,suggestAreas};
+ return api;
 });

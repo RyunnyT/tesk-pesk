@@ -120,14 +120,17 @@ function renderEconIndicators(){
     save('tesk-econ-snapshots', next);
   }
   const diff = (now, prev) => { if(prev == null) return ''; const d = now - prev; return ' <span style="font-size:10px;color:' + (d >= 0 ? '#15803d' : '#b91c1c') + ';">' + (d >= 0 ? '▲' : '▼') + Math.abs(d).toLocaleString() + '</span>'; };
+  const line = document.getElementById('econ-line');
+  if(line) line.textContent = m.students ? '우리 반 돈 ' + econMoney(m.total) + ' · ' + (m.gini >= 0.6 ? '몇 명에게 아주 많이 몰렸어요' : m.gini >= 0.45 ? '몇 명에게 몰린 편이에요' : '고르게 나뉘어 있어요') : '학생을 등록하면 포인트를 줄 수 있어요.';
+  const own = computeClassMoneyStats(), many = m.deposits + m.stocks > 0;
   const stat = (label, value, sub) => '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);"><div style="font-size:11px;color:var(--sub);">' + label + '</div><div style="font-size:16px;font-weight:900;margin-top:2px;">' + value + '</div>' + (sub ? '<div style="font-size:10.5px;color:var(--sub);margin-top:2px;">' + sub + '</div>' : '') + '</div>';
   const advice = m.gini >= 0.6 ? '돈이 몇 명에게 아주 많이 몰려 있어요. 재산세·예금 한도·경매로 큰돈이 다시 돌게 해 보세요.'
     : m.gini >= 0.45 ? '쏠림이 큰 편이에요. 예금 한도와 재산세를 검토해 보세요.' : '비교적 고르게 나뉘어 있어요.';
-  box.innerHTML = '<div class="card" style="margin:12px 0 16px;"><div class="card-header"><div class="card-title">📊 우리 반 경제 지표</div><span style="font-size:11px;color:var(--sub);">' + (weekAgo ? weekAgo.date + ' 대비' : '매일 기록해 지난주와 비교해요') + '</span></div>'
+  box.innerHTML = '<div class="card" style="margin:12px 0 16px;"><div class="card-header"><div class="card-title">📊 자세한 숫자</div><span style="font-size:11px;color:var(--sub);">' + (weekAgo ? weekAgo.date + ' 대비' : '매일 기록해 지난주와 비교해요') + '</span></div>'
     + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">'
-    + stat('총자산 (현금+예금+주식)', econMoney(m.total) + diff(m.total, weekAgo && weekAgo.total))
-    + stat('현금 통화량', econMoney(m.cash) + diff(m.cash, weekAgo && weekAgo.cash))
-    + stat('예금', econMoney(m.deposits)) + stat('주식 평가액', econMoney(m.stocks))
+    + stat('우리 반 돈', econMoney(m.total) + diff(m.total, weekAgo && weekAgo.total), many ? '현금과 예금, 주식을 더한 값' : '')
+    + (many ? stat('현금', econMoney(m.cash) + diff(m.cash, weekAgo && weekAgo.cash)) + stat('예금', econMoney(m.deposits)) + stat('주식 평가액', econMoney(m.stocks)) : '')
+    + stat('지금까지 준 돈', econMoney(own.issuedMoney)) + stat('학생이 쓴 돈', econMoney(own.studentSpent))
     + stat('자산 중앙값', econMoney(m.median), '최저 ' + m.min.toLocaleString() + ' · 최고 ' + m.max.toLocaleString())
     + stat('상위 10% 비중', m.top10Share + '%', '상위 3명 ' + m.top3Share + '%')
     + stat('지니계수', m.gini.toFixed(2) + ' · ' + EC().giniLabel(m.gini), (weekAgo ? '지난주 ' + Number(weekAgo.gini).toFixed(2) + ' · ' : '') + '0이면 모두 같고 1에 가까울수록 한쪽에 몰려요')
@@ -505,10 +508,10 @@ function seatChartNow(){
   const voids = Array.isArray(raw.voids) ? raw.voids.map(Number).filter(i => i >= 0 && i < rows * cols) : [];
   return {raw, rows, cols, pairDesks: raw.pairDesks !== false, grid, voids};
 }
-/* 자리표가 있는 곳: 생활 체크리스트 → 🪑 자리배치 탭 (2026-12-17 옮김). 경매 카드에서 바로 연다. */
+/* 자리표가 있는 곳: 학생 관리 → 🪑 자리배치 탭 (2026-12-29 옮김). 경매 카드에서 바로 연다. */
 function openSeatChart(){
-  goPage('checklist');
-  showFileTab('life', 'seats');
+  goPage('students');
+  showFileTab('people', 'seats');
 }
 function seatNameOf(n){ const s = (students || []).find(x => String(x.num) === String(n)); return s ? s.name : (n != null ? n + '번' : ''); }
 /* 편집기의 자리표를 자리배치에 저장한다 (자리배치 화면과 같은 문서) */

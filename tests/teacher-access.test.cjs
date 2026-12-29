@@ -45,10 +45,10 @@ test('spoofed role never opens master UI; verified configured master bootstraps'
  const legitimate=await profileFixture(null).run({...teacher,email:master});assert.equal(legitimate.role,'master');assert.equal(legitimate.approved,true);
  const unverified=await profileFixture(null).run({...teacher,email:master,emailVerified:false});assert.equal(unverified.role,'teacher');assert.equal(unverified.approved,false);
 });
-function codeFixture({existingCode=null,owner='teacher',failTxn=false,failPreferences=false}={}){
+function codeFixture({existingCode=null,owner='teacher',failTxn=false,failPreferences=false,profile={lastRoomId:''}}={}){
  const writes=[],notices=[],prefs=[];
  const storage=new Map([['tesk-teacher-uid','spoofed-local-uid']]);
- const c={window:{_fbReady:true,_db:{},_auth:{currentUser:teacher},_fsDoc:(_, ...p)=>p.join('/'),
+ const c={setTimeout:fn=>{fn();},window:{_fbReady:true,_db:{},_teacherProfile:profile,_auth:{currentUser:teacher},_fsDoc:(_, ...p)=>p.join('/'),
   _fsRunTxn:async(_,fn)=>{const pending=[];await fn({get:async ref=>({exists:()=>ref.startsWith('classCodes')?!!existingCode:owner!==undefined,data:()=>ref.startsWith('classCodes')?existingCode:{ownerUid:owner}}),set:(...v)=>pending.push(v)});if(failTxn)throw Error('permission-denied');writes.push(...pending);},
   _fsSetDoc:async(...v)=>{if(failPreferences)throw Error('offline');prefs.push(v);}},
   TESK_ROOM:'room',settings:{classCode:'123456',teacherName:'가상',className:'가상 학급'},
@@ -68,6 +68,9 @@ test('occupied code and foreign/ownerless room never leave partial room metadata
 });
 test('navigation preference failure does not report a committed code as failed',async()=>{
  const f=codeFixture({failPreferences:true});assert.equal(await f.run(),true);assert.equal(f.writes.length,2);
+});
+test('a computer still showing last year class never moves the account back to it',async()=>{
+ for(const [profile,n] of [[{lastRoomId:'room'},1],[{lastRoomId:'new-room'},0],[{loadError:true},0],[null,0]]){const f=codeFixture({profile});assert.equal(await f.run(),true);assert.equal(f.writes.length,2);assert.equal(f.prefs.length,n);}
 });
 test('class code changes require Firebase login, not cached local identity',async()=>{
  const f=codeFixture();f.c.window._auth.currentUser=null;assert.equal(await f.run(),false);assert.equal(f.writes.length,0);

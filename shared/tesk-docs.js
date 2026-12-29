@@ -1,4 +1,4 @@
-/* 공문에서 결과보고서까지의 화면: 공문 올려 사업 만들기, 사업 정보, 문서 만들기, 내기 전 검사(업무 화면) + 교사 도우미 위의 사업 줄.
+/* 공문에서 결과보고서까지의 화면: 공문 올려 사업 만들기, 사업 정보, 문서 만들기, 내기 전 검사(업무 화면) + 「문서 쓰기」 위의 사업 줄.
    계산 = doc-flow.js. 저장은 tesk-work.js 의 사업(info 칸)과 문서 보관함을 그대로 쓴다. */
 (function(root){
 'use strict';
@@ -60,7 +60,7 @@ function jobBox(j){
 }
 const fileExtra=f=>f.type!=='공문'&&A().text(f.id)?`<button type="button" class="ev-link" data-dc-from="${h(f.id)}">정보 가져오기</button>`:'';
 
-/* ── 교사 도우미로 이어 쓰기 ── */
+/* ── 「문서 쓰기」로 이어 쓰기 ── */
 function setKind(){
  const k=planKind(),name=PLAN_KINDS[k],btn=$('pl-btn');if(!btn)return;
  $('pl-in-title').textContent='📋 '+name+' 입력';$('pl-out-title').textContent='📋 생성된 '+name;$('pl-title-label').textContent=name+' 제목 ';if(!btn.disabled)btn.textContent='✨ '+name+' 생성하기';
@@ -89,12 +89,13 @@ async function make(kind,jobId){
  showToast(kind==='report'||kind==='settle'?(wait?`기록과 장부로 초안을 썼어요. 아직 안 산 품의 ${wait}건은 쓴 돈에서 뺐어요.`:'기록과 장부로 초안을 썼어요. 노란 곳을 채워 주세요.'):'사업 정보를 채웠어요. 빠진 것을 더하고 만들어 주세요.');
 }
 
-/* 다른 화면이 만든 초안을 계획·보고서 칸에 연다 (학급경영계획) */
-async function draft(kind,text){
- root.goPage('ai-assist');root.switchAiTab(1);
- if(filled(1)&&!await openAppConfirmModal({title:'새로 쓰기',message:'계획·보고서 칸에 쓰던 글이 있어요. 지우고 새 초안을 넣을까요?',submitText:'새로 채우기'}))return;
- D.jobId='';D.saved={};D.style[1]='';$('pl-kind').value=kind;setKind();setVal('pl-title',text.split('\n')[0]);setVal('pl-content',text.split('\n').slice(2).join('\n'));
- root.TeskAssist.showResult('pl-result',text,{ref:false,lint:[]});root.TeskAssist.saveSoon();bar(true);showToast('기록으로 초안을 썼어요. [확인 필요]를 채워 주세요.');
+/* 다른 화면이 만든 초안을 문서 쓰기에 연다 (학급경영계획, 흐름도의 작년 글). jobId 를 주면 그 사업의 문서로 이어 쓴다 */
+async function draft(kind,text,{jobId='',title='',msg='기록으로 초안을 썼어요. [확인 필요]를 채워 주세요.'}={}){
+ const t={gongmun:0,letter:3}[kind]??1,F1=[['gm-title','gm-content'],['pl-title','pl-content'],[],['lt-title','lt-content']][t];root.goPage('ai-assist');root.switchAiTab(t);
+ if(filled(t)&&!await openAppConfirmModal({title:'새로 쓰기',message:'이 칸에 쓰던 글이 있어요. 지우고 새 초안을 넣을까요?',submitText:'새로 채우기'}))return;
+ root.TeskAssist.TABS[t].fields.forEach(f=>!/^(lt-school|pl-kind)$/.test(f)&&setVal(f,''));
+ D.jobId=job(jobId)?jobId:'';D.saved={};D.style[t]='';if(t===1)$('pl-kind').value=kind;setKind();setVal(F1[0],title||text.split('\n')[0]);if(!title)setVal(F1[1],text.split('\n').slice(2).join('\n'));
+ root.TeskAssist.showResult(RESULT[[0,1,2,3][t]],text,{ref:false,lint:[]});root.TeskAssist.saveSoon();bar(true);showToast(msg);
 }
 
 /* 따라 쓸 지난 문서 */

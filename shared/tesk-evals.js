@@ -22,6 +22,7 @@ function db(){
 }
 function changed(what){
  drawStatus();
+ if(what==='data'&&!silent)refreshStudent();
  if(what==='data'&&document.getElementById('page-home')?.classList.contains('active')){clearTimeout(homeWait);homeWait=setTimeout(()=>root.TeskClass?.renderDay(),300);}
  if(silent||what!=='data'||!host||!document.getElementById('page-evals')?.classList.contains('active'))return;
  // 무언가 적고 있을 때는 다시 그리지 않는다
@@ -42,7 +43,7 @@ const years=()=>[...new Set([R.schoolYear(),ui.year,...db().list('items').map(d=
 const semItems=()=>itemsOf(ui.year).filter(i=>i.sem===ui.sem).sort(E.byOrder);
 const subjectsIn=list=>{const s=[...new Set(list.map(i=>i.subj))];return s.sort((a,b)=>((SUBJECTS.indexOf(a)+99)%99)-((SUBJECTS.indexOf(b)+99)%99));};
 const bank=()=>Object.values(db().get('bank')?.entries||{}).filter(b=>b&&!b.del);
-const textId=()=>'text-'+ui.year+'-'+ui.sem+'-'+String(ui.subj).replace(/[\/.#$\[\]\s]/g,'_');
+const textIdOf=(y,sem,subj)=>'text-'+y+'-'+sem+'-'+String(subj).replace(/[\/.#$\[\]\s]/g,'_'),textId=()=>textIdOf(ui.year,ui.sem,ui.subj);
 function pick(){
  const items=semItems(),subs=subjectsIn(items);
  if(!subs.includes(ui.subj)){ui.subj=subs[0]||'';ui.itemId='';}
@@ -63,8 +64,11 @@ function currentRound(item){
 
 /* ── 틀 ── */
 function mount(el){host=el;render();}
+let looked=false;
 function open(){
  host=document.getElementById('evals-host');if(!host)return;
+ // 새 학년 반을 3월 전에 만들었으면 그 학년도의 1학기부터, 지난 반을 열었으면 그 반의 학년도부터 보인다
+ if(!looked){looked=true;const y=R.schoolYear();if(y!==ui.year){if(y>R.schoolYear(new Date()))ui.sem=1;ui.year=y;}}
  render();
  if(Date.now()-lastPull>60000){lastPull=Date.now();db().pull().then(ok=>{if(!ok)lastPull=0;});}
 }
@@ -354,10 +358,12 @@ async function pasteTable(){
 /* ── 통지표 문장 ── */
 function rowsNow(){
  const items=semItems().filter(i=>i.subj===ui.subj),rounds=allRounds(),saved=db().get(textId())?.entries||{};
- return roster().map(s=>{
-  const made=E.compose(items,rounds,s,{max:ui.max,skipLow:ui.skipLow}),r=saved[s.num],row=r&&E.sameChild(r,s)?r:null;
-  return {s,made,row,text:row?.t||'',stale:!!row?.t&&row.sig!==E.signature(made)};
- });
+ return roster().map(s=>rowFor(s,items,rounds,saved));
+}
+/* 한 학생의 한 과목: 체크로 만든 문장(made)과 저장한 문장(text) */
+function rowFor(s,items,rounds,saved){
+ const made=E.compose(items,rounds,s,{max:ui.max,skipLow:ui.skipLow}),r=saved[s.num],row=r&&E.sameChild(r,s)?r:null;
+ return {s,made,row,text:row?.t||'',stale:!!row?.t&&row.sig!==E.signature(made)};
 }
 function textHtml(){
  const {subs,mine}=pick();
@@ -495,9 +501,65 @@ function bind(){
 /* 못 올린 기록이 있으면 과정평가 화면을 열지 않아도 올린다 */
 root.addEventListener('online',()=>{if(store?.status().pending)store.flush();});
 setTimeout(()=>{try{if(db().status().pending)db().flush();}catch(e){console.warn('과정평가 저장 준비 실패',e);}},8000);
-/* 첫 화면과 종합 보고서가 읽는 창구 */
-const api={items:()=>db().list('items').flatMap(d=>Object.values(d.entries||{})).filter(i=>i&&!i.del&&i.levels),rounds:allRounds,texts:(y,s)=>db().list('text').filter(d=>d.year===y&&Number(d.meta?.sem)===s).map(d=>({subj:d.meta.subj,entries:d.entries||{}})),
+/* ── 「학생 기록」 안의 과목 문장 ── 통지표 문장과 같은 자리(text-…)를 읽고 쓴다. 여기서 고치면 과정평가 화면도 바뀐다 */
+const one={el:null,num:0,old:[],sem:0};
+function mountStudent(el,num,old){Object.assign(one,{el,num,old:old||[],sem:one.sem||E.semOf(new Date())});drawStudent();pull(600000);}
+function refreshStudent(){if(one.el?.offsetParent&&!(document.activeElement?.tagName==='TEXTAREA'&&one.el.contains(document.activeElement)))drawStudent();}
+function oneRow(subj){
+ const y=R.schoolYear(),s=roster().find(x=>x.num===one.num),saved=db().get(textIdOf(y,one.sem,subj))?.entries||{};
+ return s?{...rowFor(s,itemsOf(y).filter(i=>i.sem===one.sem&&i.subj===subj),allRounds(),saved),saved}:null;
+}
+function saveOne(subj,entry){const y=R.schoolYear();put(textIdOf(y,one.sem,subj),{kind:'text',year:y,meta:{sem:one.sem,subj},entries:{[one.num]:entry}});}
+function oneChecks(r){
+ const kids=new Map(roster().map(s=>[String(s.num),s])),entries=Object.entries(r.saved).filter(([n,e])=>e?.t&&kids.has(n)&&E.sameChild(e,kids.get(n))&&n!==String(r.s.num)).map(([n,e])=>({num:Number(n),text:e.t}));
+ return checksHtml(r.text||r.made.text,r.s,r.text?1+entries.filter(e=>e.text.replace(/\s/g,'')===r.text.replace(/\s/g,'')).length:0,entries);
+}
+function drawStudent(){
+ const {el}=one,s=roster().find(x=>x.num===one.num);if(!el||!s)return;
+ const items=itemsOf(R.schoolYear()).filter(i=>i.sem===one.sem).sort(E.byOrder),subs=subjectsIn(items),old=new Map(one.old.map(o=>[o.subj,o])),empty=[],
+  oldHtml=o=>`<details class="sr-fold"><summary>예전 생활기록부에 쓴 글</summary><p>${h(o.text)}</p><button type="button" class="ev-link" data-es-oldcopy="${h(o.subj)}">복사</button>${subs.includes(o.subj)?`<button type="button" class="ev-link" data-es-old="${h(o.subj)}">이 글을 과목 문장으로 쓰기</button>`:''}</details>`,
+  blocks=subs.map(subj=>{
+   const r=oneRow(subj),o=old.get(subj);if(!r.text&&!r.made.text&&!o){empty.push(subj);return '';}
+   const src=r.text?{auto:'체크로 만듦',edit:'고침',ai:'AI로 다듬음'}[r.row.src]||'':'';
+   return `<div class="sr-field" data-subj="${h(subj)}"><div class="sr-field-head"><label>${h(subj)}</label>${src?`<small>${src}</small>`:''}${r.stale?'<small class="ev-warn">만든 뒤에 체크가 바뀌었어요</small>':''}
+    ${r.text&&r.made.text&&(r.stale||r.row.src!=='auto')?`<button type="button" class="ev-link" data-es-make="${h(subj)}">체크로 다시 만들기</button>`:''}${r.row?.prev?.t?`<button type="button" class="ev-link" data-es-prev="${h(subj)}">앞 문장으로</button>`:''}${r.text?`<button type="button" class="ev-link" data-es-copy="${h(subj)}">복사</button>`:''}</div>
+    ${r.text?`<textarea rows="3" data-es-text="${h(subj)}" aria-label="${h(subj)} 문장">${h(r.text)}</textarea>`:r.made.text?`<p class="ev-prev"><small>체크한 내용으로 만들면 이렇게 돼요</small>${h(r.made.text)}</p><button type="button" class="btn btn-sm btn-secondary" data-es-make="${h(subj)}">이 문장 쓰기</button>`:'<p class="sr-dim">아직 체크한 기록이 없어요.</p>'}
+    ${r.text||r.made.text?`<div class="ev-checks">${oneChecks(r)}</div>`:''}${o?oldHtml(o):''}</div>`;}).join(''),
+  rest=one.old.filter(o=>!subs.includes(o.subj));
+ el.innerHTML=`<div class="sr-h"><h3>과목 문장</h3><span class="ev-seg" role="group" aria-label="학기">${[1,2].map(n=>`<button type="button" data-es-sem="${n}" aria-pressed="${n===one.sem}">${n}학기</button>`).join('')}</span></div>
+ <p class="sr-dim">과정평가에서 체크한 내용으로 만들어요. 여기서 고치면 통지표 문장도 같이 바뀌어요.</p>
+ ${subs.length?blocks:`<p class="sr-dim">${one.sem}학기 평가 항목이 아직 없어요.</p>`}
+ ${empty.length?`<p class="sr-dim">체크한 기록이 없는 과목: ${h(empty.join(', '))}</p>`:''}
+ <button type="button" class="ev-link" data-es-go>${subs.length?'과정평가에서 체크하기':'과정평가 항목 만들기'}</button>
+ ${rest.length?`<div class="sr-field"><div class="sr-field-head"><label>예전에 쓴 과목 글</label></div>${rest.map(o=>oldHtml(o).replace('예전 생활기록부에 쓴 글',h(o.subj))).join('')}</div>`:''}`;
+ el.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('esSem' in d){one.sem=Number(d.esSem);return drawStudent();}
+  if('esGo' in d)return api.go(subs.length?'check':'items',items.find(i=>empty.includes(i.subj))?.id);
+  if('esOldcopy' in d)return copy(old.get(d.esOldcopy).text,'글을 복사했어요.');
+  const subj=d.esMake||d.esPrev||d.esCopy||d.esOld,r=subj&&oneRow(subj);if(!r)return;
+  if(d.esCopy)return copy(r.text,'문장을 복사했어요.');
+  if(d.esMake)saveOne(subj,rowOf(r,r.made.text,'auto',true));
+  else if(d.esPrev)saveOne(subj,{...rowOf(r,r.row.prev.t,r.row.prev.src,true),sig:r.row.sig});
+  else{saveOne(subj,rowOf(r,old.get(subj).text,'edit',true));showToast('과목 문장으로 옮겼어요. 예전 글도 그대로 남아 있어요.');}
+  drawStudent();
+ };
+ el.onchange=e=>{
+  const subj=e.target.dataset.esText,r=subj&&oneRow(subj),t=r&&e.target.value.trim();if(!r||t===r.text)return;
+  const {u,...was}=r.row||{};saveOne(subj,{...was,t,src:t===r.made.text?'auto':'edit',sig:r.row?.sig||E.signature(r.made),nm:r.s.name});
+  if(!t)return drawStudent();
+  const box=e.target.closest('.sr-field').querySelector('.ev-checks'),next=oneRow(subj);if(box)box.innerHTML=oneChecks(next);
+ };
+}
+/* 올해 이 학생에게 쓴 과목 문장: [{subj,text}] — 1학기와 2학기를 이어 붙인다 */
+function sentences(num){
+ const s=roster().find(x=>x.num===Number(num)),by=new Map();if(!s)return [];
+ db().list('text').filter(d=>d.year===R.schoolYear()).sort((a,b)=>Number(a.meta?.sem)-Number(b.meta?.sem)).forEach(d=>{const e=d.entries?.[s.num],t=String(e?.t||'').trim();if(t&&E.sameChild(e,s))by.set(d.meta.subj,[by.get(d.meta.subj),t].filter(Boolean).join(' '));});
+ return subjectsIn([...by.keys()].map(subj=>({subj}))).map(subj=>({subj,text:by.get(subj)}));
+}
+/* 첫 화면과 학생 기록이 읽는 창구. texts 의 text 는 저장 이름 t 를 풀어 쓴 것 */
+const api={items:()=>db().list('items').flatMap(d=>Object.values(d.entries||{})).filter(i=>i&&!i.del&&i.levels),rounds:allRounds,texts:(y,s)=>db().list('text').filter(d=>d.year===y&&Number(d.meta?.sem)===s).map(d=>({subj:d.meta.subj,entries:Object.fromEntries(Object.entries(d.entries||{}).map(([n,e])=>[n,{...e,text:e?.t||''}]))})),sentences,
  go(tab,itemId){const i=itemId&&api.items().find(x=>x.id===itemId);if(i){ui.year=i.year;ui.sem=i.sem;ui.subj=i.subj;ui.itemId=i.id;ui.roundId='';ui.brush=null;ui.undo=[];}ui.tab=tab;ui.edit=null;ui.imp=null;root.goPage('evals');}};
 function pull(ms){if(!fsApi()||Date.now()-lastPull<ms)return;lastPull=Date.now();db().pull().then(ok=>{if(!ok)lastPull=0;});}
-root.TeskEvals={api,pull,open,mount,render,store:db,removeStudent:n=>db().removeStudent(n),exportAll:()=>db().exportAll(),restoreAll:d=>db().restoreAll(d),clearLocal:()=>db().clearLocal()};
+root.TeskEvals={api,pull,open,mount,mountStudent,render,store:db,removeStudent:n=>db().removeStudent(n),exportAll:()=>db().exportAll(),restoreAll:d=>db().restoreAll(d),clearLocal:()=>db().clearLocal()};
 })(window);

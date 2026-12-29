@@ -57,6 +57,5 @@
   draw(analysis);document.getElementById('friend-focus-detail')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
  function mountPortfolio(analysis){root.PeerPortfolioUI?.mount(analysis,{roster:students,select});}
- function recordLink(){const box=document.getElementById('record-notes-panel');if(!box||box.querySelector('[data-peer-link]'))return;const b=document.createElement('button');b.className='btn btn-secondary';b.dataset.peerLink='';b.textContent='친구 관계 분석 보기';b.onclick=()=>open(selectedRecordStudent);box.prepend(b);}
- root.PeerTeacher={mount,open,select,recordLink,mountPortfolio};
+ root.PeerTeacher={mount,open,select,mountPortfolio};
 })(window);

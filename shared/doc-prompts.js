@@ -1,4 +1,4 @@
-/* 교사 도우미 문서(공문·계획서·품의·가정통신문) 프롬프트. 화면 값을 읽지 않고 인자로만 받습니다.
+/* 「문서 쓰기」 문서(공문·계획서·품의·가정통신문) 프롬프트. 화면 값을 읽지 않고 인자로만 받습니다.
    (tesk_teacher_v2.html 에서 옮김) */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.DocPrompts=factory();})(typeof window!=='undefined'?window:globalThis,function(){
 'use strict';

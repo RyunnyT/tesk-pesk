@@ -21,7 +21,7 @@ test('올해 자료만 모으고 조심할 자료는 빼 둔다',()=>{
  assert.equal(by(l,'writing:w4').on,false);assert.equal(by(l,'writing:w4').sensitive,'걱정되는 표현');
  assert.equal(by(l,'note:n1').on,true);assert.equal(by(l,'note:n2').on,false);
  assert.equal(by(items({'note:n2':true}),'note:n2').on,true);
- assert.deepEqual(by(l,'writing:w2').areas,['subj_korean','cea_career']);
+ assert.deepEqual(by(l,'writing:w2').areas,['subj_korean','comprehensive','cea_career']);
  assert.deepEqual(by(l,'note:n3').areas,['subj_math']);
  assert.equal(l.filter(i=>i.kind==='exam').length,1);
 });

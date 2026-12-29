@@ -1,4 +1,4 @@
-/* 예산 장부 화면: 업무 화면의 「예산」 탭과, 교사 도우미 품의 화면의 「장부에 올리기」.
+/* 예산 장부 화면: 업무 화면의 「예산」 탭과, 「문서 쓰기」 품의 화면의 「장부에 올리기」.
    계산 = budget-core.js. 저장은 tesk-work.js 의 자리(users/{선생님}/work/budget-<학년도>)를 그대로 쓴다. */
 (function(root){
 'use strict';
@@ -58,7 +58,7 @@ function potHtml(p){
  ${bar(l)}${nums(l)}</div>
  <h3 class="wk-h">품의와 쓴 돈 ${list.length||''}</h3>
  <form class="wk-new bg-new" data-wk-form="bgSpend"><input name="title" placeholder="품의 제목" aria-label="품의 제목" maxlength="100" required><input name="req" data-bg-won inputmode="numeric" placeholder="품의 금액" aria-label="품의 금액(원)" required><button class="btn btn-secondary">직접 적기</button></form>
- ${list.length?list.map(s=>ui.edit===s.id?editHtml(s):spendHtml(s)).join(''):'<p class="wk-dim">교사 도우미의 품의 화면에서 「장부에 올리기」를 누르면 품목까지 들어와요. 에듀파인에 바로 쓴 품의는 여기에 직접 적어 주세요.</p>'}
+ ${list.length?list.map(s=>ui.edit===s.id?editHtml(s):spendHtml(s)).join(''):'<p class="wk-dim">「문서 쓰기」의 품의 화면에서 「장부에 올리기」를 누르면 품목까지 들어와요. 에듀파인에 바로 쓴 품의는 여기에 직접 적어 주세요.</p>'}
  <div class="ev-actions"><button type="button" class="btn btn-secondary" data-bg-xlsx="${h(p.id)}">이 예산 정산표 받기</button><button type="button" class="ev-link danger" data-bg-delpot="${h(p.id)}">예산 지우기</button></div>`;
 }
 function spendHtml(s){
@@ -92,7 +92,7 @@ async function excel(id){
  }catch(e){showToast('⚠️ 엑셀을 만들지 못했어요: '+e.message);}
 }
 
-/* ── 교사 도우미의 품의 화면 ── */
+/* ── 「문서 쓰기」의 품의 화면 ── */
 function pumiBox(){
  const box=document.getElementById('pm-ledger');if(!box||!root.TeskWork)return;
  if(!A().ready())return;

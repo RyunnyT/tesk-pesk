@@ -48,7 +48,7 @@ function collect(input,opts){
  };
  (input.writings||[]).forEach(w=>{
   const body=(w.title||'')+' '+(w.content||'');
-  add('writing',w.id,isoDate(w.dateKey)||isoDate(w.date),w.title||'제목 없음',w.content,['subj_korean',...(/진로|장래|직업|되고\s*싶|나의\s*꿈|내\s*꿈/.test(body)?['cea_career']:[])]);
+  add('writing',w.id,isoDate(w.dateKey)||isoDate(w.date),w.title||'제목 없음',w.content,['subj_korean','comprehensive',...(/진로|장래|직업|되고\s*싶|나의\s*꿈|내\s*꿈/.test(body)?['cea_career']:[])]);
  });
  (input.notes||[]).forEach(n=>{
   const tags=(n.areaTags||[]).filter(a=>allowed.has(a)),found=RecordCheck.suggestAreas(n.text,[...allowed]),guess=tags.length?tags:found.filter((k,i)=>i===0||k==='comprehensive');  // 태그가 없으면 가장 먼저 맞는 영역 하나로 좁힌다
@@ -61,14 +61,16 @@ function collect(input,opts){
  return out.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 }
 
-/* 행동특성은 교사 관찰이 있어야 쓴다. 학생이 글에 스스로 쓴 말만으로 성격을 판단하지 않는다. */
-const NOTE_ONLY=new Set(['comprehensive']);
-const supports=(item,key)=>item.areas.includes(key)&&(!NOTE_ONLY.has(key)||item.kind==='note');
-/* 영역마다 근거가 몇 개인지: [{key,label,count,writing,note,exam}] */
+/* 행동특성은 교사 관찰이 있어야 쓴다. 학생이 글에 스스로 쓴 말은 관찰을 뒷받침할 때만 쓰고, 그것만으로 성격을 판단하지 않는다.
+   supports = 근거로 붙일 수 있는가, leads = 이것만으로 문장을 쓸 수 있는가 */
+const NOTE_LED=new Set(['comprehensive']);
+const supports=(item,key)=>item.areas.includes(key)&&(!NOTE_LED.has(key)||item.kind!=='exam');
+const leads=(item,key)=>supports(item,key)&&(!NOTE_LED.has(key)||item.kind==='note');
+/* 영역마다 근거가 몇 개인지: [{key,label,count,writing,note,exam}]. 문장을 쓸 수 없는 영역은 count 가 0 */
 function coverage(items,fields){
  return (fields||[]).map(f=>{
   const mine=items.filter(i=>i.on&&supports(i,f.key)),n=k=>mine.filter(i=>i.kind===k).length;
-  return {key:f.key,label:f.short||f.label,count:mine.length,writing:n('writing'),note:n('note'),exam:n('exam')};
+  return {key:f.key,label:f.short||f.label,count:mine.some(i=>leads(i,f.key))?mine.length:0,writing:n('writing'),note:n('note'),exam:n('exam')};
  });
 }
 /* AI에 보낼 근거: 켠 것만 번호(E1…)를 붙인다. 이름 가리기는 부르는 쪽에서 mask 로 넘긴다. */
@@ -84,7 +86,7 @@ const stems=t=>new Set((String(t||'').match(/[가-힣]{2,}/g)||[]).map(w=>w.slic
 function weakMatch(sentence,texts){const src=stems(texts.join(' '));return ![...stems(sentence)].some(w=>src.has(w));}
 
 /* AI 응답 {"subj_korean":[{"text":"…","refs":["E1"]}]} → {sentences:{key:[{text,on,weak,sources:[{uid,kind,date,title}]}]},values,dropped}
-   근거 번호가 없거나 그 영역에 쓸 수 없는 근거뿐인 문장은 버린다. */
+   근거 번호가 없거나 그 영역에 쓸 수 없는 근거뿐인 문장, 관찰 없이 학생 글만 붙인 행동특성 문장은 버린다. */
 function normalize(raw,packed,fields){
  const byRef=new Map(packed.map(p=>[p.ref,p])),sentences={},values={};let dropped=0;
  (fields||[]).forEach(f=>{
@@ -94,7 +96,7 @@ function normalize(raw,packed,fields){
    const text=String(x?.text||'').replace(/\s*[\[(]?\bE\d+(?:\s*,\s*E\d+)*\b[\])]?/g,'').replace(/\s+/g,' ').trim();
    if(!text)return;
    const hits=[...new Set((Array.isArray(x.refs)?x.refs:[x.refs]).map(r=>String(r||'').trim().toUpperCase()))].map(r=>byRef.get(r)).filter(p=>p&&supports(p.item,f.key));
-   if(!hits.length||seen.has(text)){dropped++;return;}
+   if(!hits.some(p=>leads(p.item,f.key))||seen.has(text)){dropped++;return;}
    seen.add(text);
    out.push({text,on:true,weak:weakMatch(text,hits.map(p=>p.text)),sources:hits.map(({item})=>({uid:item.uid,kind:item.kind,date:item.date,title:item.title}))});
   });
@@ -103,5 +105,5 @@ function normalize(raw,packed,fields){
  return {sentences,values,dropped};
 }
 const join=list=>(list||[]).filter(s=>s.on&&String(s.text||'').trim()).map(s=>s.text.trim()).join(' ');
-return {KIND,collect,coverage,pack,normalize,join,clip,spread,sensitivity,supports};
+return {KIND,collect,coverage,pack,normalize,join,clip,spread,sensitivity,supports,leads};
 });

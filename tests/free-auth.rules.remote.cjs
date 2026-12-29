@@ -154,6 +154,46 @@ check('legacy anonymous writes quiz summary',D+'pesk-quiz-summary','update',ids.
 check('legacy anonymous cannot write old quiz aggregate',D+'pesk-quiz-progress','update',ids.anon,false,{w:legacy});
 check('owner writes old quiz aggregate',D+'pesk-quiz-progress','update',ids.teacher,true);
 check('owner deletes quiz record',Q,'delete',ids.teacher,true,{old:{value:{}}});
+// 📝 내 연습 문제: 보낸 문제는 교사만 쓰고, 푼 결과는 학생별 문서(practice-번호)에 둔다 — 규칙을 바꾸지 않고 쓰는 자리
+const PR=D+'pesk-quiz-progress/students/practice-1',answer={value:{uid:'acc-a',sheets:{e1:{x:{v:['3'],s:'ok',at:'t'}}}}};
+check('student creates practice result',PR,'create',ids.student,true,{next:answer});
+check('student updates practice result',PR,'update',ids.student,true,{old:answer,next:answer});
+check('student reads practice result',PR,'get',ids.student,true);
+check('legacy anonymous writes practice result',PR,'create',ids.anon,true,{w:legacy,next:answer});
+check('other room student denied practice result',PR,'update',ids.studentB,false,{old:answer,next:answer});
+check('owner reads practice result',PR,'get',ids.teacher,true);
+check('owner deletes practice result',PR,'delete',ids.teacher,true,{old:answer});
+check('student reads sent practice',D+'pesk-practice','get',ids.student,true);
+check('legacy anonymous reads sent practice',D+'pesk-practice','get',ids.anon,true,{w:legacy});
+check('student cannot write sent practice',D+'pesk-practice','update',ids.student,false);
+check('legacy anonymous cannot write sent practice',D+'pesk-practice','create',ids.anon,false,{w:legacy});
+check('owner writes sent practice',D+'pesk-practice','create',ids.teacher,true);
+// 📒 알림장: 글은 교사만 쓰고, 챙김 표시는 학생이 쓰는 자리 한 장(memo-done)
+const MD=D+'pesk-quiz-progress/students/memo-done',mark={value:{m1:{1:true}}};
+check('student writes memo mark',MD,'create',ids.student,true,{next:mark});
+check('student updates memo mark',MD,'update',ids.student,true,{old:mark,next:{value:{m1:{1:true,2:true}}}});
+check('legacy anonymous writes memo mark',MD,'create',ids.anon,true,{w:legacy,next:mark});
+check('other room student denied memo mark',MD,'update',ids.studentB,false,{old:mark,next:mark});
+check('owner updates memo mark',MD,'update',ids.teacher,true,{old:mark,next:mark});
+check('student reads memo',D+'pesk-memo','get',ids.student,true);
+check('legacy anonymous reads memo',D+'pesk-memo','get',ids.anon,true,{w:legacy});
+check('student cannot write memo',D+'pesk-memo','update',ids.student,false);
+check('legacy anonymous cannot write memo',D+'pesk-memo','create',ids.anon,false,{w:legacy});
+check('owner writes memo',D+'pesk-memo','create',ids.teacher,true);
+// 🎒 새 학년 넘기기: 선생님이 자기 이름으로 새 반 자리를 만들고, 자료를 넣고, 내 반 목록은 자기 계정에만 둔다
+const none=world({meta:null}),mine={ownerUid:'teacher',className:'새 반'};
+check('teacher creates own new room','classrooms/room/info/meta','create',ids.teacher,true,{w:none,next:mine});
+check('teacher cannot create a room for another','classrooms/room/info/meta','create',ids.teacher,false,{w:none,next:{ownerUid:'other-teacher'}});
+check('student cannot create a room','classrooms/room/info/meta','create',ids.student,false,{w:none,next:{ownerUid:'stu-a'}});
+check('teacher marks own room as handed over','classrooms/room/info/meta','update',ids.teacher,true,{w:legacy,old:{ownerUid:'teacher'},next:{ownerUid:'teacher',closedAt:'2027-02-10'}});
+check('other teacher cannot mark the room','classrooms/room/info/meta','update',ids.otherTeacher,false,{w:legacy,old:{ownerUid:'teacher'},next:{ownerUid:'teacher',closedAt:'2027-02-10'}});
+for(const key of ['tesk-settings','tesk-students','tesk-accounts','tesk-shop','pesk-deposits','pesk-writing-topic','pesk-quiz-config'])check('teacher fills new room '+key,D+key,'create',ids.teacher,true,{w:legacy,next:{value:{},rev:1}});
+check('teacher fills new room evals','classrooms/room/evals/items-2027','create',ids.teacher,true,{w:legacy});
+check('teacher keeps own class list','users/teacher/work/classes','update',ids.teacher,true,{w:legacy,old:{},next:{entries:{}}});
+check('other teacher cannot read class list','users/teacher/work/classes','get',ids.otherTeacher,false,{w:legacy});
+check('student cannot read class list','users/teacher/work/classes','get',ids.student,false,{w:legacy});
+const me={role:'teacher',approved:true,lastRoomId:'room'};
+check('teacher moves to the new room','users/teacher','update',ids.teacher,true,{w:legacy,old:me,next:{...me,lastRoomId:'new',lastClassCode:'1',lastSchoolCode:'S',lastClassId:'1',lastRoomUpdatedAt:'t'}});
 check('writing rules do not open quiz paths',D+'pesk-avatars/students/1','update',ids.student,false);
 
 // ── 학급 공동 기금 · 경매 (학생이 기부·입찰하며 씀) / 교사 전용 경제 설정 ──

@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- const C=root.TeachingCore,E=C.escape;
+ const C=root.TeachingCore,P=root.PracticeCore,E=C.escape;
  const busy=new Set();let examInputs={},counselFilter='all',counselQuery='',counselDraft=null;
  const dateInput=value=>{const d=String(value||'').match(/^(\d{4})[-.年]\s*(\d{1,2})[-.月]\s*(\d{1,2})/);return d?d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0'):'';};
  const localDate=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
@@ -64,7 +64,44 @@
  function examMatrix(ex){const s=C.examSummary(ex);return '<details><summary>학생 × 문항 한눈에 보기</summary><p>정답·오답은 문항별 결과를 입력한 학생만 표시합니다.</p><div class="teach-scroll"><table><tr><th>학생</th>'+s.questions.map(q=>'<th>'+q.no+'번</th>').join('')+'</tr>'+s.rows.map(r=>'<tr><th>'+E(r.name)+'</th>'+s.questions.map(q=>'<td>'+(!r.took||!r.wrongKnown?'미확인':r.wrongs.includes(q.no)?'오답':'정답')+'</td>').join('')+'</tr>').join('')+'</table></div></details>';}
  function questionEditor(ex){return '<details id="teach-question-editor"><summary>문항 원문·정답·학습 내용 확인 ('+(ex.questions||[]).filter(q=>q.confirmed).length+'/'+ex.totalQ+')</summary><p>AI 정리는 초안입니다. 시험지와 대조한 문항만 ‘확인’을 선택해주세요.</p>'+button('첨부 본문으로 문항 초안 정리','extract')+'<div class="teach-scroll"><table><thead><tr><th>번호</th><th>문항 원문</th><th>정답</th><th>학습 내용</th><th>교사 확인</th></tr></thead><tbody>'+Array.from({length:ex.totalQ},(_,i)=>{const q=(ex.questions||[]).find(q=>q.no===i+1)||{};return '<tr data-question="'+(i+1)+'"><th>'+(i+1)+'</th><td><textarea data-q="text" rows="2" aria-label="'+(i+1)+'번 원문">'+E(q.text||'')+'</textarea></td><td><input data-q="answer" aria-label="'+(i+1)+'번 정답" value="'+E(q.answer||'')+'"></td><td><input data-q="skill" aria-label="'+(i+1)+'번 학습 내용" value="'+E(q.skill||'')+'"></td><td><input data-q="confirmed" type="checkbox" aria-label="'+(i+1)+'번 확인" '+(q.confirmed?'checked':'')+'></td></tr>';}).join('')+'</tbody></table></div>'+button('문항 확인 내용 저장','questions','btn-primary')+'</details>';}
  function readQuestions(ex){return C.questions([...document.querySelectorAll('[data-question]')].map(tr=>({no:Number(tr.dataset.question),...Object.fromEntries([...tr.querySelectorAll('[data-q]')].map(el=>[el.dataset.q,el.type==='checkbox'?el.checked:el.value]))})),ex.totalQ);}
- async function saveExam(ex,patch){const next={...ex,...patch};examResults=await persist('tesk-exams',ex.id,next,JSON.stringify(ex));renderExamDetail(ex.id);}
+ async function saveExam(ex,patch){const next={...ex,...patch};examResults=await persist('tesk-exams',ex.id,next,JSON.stringify(ex));
+  // 학생 화면에 보낸 시험이면 확인한 문제와 결과가 바뀐 만큼 학생 화면도 바꾼다
+  if(next.practiceAt&&!P.sameSheet(sheetOf(ex),sheetOf(next)))try{await putPractice(ex.id,sheetOf(next));}catch(e){showToast('저장했지만 학생 화면은 바꾸지 못했어요. 「다시 보내기」를 눌러 주세요. '+e.message);}
+  renderExamDetail(ex.id);}
+ /* ── 학생 화면의 「내 연습 문제」 ── 계산과 저장 모양은 shared/practice-core.js */
+ const sheetOf=ex=>P.buildSheet(ex,n=>C.studentProgram(ex,n),new Date().toISOString());
+ const dataRef=(...p)=>root._fsDoc(root._db,'classrooms',TESK_ROOM,'data',...p);
+ async function putPractice(id,sheet){
+  if(!root._db||!root._fsRunTxn)throw Error('서버 연결 후 다시 눌러 주세요.');const ref=dataRef(P.KEY);
+  await root._fsRunTxn(root._db,async txn=>{const snap=await txn.get(ref),old=snap.exists()?snap.data().value:null;txn.set(ref,{value:P.putSheet(old,id,sheet),updatedAt:new Date().toISOString()});});
+ }
+ async function sendPractice(ex){
+  if(document.getElementById('teach-question-editor')?.dataset.dirty==='true'||programDirty())throw Error('바꾼 내용을 먼저 저장해주세요.');
+  const sheet=sheetOf(ex);if(!sheet)throw Error('보낼 문제가 없어요. 문제와 정답을 보고 「확인함」에 체크해 저장해주세요.');
+  await putPractice(ex.id,sheet);if(!ex.practiceAt)pulled.set(ex.id,Date.now());/* 막 보냈으니 가져올 결과가 없다 */await saveExam(ex,{practiceAt:sheet.at});const n=Object.keys(sheet.kids).length;
+  showToast(n+'명의 「내 연습 문제」로 보냈어요.');addActivity('시험 연습 문제를 '+n+'명에게 보냄: '+ex.name);
+ }
+ /* 푼 결과 가져오기. 학생마다 문서가 하나라 틀린 문항이 있는 학생 수만큼만 읽는다 */
+ const pulled=new Map();
+ async function pullPractice(id){
+  if(!root._db||!root._fsGetDoc)throw Error('서버 연결 후 다시 눌러 주세요.');
+  const room=TESK_ROOM,ex=examResults.find(e=>e.id===id),nums=Object.keys(sheetOf(ex)?.kids||{}),snaps=await Promise.all(nums.map(n=>root._fsGetDoc(dataRef(...P.RESULT,P.docId(n)))));
+  if(room!==TESK_ROOM)return;const answers=Object.fromEntries(nums.map((n,i)=>[n,snaps[i].exists()?snaps[i].data().value?.sheets?.[id]:null])),now=examResults.find(e=>e.id===id),programs=now&&P.merge(now,answers);
+  pulled.set(id,Date.now());if(!programs)return;
+  // 고치는 중이면 적던 것을 지우지 않는다. 저장하면 화면이 다시 그려지면서 가져온다
+  const open=examDetailId===id&&document.getElementById('teach-programs');
+  if(open&&(programDirty()||document.getElementById('teach-question-editor')?.dataset.dirty==='true')){pulled.delete(id);return showToast('학생이 푼 결과가 새로 왔어요. 바꾼 내용을 저장하면 보여요.');}
+  examResults=await persist('tesk-exams',id,{...now,programs},JSON.stringify(now));if(open)renderExamDetail(id);
+ }
+ /* 학생을 지울 때: 푼 결과와 받은 문제를 함께 지운다 */
+ async function removePracticeStudent(num){
+  const ref=dataRef(P.KEY);
+  await root._fsRunTxn(root._db,async txn=>{
+   const snap=await txn.get(ref),old=snap.exists()?snap.data().value:null;txn.delete(dataRef(...P.RESULT,P.docId(num)));
+   if(!old?.sheets?.some(s=>s.kids?.[num]||s.marks?.[num]))return;
+   const sheets=old.sheets.map(s=>{const kids={...s.kids},marks={...s.marks};delete kids[num];delete marks[num];return {...s,kids,marks};});txn.set(ref,{value:{...old,sheets},updatedAt:new Date().toISOString()});
+  });
+ }
  /* ── 학생별 맞춤 연습: 틀린 문항 확인 → 같은 유형 쌍둥이 문제 → 검토·인쇄 → 풀이 결과 ── */
  let programPick={ex:'',num:null};
  function programCard(ex){
@@ -72,12 +109,36 @@
   const all=(ex.results||[]).map(r=>C.studentProgram(ex,r.num)),withWrong=all.filter(p=>p.items.length);
   if(!all.some(p=>p.row.num===programPick.num))programPick.num=(withWrong[0]||all[0])?.row.num??null;
   const badge=p=>!p.row.took?'미응시·미입력':!p.row.wrongKnown?'오답 번호 미입력':!p.items.length?'오답 없음':'오답 '+p.items.length+' · 문제 '+p.twins.length+(p.ok?' · 맞음 '+p.ok:'')+(p.retry?' · 다시 '+p.retry:'');
-  return '<div class="card" id="teach-programs"><div class="teach-head"><h3>학생별 맞춤 연습</h3><div>'+button('모든 학생 문제 만들기','program-all','btn-primary')+button('모든 학생 연습지 인쇄','program-print-all')+'</div></div><p>학생을 고르면 틀린 문항과, 같은 유형의 쌍둥이 문제를 볼 수 있어요. 같은 문항을 틀린 학생은 같은 문제를 받습니다. AI에는 문항만 보내고 학생 이름은 보내지 않아요.</p><div class="teach-program-students">'+all.map(p=>'<button type="button" data-program-num="'+p.row.num+'" aria-pressed="'+(p.row.num===programPick.num)+'"><b>'+E(p.row.num+'. '+p.row.name)+'</b><small>'+badge(p)+'</small></button>').join('')+'</div>'+(programPick.num==null?'':programPanel(ex,programPick.num))+'</div>';
+  return '<div class="card" id="teach-programs"><div class="teach-head"><h3>학생별 맞춤 연습</h3><div>'+button('모든 학생 문제 만들기','program-all','btn-primary')+button('모든 학생 연습지 인쇄','program-print-all')+'</div></div><p>학생을 고르면 틀린 문항과, 같은 유형의 쌍둥이 문제를 볼 수 있어요. 같은 문항을 틀린 학생은 같은 문제를 받습니다. AI에는 문항만 보내고 학생 이름은 보내지 않아요.</p>'
+   +practiceBox(ex,withWrong)+reviewBox(ex)+'<div class="teach-program-students">'+all.map(p=>'<button type="button" data-program-num="'+p.row.num+'" aria-pressed="'+(p.row.num===programPick.num)+'"><b>'+E(p.row.num+'. '+p.row.name)+'</b><small>'+badge(p)+'</small></button>').join('')+'</div>'+(programPick.num==null?'':programPanel(ex,programPick.num))+'</div>';
+ }
+ const twinItem=t=>({q:t.question,a:t.answer});
+ const MASTERY={ok:['익힘','●'],retry:['다시 연습','▲'],wait:['답 확인하기','？'],doing:['푸는 중','…'],none:['아직','–'],no:['문제 없음','·']};
+ /* 보내기와 누가 익혔는지 */
+ function practiceBox(ex,list){
+  if(!(ex.personalTwins||[]).length)return '';
+  const sheet=sheetOf(ex),kids=Object.keys(sheet?.kids||{}).length,sent=ex.practiceAt;
+  if(!sent)return '<div class="teach-practice"><div><b>학생 화면으로 보내기</b><p>'+(sheet?'확인한 문제 '+sheet.items.length+'개를 '+kids+'명이 받아요. 학생은 「내 연습 문제」에서 풀고, 결과는 여기로 돌아와요.':'문제와 정답을 보고 「확인함」에 체크해 저장하면 학생 화면으로 보낼 수 있어요.')+'</p></div>'+(sheet?button('학생 화면에 보내기','practice-send','btn-primary'):'')+'</div>';
+  const rows=list.map(p=>({p,cells:p.items.map(i=>[i.no,P.mastery(i,ex.programs?.[p.row.num]||{})])})).filter(r=>r.cells.some(c=>c[1]!=='no')),of=(r,k)=>r.cells.some(c=>c[1]===k);
+  const done=rows.filter(r=>r.cells.every(c=>c[1]==='ok'||c[1]==='no')).length,sum=[['익힌 학생',done],['다시 연습할 학생',rows.filter(r=>of(r,'retry')).length],['답을 확인할 학생',rows.filter(r=>of(r,'wait')).length],['아직 안 푼 학생',rows.filter(r=>r.cells.every(c=>c[1]==='none'||c[1]==='no')).length]];
+  return '<div class="teach-practice sent"><div><b>학생 화면에 보냈어요</b><p>'+E(new Date(sent).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}))+' · '+kids+'명이 받았어요. 확인 표시나 결과를 바꾸고 저장하면 학생 화면도 바뀌어요.</p></div><div>'+button('푼 결과 가져오기','practice-pull')+button('다시 보내기','practice-send')+button('거두기','practice-stop')+'</div>'
+   +'<div class="teach-stats">'+sum.map(([l,n])=>'<span>'+l+' <b>'+n+'명</b></span>').join('')+'</div>'
+   +(rows.length?'<div class="teach-scroll"><table class="teach-mastery"><thead><tr><th>학생</th><th>틀린 문항을 익혔나요?</th></tr></thead><tbody>'+rows.map(r=>'<tr><th><button type="button" data-program-num="'+r.p.row.num+'">'+E(r.p.row.num+'. '+r.p.row.name)+'</button></th><td>'+r.cells.map(([no,k])=>'<span class="tm-'+k+'">'+no+'번 <b><i aria-hidden="true">'+MASTERY[k][1]+'</i> '+MASTERY[k][0]+'</b></span>').join('')+'</td></tr>').join('')+'</tbody></table></div>':'')+'</div>';
+ }
+ /* 반 전체 문제를 한 번에 확인한다. 같은 문제를 여러 학생이 받으므로 한 번만 보면 된다 */
+ let reviewOpen=false;
+ function reviewBox(ex){
+  const all=ex.personalTwins||[];if(!all.length)return '';const left=all.filter(t=>!t.reviewed).length;
+  return '<details id="teach-review"'+(reviewOpen?' open':'')+'><summary>만든 문제 한꺼번에 확인하기 <b>'+(left?'남은 문제 '+left+'개':'모두 확인했어요')+'</b></summary>'+all.map(t=>'<div class="teach-program-twin" data-review="'+E(t.id)+'"><small>시험 '+t.sourceNo+'번과 닮은 문제 · '+P.KIND_LABEL[P.shape(twinItem(t)).kind]+'</small><pre>'+E(t.question)+'</pre><pre class="teach-answer"><b>정답 '+E(t.answer)+'</b>\n'+E(t.explanation)+'</pre><label><input type="checkbox" data-review-ok '+(t.reviewed?'checked':'')+'> 문제·정답 확인함</label></div>').join('')+'<div class="teach-head teach-left">'+button('모두 체크','review-all')+button('확인한 것 저장','review-save','btn-primary')+'</div></details>';
+ }
+ function answerLine(ex,num,t){
+  const a=ex.programs?.[num]?.answers?.[t.id];if(!a)return '';const tail={ok:a.v.length>1?'두 번째에 맞음':'한 번에 맞음',again:'한 번 틀림, 한 번 더 풀 수 있어요',retry:'두 번 틀림',wait:'선생님이 확인해 주세요'}[a.s];
+  return '<p class="teach-student-answer'+(a.s==='wait'&&!ex.programs[num].results?.[t.id]?' wait':'')+'">학생 답 <b>'+E(a.v.join(' → '))+'</b> <small>'+tail+'</small></p>';
  }
  function programPanel(ex,num){
   const p=C.studentProgram(ex,num),r=p.row,waiting=p.items.filter(i=>!i.ready).map(i=>i.no+'번');
   const wrongs=r.wrongKnown?(r.wrongs.length?r.wrongs.join(', '):'0'):'';
-  const twin=t=>'<div class="teach-program-twin" data-twin="'+E(t.id)+'"><pre>'+E(t.question)+'</pre><details><summary>정답·풀이</summary><pre>'+E(t.answer+'\n'+t.explanation)+'</pre></details><div class="teach-head teach-left"><label><input type="checkbox" data-twin-reviewed '+(t.reviewed?'checked':'')+'> 문제·정답 확인함</label><label>풀이 결과 <select data-twin-result aria-label="풀이 결과">'+[['','아직'],['ok','맞음'],['retry','다시 연습']].map(([v,l])=>'<option value="'+v+'" '+((p.results[t.id]||'')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></div>';
+  const twin=t=>'<div class="teach-program-twin" data-twin="'+E(t.id)+'"><pre>'+E(t.question)+'</pre>'+answerLine(ex,num,t)+'<details><summary>정답·풀이</summary><pre>'+E(t.answer+'\n'+t.explanation)+'</pre></details><div class="teach-head teach-left"><label><input type="checkbox" data-twin-reviewed '+(t.reviewed?'checked':'')+'> 문제·정답 확인함</label><label>풀이 결과 <select data-twin-result aria-label="풀이 결과">'+[['','아직'],['ok','맞음'],['retry','다시 연습']].map(([v,l])=>'<option value="'+v+'" '+((p.results[t.id]||'')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div></div>';
   return '<div id="teach-program-panel"><h4>'+E(r.num+'. '+r.name)+' · '+E(reviewResult(r))+'</h4><div class="teach-head teach-left"><label>틀린 문항 번호<input id="teach-program-wrongs" placeholder="예: 3, 7 / 없으면 0" value="'+E(wrongs)+'"></label>'+button('틀린 번호 저장','program-wrongs')+'</div>'
    +(waiting.length?'<p class="teach-notice">'+waiting.join(', ')+'은 아직 원문을 확인하지 않아 문제를 만들 수 없어요. 위의 ‘문항 원문·정답·학습 내용 확인’에서 확인을 선택하고 저장해주세요.</p>':'')
    +(!r.wrongKnown?'<p>틀린 번호를 입력하면 이 학생의 연습을 만들 수 있어요.</p>':!p.items.length?'<p>틀린 문항이 없어요.</p>':p.items.map(i=>'<article><h4>'+i.no+'번'+(i.ready?' · '+E(i.q.skill):' · 원문 확인 필요')+'</h4>'+(i.q?.text?'<details><summary>틀린 문항 원문</summary><pre>'+E(i.q.text)+'</pre>'+(i.q.answer?'<p>정답: '+E(i.q.answer)+'</p>':'')+'</details>':'')+(i.twins.length?i.twins.map(twin).join(''):i.ready?'<p>아직 쌍둥이 문제가 없어요.</p>':'')+(i.need&&i.twins.length?'<p class="teach-notice">다시 연습할 문제가 있어요. 문제를 만들면 새 쌍둥이 문제가 이어서 나옵니다.</p>':'')+'</article>').join(''))
@@ -101,11 +162,10 @@
   finally{if(btn?.isConnected)btn.textContent=label;if(made&&examDetailId===ex.id)renderExamDetail(ex.id);}
   showToast(made+'문항의 쌍둥이 문제를 만들었어요. 문제와 정답을 확인해주세요.');
  }
- function saveProgram(ex,num){
-  const rows=[...document.querySelectorAll('#teach-program-panel [data-twin]')],read=(row,sel)=>row.querySelector(sel);
-  const reviewed=new Map(rows.map(row=>[row.dataset.twin,read(row,'[data-twin-reviewed]').checked]));
-  const results=Object.fromEntries(rows.map(row=>[row.dataset.twin,read(row,'[data-twin-result]').value]).filter(([,v])=>v));
-  return saveExam(ex,{personalTwins:ex.personalTwins.map(t=>reviewed.has(t.id)?{...t,reviewed:reviewed.get(t.id)}:t),programs:{...(ex.programs||{}),[num]:{...(ex.programs?.[num]||{}),results}}});
+ function collectProgram(ex,num){
+  const results=Object.fromEntries([...document.querySelectorAll('#teach-program-panel [data-twin]')].map(row=>[row.dataset.twin,row.querySelector('[data-twin-result]').value]).filter(([,v])=>v));
+  const on=new Map([...document.querySelectorAll('#teach-review [data-review]')].map(r=>[r.dataset.review,r.querySelector('[data-review-ok]').checked]));
+  return {personalTwins:ex.personalTwins.map(t=>on.has(t.id)?{...t,reviewed:on.get(t.id)}:t),programs:{...(ex.programs||{}),[num]:{...(ex.programs?.[num]||{}),results}}};
  }
  function saveWrongs(ex,num){
   const old=ex.results.find(r=>r.num===num),results=ex.results.map(r=>r!==old?r:C.examResult({num:r.num,name:r.name,totalQ:ex.totalQ,scoreRaw:r.score!=null&&r.took!==false&&r.scoreSource!=='equal-weight'?r.score:'',wrongRaw:document.getElementById('teach-program-wrongs').value}));
@@ -122,14 +182,19 @@
  }
  function bindPrograms(el,ex){
   const box=el.querySelector('#teach-programs'),num=programPick.num,every=(ex.results||[]).map(r=>r.num);
-  box.addEventListener('change',e=>{if(e.target.matches('[data-twin-reviewed],[data-twin-result]'))box.dataset.dirty='true';});
-  box.querySelectorAll('[data-program-num]').forEach(b=>b.onclick=()=>{if(programDirty()||el.querySelector('#teach-question-editor').dataset.dirty==='true')return showToast('수정한 내용을 먼저 저장해주세요.');programPick.num=Number(b.dataset.programNum);renderExamDetail(ex.id);document.querySelector('[data-program-num="'+programPick.num+'"]')?.focus();});
+  box.addEventListener('change',e=>{if(e.target.matches('[data-twin-reviewed],[data-twin-result],[data-review-ok]'))box.dataset.dirty='true';
+   // 같은 문제의 확인 표시는 두 곳이 같이 움직인다
+   const row=e.target.closest('[data-twin],[data-review]'),id=row?.dataset.twin||row?.dataset.review;if(id&&e.target.type==='checkbox')box.querySelectorAll('[data-twin="'+CSS.escape(id)+'"] [data-twin-reviewed],[data-review="'+CSS.escape(id)+'"] [data-review-ok]').forEach(c=>c.checked=e.target.checked);});
+  box.querySelector('#teach-review')?.addEventListener('toggle',e=>{reviewOpen=e.target.open;});
+  box.querySelectorAll('[data-program-num]').forEach(b=>b.onclick=()=>{if(programDirty()||el.querySelector('#teach-question-editor').dataset.dirty==='true')return showToast('수정한 내용을 먼저 저장해주세요.');programPick.num=Number(b.dataset.programNum);const jump=!!b.closest('.teach-mastery');renderExamDetail(ex.id);document.querySelector('.teach-program-students [data-program-num="'+programPick.num+'"]')?.focus({preventScroll:jump});if(jump)document.getElementById('teach-program-panel')?.scrollIntoView({block:'center'});});
   const editorSaved=()=>{if(el.querySelector('#teach-question-editor').dataset.dirty==='true')throw Error('수정한 문항 내용을 먼저 저장해주세요.');};
-  return {'program-all':b=>run('exam-ai',b,()=>makeTwins(ex,every,b)),'program-make':b=>run('exam-ai',b,()=>makeTwins(ex,[num],b)),'program-save':b=>run('exam-save',b,async()=>{editorSaved();await saveProgram(ex,num);}),'program-wrongs':b=>run('exam-save',b,async()=>{editorSaved();if(programDirty())throw Error('확인·결과를 먼저 저장해주세요.');await saveWrongs(ex,num);}),'program-print':()=>printPrograms(ex,[num]),'program-print-all':()=>printPrograms(ex,every)};
+  return {'practice-send':b=>run('exam-save',b,()=>sendPractice(ex)),'practice-pull':b=>run('exam-pull',b,async()=>{if(programDirty())throw Error('바꾼 내용을 먼저 저장해주세요.');await pullPractice(ex.id);showToast('학생이 푼 결과를 가져왔어요.');}),'practice-stop':b=>run('exam-save',b,async()=>{if(programDirty())throw Error('바꾼 내용을 먼저 저장해주세요.');await putPractice(ex.id,null);await saveExam(ex,{practiceAt:''});showToast('학생 화면에서 거두었어요. 푼 결과는 그대로 남아 있어요.');}),'review-all':()=>box.querySelectorAll('[data-review-ok]').forEach(c=>{if(!c.checked)c.click();}),'review-save':b=>run('exam-save',b,async()=>{editorSaved();await saveExam(ex,collectProgram(ex,num));showToast('확인한 문제를 저장했어요.');}),'program-all':b=>run('exam-ai',b,()=>makeTwins(ex,every,b)),'program-make':b=>run('exam-ai',b,()=>makeTwins(ex,[num],b)),'program-save':b=>run('exam-save',b,async()=>{editorSaved();await saveExam(ex,collectProgram(ex,num));}),'program-wrongs':b=>run('exam-save',b,async()=>{editorSaved();if(programDirty())throw Error('확인·결과를 먼저 저장해주세요.');await saveWrongs(ex,num);}),'program-print':()=>printPrograms(ex,[num]),'program-print-all':()=>printPrograms(ex,every)};
  }
  renderExamDetail=function(id){const ex=examResults.find(e=>e.id===id);if(!ex){examDetailId=null;return renderExam();}const s=C.examSummary(ex),el=document.getElementById('exam-content');el.classList.add('teach-ui');
   el.innerHTML='<div class="teach-head">'+button('목록으로','back')+button('결과 인쇄 / PDF','print')+'</div><div class="card"><h3>'+E(ex.name)+'</h3><p>'+E(ex.subject)+' · '+E(ex.date)+'</p><div class="teach-stats"><span>점수 입력 <b>'+s.scored+'명</b></span><span>평균 <b>'+(s.average==null?'미산출':s.average+'점')+'</b></span><span>문항별 결과 확인 <b>'+s.known+'명</b></span></div><p>미응시·미입력은 평균에서 제외합니다. 점수만으로 오답 원인이나 학생 수준을 정하지 않습니다.</p>'+questionEditor(ex)+'</div><div class="card"><h3>학급 문항별 결과</h3><div class="teach-scroll"><table><tr><th>문항</th><th>학습 내용</th><th>오답 / 결과 확인 학생</th></tr>'+s.questions.map(q=>'<tr><td>'+q.no+'번</td><td>'+E(q.skill||'문항 확인 필요')+'</td><td>'+(q.known?q.wrong+' / '+q.known+'명':'자료 없음')+'</td></tr>').join('')+'</table></div></div><div class="card"><h3>학생별 결과</h3>'+examMatrix(ex)+examTable(ex)+'</div>'+programCard(ex)+'<div class="card"><h3>반 전체 보충 문제와 재확인</h3><p>오답이 있는 문항 중 교사가 원문·정답·학습 내용을 확인한 문항을 최대 10개 사용합니다.</p>'+button('확인한 문항으로 보충 문제 만들기','twins','btn-primary')+'<div id="teach-twins">'+(ex.twinDraft||[]).map(q=>'<article><h4>원래 '+q.sourceNo+'번 연습</h4><pre>'+E(q.question)+'</pre><details><summary>정답·풀이</summary><pre>'+E(q.answer+'\n'+q.explanation)+'</pre></details></article>').join('')+'</div>'+((ex.twinDraft||[]).length?'<label><input id="teach-twin-reviewed" type="checkbox" '+(ex.twinReviewed?'checked':'')+'> 문제·정답·풀이를 직접 확인했습니다.</label>'+button('검토 상태 저장','review')+button('검토한 문제 인쇄','print-twins'):'')+area('보충 지도 후 재확인 기록 (날짜·학생·달라진 풀이)','teach-exam-follow',ex.followUp||'')+button('재확인 기록 저장','follow','btn-primary')+'</div>';
   const editor=el.querySelector('#teach-question-editor');editor.addEventListener('input',()=>editor.dataset.dirty='true');
+  // 보낸 시험을 열면 학생이 푼 결과를 알아서 가져온다 (1분에 한 번까지)
+  if(ex.practiceAt&&root._db&&Date.now()-(pulled.get(id)||0)>60000){pulled.set(id,Date.now());pullPractice(id).catch(e=>console.warn('연습 결과를 가져오지 못함',e));}
   const actions={...bindPrograms(el,ex),back:()=>{examDetailId=null;renderExam();},print:()=>print(ex.name,examTable(ex)),questions:b=>run('exam-save',b,()=>{const questions=readQuestions(ex);return saveExam(ex,{questions,...C.keepPersonalTwins(ex,questions),twinDraft:[],twinReviewed:false});}),follow:b=>run('exam-save',b,()=>saveExam(ex,{followUp:document.getElementById('teach-exam-follow').value})),review:b=>run('exam-save',b,()=>saveExam(ex,{twinReviewed:document.getElementById('teach-twin-reviewed').checked})),'print-twins':()=>{if(!ex.twinReviewed)return showToast('문제·정답·풀이를 확인하고 검토 상태를 저장해주세요.');print(ex.name+' 보충 문제',(ex.twinDraft||[]).map(q=>'<article><h3>'+q.sourceNo+'번 연습</h3><pre>'+E(q.question)+'</pre></article>').join('')+'<div style="break-before:page"><h2>교사용 정답·풀이</h2>'+(ex.twinDraft||[]).map(q=>'<article><b>'+q.sourceNo+'번</b><pre>'+E(q.answer+'\n'+q.explanation)+'</pre></article>').join('')+'</div>');},twins:b=>run('exam-ai',b,async()=>{if(editor.dataset.dirty==='true')throw Error('수정한 문항 내용을 먼저 저장해주세요.');const qs=(ex.questions||[]).filter(q=>q.confirmed&&s.questions.some(x=>x.no===q.no&&x.wrong>0)).slice(0,10);if(!qs.length)throw Error('오답 결과와 확인한 원문이 있는 문항이 필요합니다.');const r=await callTeachAI(C.twinPrompt(ex,qs),{temperature:0.15,maxTokens:7000,allowPartial:false,continueOnLength:false});await saveExam(ex,{twinDraft:C.validateTwins(r,qs),twinReviewed:false});}),extract:b=>run('exam-extract',b,async()=>{if(!ex.paperText?.trim())throw Error('읽어온 시험지 본문이 없습니다. 원문을 직접 입력해주세요.');const before=JSON.stringify(readQuestions(ex)),raw=await callTeachAI(C.instructions+'\n시험 본문에서 번호별 원문을 그대로 추출하고 정답·학습 내용을 초안으로 작성하세요. 읽을 수 없는 문항은 생략하세요. 본문의 [그림]은 읽지 못한 그림 자리이고, [미주 n]은 그 번호 문항의 정답·풀이일 수 있으니 정답 초안에 참고하되 원문에는 넣지 마세요. 출력 {"questions":[{"no":1,"text":"본문의 연속된 원문","answer":"정답 초안","skill":"학습 내용 초안"}]}\nINPUT_JSON\n'+JSON.stringify({totalQ:ex.totalQ,text:ex.paperText}),{temperature:0.1,maxTokens:9000,allowPartial:false,continueOnLength:false});if(before!==JSON.stringify(readQuestions(ex)))throw Error('입력 중 문항이 바뀌었습니다. 다시 실행해주세요.');const qs=C.questions(C.parse(raw).questions.map(q=>({...q,confirmed:false})),ex.totalQ);/* 띄어쓰기·표 칸 구분·그림 표시는 AI가 빼고 옮겨도 같은 원문으로 본다 */const flat=t=>t.replace(/\[그림\]|[\s|]/g,''),source=flat(ex.paperText);for(const q of qs){if(!flat(q.text)||!source.includes(flat(q.text)))throw Error(q.no+'번 인용을 본문에서 확인할 수 없습니다.');}for(const q of qs){const tr=el.querySelector('[data-question="'+q.no+'"]');if(tr.querySelector('[data-q="confirmed"]').checked)continue;for(const k of ['text','answer','skill'])tr.querySelector('[data-q="'+k+'"]').value=q[k];}showToast('초안을 채웠어요. 시험지와 대조한 뒤 확인·저장해주세요.');})};bind(el,actions);
  };
  const feedbackDrafts=new Map();
@@ -252,5 +317,5 @@
  function learningOverview(){return '<details class="card teach-overview"><summary>학생별 글쓰기·시험·상담 한눈에</summary><p>현재 자료의 처리 상태입니다. 학생의 능력이나 위험 등급을 나타내지 않습니다.</p><div class="teach-scroll"><table><tr><th>학생</th><th>글쓰기</th><th>시험</th><th>상담</th></tr>'+students.slice().sort((a,b)=>a.num-b.num).map(s=>{const ws=peskWritingsAll.filter(w=>Number(w.studentNum)===Number(s.num)),ex=examResults.slice().reverse().find(e=>e.results.some(r=>Number(r.num)===Number(s.num))),r=ex?.results.find(r=>Number(r.num)===Number(s.num)),cs=counselRecords.filter(c=>Number(c.studentNum)===Number(s.num));return '<tr><th>'+E(s.name)+'</th><td>'+ws.length+'편 · 고쳐 쓴 글 확인 '+ws.filter(w=>w.needsRevisionReview).length+'편</td><td>'+E(ex?ex.name+' · '+reviewResult(r):'자료 없음')+'</td><td>진행 중 '+cs.filter(c=>counselState(c)!=='closed').length+'건</td></tr>';}).join('')+'</table></div></details>';}
  const wrapPage=(fn,id)=>function(...args){const result=fn(...args),el=document.getElementById(id);if(el&&!el.querySelector('.teach-overview'))el.insertAdjacentHTML('beforeend',learningOverview());return result;};
  renderExam=wrapPage(renderExam,'exam-content');renderWriting=wrapPage(renderWriting,'writing-content');
- root.TeachingUI={persist,saveExam};
+ root.TeachingUI={persist,saveExam,removePracticeStudent};
 })(window);

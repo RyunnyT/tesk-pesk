@@ -28,13 +28,14 @@ const path=require('node:path');
     }
     assert.equal(await frame.locator('#page-workspace #backup-restore-file').count(),1);
     assert.equal(await frame.locator('#writing-entry-content').evaluate(el=>el.tagName),'TEXTAREA');
-    for(const [tab,id] of [['checklist','checklist'],['myroom','myroom']]){
+    for(const [tab,id] of [['checklist','checklist'],['myroom','economy']]){
       await frame.evaluate(tab=>showEconTab(tab),tab);
       assert.equal(await frame.locator('.page.active').getAttribute('id'),'page-'+id);
       assert.equal(await frame.locator(`#econ-panel-${tab}`).isVisible(),true);
     }
     await frame.evaluate(()=>goPage('economy'));
-    for(const tab of ['shop','job','stock','bank','tax','log','assets','report']){
+    for(const [group,tab] of [['store','shop'],['store','auction'],['work','job'],['work','stock'],['work','bank'],['work','tax'],['check','log'],['check','assets'],['check','report'],['check','stats']]){
+      await frame.locator('#econ-group-'+group).click();
       await frame.locator('#econ-tab-'+tab).click();
       assert.equal(await frame.locator('#econ-panel-'+tab).isVisible(),true);
       assert.equal(await frame.locator('#econ-tab-'+tab).getAttribute('aria-selected'),'true');
@@ -71,6 +72,6 @@ const path=require('node:path');
     const duplicateIds=await frame.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id).filter((id,index,all)=>all.indexOf(id)!==index));
     assert.deepEqual(duplicateIds,[]);
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({passed:true,pages:nav.length,economyTabs:8,widths:[1440,390],screenshots:output},null,2));
+    console.log(JSON.stringify({passed:true,pages:nav.length,economyTabs:10,widths:[1440,390],screenshots:output},null,2));
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

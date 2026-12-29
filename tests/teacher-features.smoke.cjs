@@ -15,10 +15,10 @@ const JSZip=require('jszip');
     const check=async(name,fn)=>{await fn();console.log('PASS',name);};
     await check('back, forward, duplicate selection and initial back button',async()=>{
       assert.equal(await frame.locator('.workspace-back').isDisabled(),true);
-      await frame.evaluate(()=>{goPage('friends');goPage('report');goPage('report');});
-      await frame.locator('.workspace-back').click();await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-friends');
+      await frame.evaluate(()=>{goPage('counsel');goPage('report');goPage('report');});
+      await frame.locator('.workspace-back').click();await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-counsel');
       await frame.evaluate(()=>history.forward());await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-report');
-      await frame.evaluate(()=>history.back());await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-friends');
+      await frame.evaluate(()=>history.back());await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-counsel');
       await frame.evaluate(()=>history.back());await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-home');
       assert.equal(await frame.locator('.workspace-back').isDisabled(),true);
     });
@@ -89,7 +89,7 @@ const JSZip=require('jszip');
     await check('report numeric averages, missing evidence and search',async()=>{
       const report=await frame.evaluate(()=>{
         examResults=[{id:'e1',name:'분수',subject:'수학',results:[{num:1,score:'80'},{num:2,score:null}]},{id:'e2',name:'도형',subject:'수학',results:[{num:1,score:'100'}]}];
-        writings=[];peskWritingsAll=[];counselRecords=[];friendData=[];peskSurveyAll={};records={};goPage('report');
+        writings=[];peskWritingsAll=[];counselRecords=[];friendData=[];peskSurveyAll={};records={};_setFileTab('rep','all');goPage('report');
         return {avg:getStudentReport(students[0]).avgExamScore,missing:getStudentReport(students[2]).recommendation,signals:collectStudentSignals(1)};
       });
       assert.equal(report.avg,90);assert.match(report.missing,/자료가 없습니다/);assert.ok(report.signals.fullCtx.some(s=>s.includes('80점')));
@@ -97,15 +97,15 @@ const JSZip=require('jszip');
       await frame.waitForFunction(()=>document.querySelectorAll('[data-report-row]').length===1);
       await frame.locator('#report-search').fill('');
       await frame.waitForFunction(()=>document.querySelectorAll('[data-report-row]').length===students.length);
-      // 표에서 학생을 고르면 오른쪽 상세가 그 학생으로 바뀝니다.
+      // 표에서 학생을 고르면 그 학생의 「학생 한 명」 화면으로 갑니다.
       await frame.locator('[data-report-row="3"]').click();
       await frame.waitForFunction(()=>document.querySelector('.rp-detail-name')?.textContent.trim().startsWith('3.'));
-      // 정렬은 표시 순서만 바꾸고 선택은 유지합니다.
+      assert.equal(await frame.evaluate(()=>repTabOpen('one')&&Number(selectedRecordStudent)),3);
+      await frame.evaluate(()=>{_setFileTab('rep','all');goPage('report');});
       await frame.locator('[data-report-sort="exam"]').click();
       const sorted=await frame.evaluate(()=>[...document.querySelectorAll('[data-report-row]')]
         .map(tr=>{const t=tr.children[1].textContent.trim();return t.startsWith('—')?-1:parseInt(t,10);}));
       assert.deepEqual(sorted,[...sorted].sort((a,b)=>b-a),'시험 평균 내림차순이어야 합니다: '+sorted.join(','));
-      assert.equal(await frame.evaluate(()=>reportPicked),3);
       await frame.locator('[data-report-sort="num"]').click();
       // 칩에 적힌 수와 실제로 남는 행 수가 같아야 합니다.
       for(const key of ['thin','counsel','peer','all']){
@@ -116,7 +116,6 @@ const JSZip=require('jszip');
         }),key);
         assert.equal(rows,chip,`${key} 칩 ${chip}명 / 표 ${rows}행`);
       }
-      assert.equal(await frame.evaluate(()=>document.querySelectorAll('.rp-split').length),1);
       await page.screenshot({path:path.join(output,'reports.png'),animations:'disabled'});
     });
     await check('record draft targets original student, supports review, and detects concurrent edits',async()=>{
@@ -131,17 +130,15 @@ const JSZip=require('jszip');
       await frame.evaluate(()=>{TeskInsights.stageRecordDraft(1,{comprehensive:'다음 초안'},{...records[1].fields});records[1].fields.comprehensive='교사가 나중에 직접 수정';});
       await frame.locator('[data-record-pick="comprehensive"]').check();await frame.locator('#record-apply-draft').click();assert.equal(await frame.evaluate(()=>records[1].fields.comprehensive),'교사가 나중에 직접 수정');
       await page.screenshot({path:path.join(output,'records.png'),animations:'disabled'});
-      await frame.locator('.comp-ex-item').first().click();assert.ok((await frame.locator('#rf-comprehensive').inputValue()).length>10);
+      await frame.locator('#comp-example-fold summary').click();await frame.locator('.comp-ex-item').first().click();assert.ok((await frame.locator('#rf-comprehensive').inputValue()).length>10);
       await frame.evaluate(()=>{callTeachAIJson=window._originalCallJson;});
     });
     await check('record grade bands, checks, masking, batch, history, export and tag hints',async()=>{
-      // 학년군: 예시 학급은 "4학년 2반"이라 3~4학년 영역(실과 없음)이 자동으로 쓰입니다.
+      // 여기서 직접 쓰는 영역은 행동특성·자율동아리·진로 셋입니다. 과목 문장은 과정평가에서만 만듭니다.
       await frame.evaluate(()=>{delete settings.recordGradeBand;Object.keys(records).forEach(k=>delete records[k]);goPage('records');selectRecordStudent(1);});
-      assert.equal(await frame.locator('#rf-subj_practical').count(),0);assert.equal(await frame.locator('#rf-subj_english').count(),1);
-      await frame.evaluate(()=>setRecordGradeBand('1-2'));
-      assert.equal(await frame.locator('#rf-subj_integ_joy').count(),1);assert.equal(await frame.locator('#rf-subj_english').count(),0);
-      await frame.evaluate(()=>setRecordGradeBand(''));
-      assert.equal(await frame.evaluate(()=>RECORD_FIELDS.length),13);
+      assert.equal(await frame.locator('[id^="rf-subj_"]').count(),0);
+      for(const band of ['1-2','5-6','']){await frame.evaluate(b=>setRecordGradeBand(b),band);assert.equal(await frame.evaluate(()=>RECORD_FIELDS.length),3);}
+      assert.deepEqual(await frame.evaluate(()=>[...document.querySelectorAll('.record-textarea')].map(t=>t.id)),['rf-comprehensive','rf-cea_auto_club','rf-cea_career']);
 
       // 지난 학년도 기록 알림과 이름이 다른 기록 알림
       await frame.evaluate(()=>{records[5]={fields:{comprehensive:'작년 기록임.'},notes:[],year:2020,name:'옛학생'};records[2]={fields:{comprehensive:'맡은 일을 끝까지 성실히 수행하는 책임감이 돋보임.'},notes:[],year:RecordCheck.schoolYear(),name:'다른이름'};selectRecordStudent(2);});
@@ -154,25 +151,25 @@ const JSZip=require('jszip');
       // 금지 항목 + 다른 학생과 같은 문장
       await frame.evaluate(()=>{_ensureRecord(1).fields.comprehensive='교내 대회에서 최우수상을 받음. 맡은 일을 끝까지 성실히 수행하는 책임감이 돋보임.';save('tesk-records',records);selectRecordStudent(1);});
       const issues=await frame.locator('#rf-issues-comprehensive').innerText();
-      assert.match(issues,/기재 금지 · 수상 실적/);assert.match(issues,/반복 문장/);assert.match(issues,/2번/);
-      assert.match(await frame.locator('#record-overview-summary').innerText(),/반복 문장 2칸/);
+      assert.match(issues,/쓸 수 없는 내용 · 수상 실적/);assert.match(issues,/반복 문장/);assert.match(issues,/2번/);
+      assert.deepEqual(await frame.evaluate(()=>{const o=recordOverview();return [o.repeats,o.rows[0].cells.map(c=>c.cls),o.all];}),[2,['empty','empty','error'],9]);
 
       // 점검 결과 반영 다듬기: 지시에 점검 항목이 들어가고 이름은 AI로 나가지 않습니다.
       const name=await frame.evaluate(()=>students[0].name),given=name.length>=3?name.slice(1):name;
-      await frame.evaluate(given=>{window._origTeachAI=callTeachAI;_ensureRecord(1).notes=[{id:'n1',date:'2026-09-01',areaTags:['subj_korean'],text:given+'이는 토론에서 근거를 들어 말함'}];save('tesk-records',records);
+      await frame.evaluate(given=>{window._origTeachAI=callTeachAI;_ensureRecord(1).notes=[{id:'n1',date:'2026-09-01',areaTags:['comprehensive'],text:given+'이는 토론에서 근거를 들어 말함'}];save('tesk-records',records);
         callTeachAI=async p=>{window._refinePrompt=p;return '맡은 역할을 끝까지 해내며 친구들과 한 약속을 지킴.';};},given);
       await frame.locator('#rf-fix-comprehensive').click();
       await frame.waitForFunction(()=>records[1]?.aiDraft?.values?.comprehensive);
       const refinePrompt=await frame.evaluate(()=>window._refinePrompt);
       assert.match(refinePrompt,/수상 실적/);assert.ok(!refinePrompt.includes(name));assert.ok(!refinePrompt.includes(given+'이는'));
-      await frame.evaluate(()=>{callTeachAIJson=async p=>{window._draftPrompt=p;return {subj_korean:[{text:'토론 수업에서 근거를 들어 의견을 말함.',refs:['E1','E2','E3']}]};};});
+      await frame.evaluate(()=>{callTeachAIJson=async p=>{window._draftPrompt=p;return {comprehensive:[{text:'토론 수업에서 근거를 들어 의견을 말함.',refs:['E1','E2','E3']}]};};});
       await frame.evaluate(()=>{delete records[1].aiDraft;return TeskInsights.generateRecords(false);});
       const draftPrompt=await frame.evaluate(()=>window._draftPrompt);
       assert.ok(!draftPrompt.includes(name));assert.ok(draftPrompt.includes('○○이는'));
 
       // 여러 학생 초안: 근거가 없는 학생은 AI를 부르지 않고, 검토 대기 초안은 덮어쓰지 않습니다.
-      const batch=await frame.evaluate(async()=>{let calls=0;callTeachAIJson=async()=>{calls++;return {subj_math:[{text:'분수의 크기를 그림으로 비교하여 설명함.',refs:['E1','E2']}]};};
-        _ensureRecord(3).notes=[{id:'n3',date:'2026-09-02',areaTags:['subj_math'],text:'분수 크기 비교를 설명함'}];
+      const batch=await frame.evaluate(async()=>{let calls=0;callTeachAIJson=async()=>{calls++;return {comprehensive:[{text:'모둠 친구에게 푸는 방법을 차근차근 설명함.',refs:['E1','E2']}]};};
+        _ensureRecord(3).notes=[{id:'n3',date:'2026-09-02',areaTags:['comprehensive'],text:'모둠 친구에게 푸는 방법을 설명함'}];
         const res=await TeskInsights.generateRecordsBatch([1,3,4],false);return {calls,res:res.map(r=>r.status)};});
       assert.deepEqual(batch.res,['skip','ok','skip']);assert.equal(batch.calls,1);
 
@@ -181,15 +178,19 @@ const JSZip=require('jszip');
       await frame.locator('#record-history-panel button').first().click();await frame.locator('#app-form-submit').click();
       assert.match(await frame.evaluate(()=>records[1].fields.comprehensive),/최우수상/);
 
-      // 반 전체 CSV: 현재 학년군 열만, 이름이 맞는 기록만
-      const [download]=await Promise.all([page.waitForEvent('download'),frame.evaluate(()=>exportClassRecordsCsv())]);
-      const csv=fs.readFileSync(await download.path(),'utf8');
-      assert.match(csv,/"영어"/);assert.ok(!csv.includes('"실과"'));assert.match(csv,/최우수상/);
+      // 반 전체 엑셀: 이름이 맞는 기록만, 예전에 쓴 과목 글도 빠지지 않습니다.
+      await frame.evaluate(()=>{_ensureRecord(1).fields.subj_music='예전에 쓴 음악 글임.';});
+      const [download]=await Promise.all([page.waitForEvent('download'),frame.evaluate(()=>{exportClassRecordsXlsx();})]);
+      assert.match(download.suggestedFilename(),/\.xlsx$/);
+      const sheet=await (await JSZip.loadAsync(fs.readFileSync(await download.path()))).file('xl/worksheets/sheet1.xml').async('string');
+      assert.match(sheet,/행동특성 및 종합의견/);assert.match(sheet,/최우수상/);assert.match(sheet,/예전에 쓴 음악 글임/);
 
       // 누가 기록 태그 추천
-      await frame.locator('#note-text-inp').fill('분수 문제를 친구에게 설명해 줌');
-      await frame.waitForFunction(()=>document.querySelector('input.note-input-tag[value="subj_math"]')?.checked);
+      await frame.locator('#note-text-inp').fill('학급 회의에서 친구 의견을 끝까지 들음');
+      await frame.waitForFunction(()=>document.querySelector('input.note-input-tag[value="cea_auto_club"]')?.checked);
       assert.equal(await frame.locator('input.note-input-tag[value="comprehensive"]').isChecked(),true);
+      // 다른 기기에서 자료가 와서 화면을 다시 그려도 적던 글은 남습니다.
+      await frame.evaluate(()=>renderRecords());assert.equal(await frame.locator('#note-text-inp').inputValue(),'학급 회의에서 친구 의견을 끝까지 들음');
       await frame.evaluate(()=>{callTeachAI=window._origTeachAI;callTeachAIJson=window._originalCallJson;toggleRecordHistory(false);});
       await page.screenshot({path:path.join(output,'records-checks.png'),animations:'disabled'});
     });
@@ -259,6 +260,7 @@ const JSZip=require('jszip');
         put('pesk-quiz-progress',{1:{xp:3},2:{xp:4}});
         put('pesk-quiz-progress/students/1',{xp:5});put('pesk-quiz-progress/students/2',{xp:6});
         put('pesk-quiz-summary',{1:{daily:{}},2:{daily:{}}});
+        put('pesk-quiz-progress/students/practice-1',{sheets:{}});put('pesk-quiz-progress/students/practice-2',{sheets:{}});put('pesk-practice',{sheets:[{id:'e',at:'a',items:[],kids:{1:['x'],2:['x']},marks:{1:{}}}]});
         put('pesk-purchase-log',[{studentNum:1,type:'shop_buy',delta:-5},{studentNum:2,type:'shop_buy',delta:-3}]);
         put('pesk-deposits',{1:[{amount:10}],2:[{amount:20}]});
         records[1]={fields:{comprehensive:'삭제될 기록임.'},notes:[],year:RecordCheck.schoolYear(),name:students[0].name};
@@ -270,10 +272,10 @@ const JSZip=require('jszip');
       const del1=frame.evaluate(()=>deleteStudent(1));await confirmNext();await del1;
       const after=await frame.evaluate(()=>{const g=k=>window._memStore.get('classrooms/'+TESK_ROOM+'/data/'+k)?.value;
         const ex=examResults.find(e=>e.id==='exdel');
-        return {roster:g('tesk-students').map(s=>s.num),check:Object.keys(g('pesk-checklists')['2026-09-01'].c1),quiz:Object.keys(g('pesk-quiz-progress')),quizDocs:[1,2].filter(n=>g('pesk-quiz-progress/students/'+n)),quizSummary:Object.keys(g('pesk-quiz-summary')),log:g('pesk-purchase-log').length,dep:Object.keys(g('pesk-deposits')),
+        return {roster:g('tesk-students').map(s=>s.num),check:Object.keys(g('pesk-checklists')['2026-09-01'].c1),quiz:Object.keys(g('pesk-quiz-progress')),quizDocs:[1,2].filter(n=>g('pesk-quiz-progress/students/'+n)),quizSummary:Object.keys(g('pesk-quiz-summary')),practice:[1,2].filter(n=>g('pesk-quiz-progress/students/practice-'+n)),sent:Object.keys(g('pesk-practice').sheets[0].kids),log:g('pesk-purchase-log').length,dep:Object.keys(g('pesk-deposits')),
           rec:!!records[1],exNums:ex.results.map(r=>r.num),avg:ex.avgScore,aw:Object.keys(challengeAwards).filter(k=>k.startsWith('manual:ch1')),local:students.some(s=>Number(s.num)===1)};});
       assert.ok(!after.roster.includes(1));assert.ok(after.roster.includes(30));assert.ok(!after.local);
-      assert.deepEqual(after.check,['2']);assert.deepEqual(after.quiz,['2']);assert.deepEqual(after.quizDocs,[2]);assert.deepEqual(after.quizSummary,['2']);assert.equal(after.log,1);assert.deepEqual(after.dep,['2']);
+      assert.deepEqual(after.check,['2']);assert.deepEqual(after.quiz,['2']);assert.deepEqual(after.quizDocs,[2]);assert.deepEqual(after.quizSummary,['2']);assert.deepEqual(after.practice,[2]);assert.deepEqual(after.sent,['2']);assert.equal(after.log,1);assert.deepEqual(after.dep,['2']);
       assert.equal(after.rec,false);assert.deepEqual(after.exNums,[2]);assert.equal(after.avg,100);assert.deepEqual(after.aw,['manual:ch1:11']);
       // 2) 한 단계라도 실패하면 학생을 명단에서 빼지 않습니다.
       await frame.evaluate(()=>window._failKeys.add('pesk-deposits'));

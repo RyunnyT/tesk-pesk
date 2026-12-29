@@ -26,6 +26,11 @@
 <script src="rpg-monsters.js?v=20261009fail1"></script>
 <script src="boss-sprites.js"></script>
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
+<script src="shared/writing-material.js?v=20261229wm1"></script>
+<script src="shared/practice-core.js?v=20261229pr1"></script>
+<script src="shared/pesk-practice.js?v=20261229pr1"></script>
+<script src="shared/memo-core.js?v=20261229mm1"></script>
+<script src="shared/pesk-memo.js?v=20261229mm1"></script>
 <script src="shared/pesk-quiz-store.js?v=20261228ex1"></script>
 <script src="shared/pesk-arca-store.js?v=20261118arca1"></script>
 <script src="shared/hero-analytics.js?v=20261223twin1"></script>
@@ -484,7 +489,7 @@ html,body{min-height:100vh;font-family:'Pretendard','Geist',sans-serif;
 .writing-form input,.writing-form textarea{
   width:100%;padding:11px 14px;
   border:1.5px solid var(--border);border-radius:12px;
-  font-size:13px;font-family:inherit;
+  font-size:15px;font-family:inherit;
   background:var(--bg);color:var(--text);
   outline:none;margin-bottom:10px;resize:vertical;
 }
@@ -532,16 +537,75 @@ html,body{min-height:100vh;font-family:'Pretendard','Geist',sans-serif;
   padding:13px 14px;margin-bottom:14px;}
 .w-topic.done{background:var(--card);border-color:var(--border);}
 .w-topic-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
-.w-topic-tag{font-size:11px;font-weight:800;color:var(--pesk);}
+.w-topic-tag{font-size:12.5px;font-weight:800;color:var(--pesk);}
 .w-topic.done .w-topic-tag{color:var(--sub);}
-.w-topic-done{font-size:11px;font-weight:800;color:var(--tesk-m,#2d7a47);}
-.w-topic-title{font-size:15px;font-weight:900;line-height:1.45;color:var(--text);}
-.w-topic-guide{font-size:12px;color:var(--sub);line-height:1.65;margin-top:6px;white-space:pre-wrap;}
+.w-topic-done{font-size:12.5px;font-weight:800;color:var(--tesk-m,#2d7a47);}
+.w-topic-title{font-size:17px;font-weight:900;line-height:1.45;color:var(--text);}
+.w-topic-guide{font-size:14px;color:var(--sub);line-height:1.65;margin-top:6px;white-space:pre-wrap;}
 .w-topic-go{margin-top:11px;width:100%;padding:11px;border-radius:11px;border:none;cursor:pointer;
   background:var(--pesk);color:#fff;font-size:13px;font-weight:800;font-family:inherit;}
 .w-topic.done .w-topic-go{background:var(--card);color:var(--pesk);border:1.5px solid var(--pesk);}
 .w-topic-badge{display:inline-block;font-size:10px;font-weight:800;color:var(--pesk);
   background:var(--pesk-l,#eef3ff);border-radius:99px;padding:2px 7px;}
+/* 📝 내 연습 문제 */
+.pp-sheet{margin-bottom:22px;}
+.pp-sheet h3{margin:0;font-size:18px;}
+.pp-sum{margin:4px 0 12px;font-size:14.5px;color:var(--sub);}
+.pp-item{margin-bottom:12px;padding:16px 18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow-sm);scroll-margin:80px;}
+.pp-item:focus{outline:none;}
+.pp-item.done{padding:0 18px;box-shadow:none;}
+.pp-item.done[open]{padding-bottom:16px;}
+.pp-item.done>summary{min-height:52px;cursor:pointer;list-style:none;}
+.pp-item.done>summary::-webkit-details-marker{display:none;}
+.pp-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;}
+.pp-no{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pesk);color:#fff;font-weight:800;font-size:15px;}
+.pp-badge{padding:3px 10px;border-radius:10px;font-size:13.5px;font-weight:800;background:#eef1f6;color:#3b4657;}
+.pp-badge.ok{background:#dcf3e4;color:#17603a;}
+.pp-badge.retry,.pp-badge.again{background:#ffe9d6;color:#83400a;}
+.pp-badge.wait{background:#fff2cc;color:#6b4a00;}
+.pp-short{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--sub);}
+.pp-q,.pp-note,.pp-sol{word-break:keep-all;}
+.pp-q{margin:12px 0;font-size:17px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;}
+.pp-mine{margin:8px 0;font-size:15px;color:var(--sub);}
+.pp-mine b{color:var(--text);font-size:16px;margin-left:4px;}
+.pp-note{margin:8px 0;padding:10px 14px;border-radius:12px;background:#fff4e6;color:#7a3f07;font-size:15px;line-height:1.6;}
+.pp-note.good{background:#e5f6ec;color:#17603a;}
+.pp-picks{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px;}
+.pp-picks legend{padding:0 0 6px;font-size:14px;color:var(--sub);}
+.pp-picks label{display:flex;align-items:center;gap:12px;min-height:50px;padding:10px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:16.5px;line-height:1.5;cursor:pointer;}
+.pp-picks input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--pesk);}
+.pp-picks label:has(input:checked){border-color:var(--pesk);background:var(--pesk-l,#eef3ff);}
+.pp-num{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;}
+.pp-num input,.pp-item textarea{padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:18px;}
+.pp-num input{width:min(220px,55vw);}
+.pp-item textarea{width:100%;box-sizing:border-box;font-size:16.5px;line-height:1.7;resize:vertical;}
+.pp-tip{margin:6px 0 0;font-size:13.5px;color:var(--sub);}
+.pp-go{margin-top:12px;font-size:16px;min-height:50px;}
+.pp-sol{margin-top:10px;padding:12px 16px;border-radius:12px;background:var(--bg);font-size:16px;line-height:1.7;}
+.pp-sol p{margin:4px 0 0;font-size:15px;white-space:pre-wrap;}
+.pp-more{margin-top:10px;font-size:14px;}
+.pp-more summary{cursor:pointer;padding:6px 0;color:var(--sub);}
+.wm-read{margin:10px 0 0;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);}
+.writing-form .wm-read{margin:0 0 14px;background:#f8fafc;}
+.wm-kind{font-size:12.5px;font-weight:800;color:var(--sub);margin-bottom:6px;}
+.wm-read b{display:block;font-size:16px;line-height:1.5;}
+.wm-read small{display:block;font-size:12.5px;color:var(--sub);}
+.wm-read p{margin:8px 0 0;font-size:15.5px;line-height:1.9;white-space:pre-wrap;word-break:keep-all;}
+.wm-kind+p{margin-top:0;}
+.wm-read a{display:inline-block;margin-top:10px;padding:8px 0;font-size:14px;font-weight:700;color:var(--pesk);}
+/* 쓰는 동안에는 읽을거리가 글쓰기 칸 위에만 보인다 (주제 카드와 두 번 나오지 않게) */
+#panel-writing:has(#writing-form-wrap:not([style*="none"]) .wm-read) .w-topic :is(.wm-read,.w-topic-go){display:none;}
+.writing-form .pesk-btn{white-space:nowrap;}
+.wg-part{border:0;margin:0 0 16px;padding:0;min-width:0;}
+.wg-part legend{padding:0;font-size:16px;font-weight:800;color:var(--text);}
+.wg-part p{word-break:keep-all;margin:4px 0 8px;font-size:14px;line-height:1.6;color:var(--sub);}
+.wg-part textarea{font-size:15.5px;line-height:1.8;margin-bottom:0;min-height:0;}
+.wg-picks{display:grid;gap:8px;margin:8px 0;}
+.writing-form .wg-pick{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);font-size:15.5px;line-height:1.5;cursor:pointer;}
+.writing-form .wg-pick input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--pesk);}
+.wg-fixed{margin:6px 0 0;padding:12px 14px;border-radius:12px;background:var(--pesk-l,#eef3ff);font-size:15.5px;font-weight:700;}
+.wg-pick:has(input:checked){border-color:var(--pesk);background:var(--pesk-l,#eef3ff);font-weight:700;}
+.wg-pick:focus-within{outline:2px solid var(--pesk);outline-offset:2px;}
 .writing-item .w-meta{font-size:11px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 .writing-item .w-feedback{
   margin-top:12px;padding:14px;border-radius:12px;
@@ -976,6 +1040,7 @@ function applyFeatureUI(){
   if(!peskFeatures.arcaBeta) closeArca();
   ['tab-hero','more-tab-hero'].forEach(id => { const el = document.getElementById(id); if(el){ el.style.display = peskFeatures.heroBeta ? '' : 'none'; el.classList.toggle('wlocked', !!peskFeatures.heroBeta && writeFirstLocked()); } });
   if(!peskFeatures.heroBeta) closeHero(); else { heroCatchUpOnce(); heroUnitsPush(); }
+  window.PeskPractice?.menu();   // 📝 연습 문제는 받은 것이 있을 때만
   // 더보기 안이 모두 꺼졌으면 더보기 버튼도 숨긴다
   const anyMore = !!document.querySelector('#bottom-more-menu .bottom-more-item:not([style*="display: none"])');
   ['tab-more','bottom-tab-more'].forEach(id => { const el = document.getElementById(id); if(el) el.style.display = anyMore ? '' : 'none'; });
@@ -1449,7 +1514,9 @@ function loadWritingDraft(){
       title: parsed?.title || '',
       content: parsed?.content || '',
       open: !!parsed?.open,
-      editId: parsed?.editId || ''
+      editId: parsed?.editId || '',
+      topic: parsed?.topic || '',
+      guide: parsed?.guide || null
     };
   }catch(_e){
     writingDraft = { title:'', content:'', open:false, editId:'' };
@@ -1467,6 +1534,7 @@ function captureWritingDraftFromDom(){
   const contentEl = document.getElementById('w-content-inp');
   if(titleEl) writingDraft.title = titleEl.value || '';
   if(contentEl) writingDraft.content = contentEl.value || '';
+  captureGuidedWriting();
   const formWrap = document.getElementById('writing-form-wrap');
   if(formWrap) writingDraft.open = formWrap.style.display !== 'none';
   saveWritingDraft();
@@ -2181,6 +2249,7 @@ function renderDashboard(){
     + '<div id="panel-stock" style="display:none">' + bankHtml + '</div>'
     + '<div id="panel-checklist" style="display:none">' + checklistHtml + '</div>'
     + '<div id="panel-links" style="display:none">' + classLinksPanelHtml() + '</div>'
+    + '<div id="panel-practice" style="display:none">' + PeskPractice.html() + '</div>'
 
     + '<div style="text-align:center;margin-top:16px;">'
     + '<button onclick="logout()" style="font-size:11px;color:var(--hint);background:none;border:none;cursor:pointer;font-family:inherit;">🚪 로그아웃</button>'
@@ -2188,6 +2257,7 @@ function renderDashboard(){
     + '</div>'
     + '<div class="bottom-more-menu" id="bottom-more-menu">'
     + '<button class="bottom-more-item" id="more-tab-hero" style="display:none" onclick="openHero()"><span class="mi">🗡️</span><span>용사(베타)</span></button>'
+    + '<button class="bottom-more-item" id="more-tab-practice" style="display:none" onclick="showTab(\'practice\')"><span class="mi">📝</span><span>연습 문제</span></button>'
     + '<button class="bottom-more-item" id="more-tab-myroom" onclick="showTab(\'myroom\')"><span class="mi">🧍</span><span>마이룸</span></button>'
     + '<button class="bottom-more-item" id="more-tab-counsel" onclick="showTab(\'counsel\')"><span class="mi">💬</span><span>상담</span></button>'
     + '<button class="bottom-more-item" id="more-tab-stock" onclick="showTab(\'stock\')"><span class="mi">🏦</span><span>학급은행</span></button>'
@@ -2848,6 +2918,8 @@ function buildTodayTasks(me){
     tasks.push({icon:'✍️', go:"showTab('writing')", hot:writeFirstLocked(), title:'오늘의 글쓰기',
       desc:(writeFirstLocked() ? '🔒 오늘 글을 내면 다른 메뉴가 열려요' : '아직 오늘 글을 쓰지 않았어요') + due});
   }
+  // 📝 내 연습 문제 — 시험에서 틀린 문제와 닮은 문제 (shared/pesk-practice.js)
+  const practice = window.PeskPractice?.todayTask(); if(practice) tasks.push(practice);
   const fresh = unseenFeedbackWritings();
   if(fresh.length) tasks.push({icon:'✉️', go:"showTab('writing')", hot:true, title:'새 피드백 ' + fresh.length + '개', desc:'선생님이 내 글에 피드백을 보내주셨어요.'});
   const anthReq = (peskWritings || []).filter(w => w.anthology?.status === 'student-review');
@@ -2913,7 +2985,7 @@ function buildTodayPanel(me){
     + '<div class="today-quote-foot"><span id="quote-author">— ' + escHtml(q.author) + '</span>'
     + '<button type="button" onclick="refreshQuote()">🔄 다른 명언</button></div>'
     + '</div>';
-  return '<div class="today-panel">' + head + '<div class="today-list">' + banner + cards + '</div>' + '<div id="class-links-home">' + classLinksHomeHtml() + '</div>' + quote + '</div>';
+  return '<div class="today-panel">' + head + '<div class="today-list">' + (window.PeskMemo?.homeHtml() || '') + banner + cards + '</div>' + '<div id="class-links-home">' + classLinksHomeHtml() + '</div>' + quote + '</div>';
 }
 
 /* 할 일 카드와 머리말만 다시 그린다 (명언은 그대로 둔다). 홈을 보고 있을 때만 */
@@ -3508,7 +3580,8 @@ function buildWritingFormHtml(){
     + '<div style="font-size:12px;font-weight:800;color:var(--pesk);margin-bottom:10px;">' + (isEditing ? '✍️ 제출글 수정' : '✍️ 글쓰기 제출') + '</div>'
     + (isEditing ? '<div style="font-size:11px;color:var(--sub);line-height:1.5;margin-bottom:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:9px 10px;">선생님이 읽은 뒤에도 고쳐 쓸 수 있어요. 저장하면 수정 전 글을 보관하고 선생님이 새 글을 다시 확인해요. 기존 피드백도 남아 있어요.</div>' : '')
     + '<input id="w-title-inp" placeholder="글 제목을 입력하세요" value="' + escHtml(writingDraft.title||'') + '" oninput="updateWritingDraftField(\'title\',this.value)" />'
-    + '<textarea id="w-content-inp" placeholder="여기에 글을 써주세요. 선생님이 읽고 피드백을 보내드려요." oninput="updateWritingDraftField(\'content\',this.value)">' + escHtml(writingDraft.content||'') + '</textarea>'
+    + (writingDraft.guide ? guidedWritingHtml(writingDraft.guide)
+      : '<textarea id="w-content-inp" placeholder="여기에 글을 써주세요. 선생님이 읽고 피드백을 보내드려요." oninput="updateWritingDraftField(\'content\',this.value)">' + escHtml(writingDraft.content||'') + '</textarea>')
     + '<div style="display:flex;gap:8px;">'
     + '<button class="pesk-btn primary" style="margin:0;" onclick="submitPeskWriting()">' + (isEditing ? '수정 저장하기' : '제출하기 📤') + '</button>'
     + '<button class="pesk-btn secondary" style="margin:0;width:auto;padding:12px 16px;" onclick="cancelWritingForm()">취소</button>'
@@ -3606,36 +3679,74 @@ function buildWritingDutyBanner(){
 function _applyWritingTopic(raw){
   const t = (raw && typeof raw === 'object') ? raw : null;
   writingTopic = (t && t.active !== false && String(t.title||'').trim())
-    ? {title: String(t.title).trim(), guide: String(t.guide||'').trim(), updatedAt: t.updatedAt || ''}
+    ? {title: String(t.title).trim(), guide: String(t.guide||'').trim(), material: window.WritingMaterial?.forStudent(t.material) || null, updatedAt: t.updatedAt || ''}
     : null;
 }
 /* 이 주제로 이미 낸 글이 있는지 — 같은 주제를 두 번 쓰라고 재촉하지 않기 위해 */
-function _wroteThisTopic(){
-  if(!writingTopic) return false;
-  return peskWritings.some(w => String(w.topic||'').trim() === writingTopic.title);
+function _myTopicWriting(){
+  if(!writingTopic) return null;
+  return peskWritings.find(w => recordBelongsToMe(w) && String(w.topic||'').trim() === writingTopic.title) || null;
+}
+/* 읽을거리: 기사 요약이나 상황 이야기. 주제 카드와 글쓰기 칸 위에 같이 보인다 */
+function writingMaterialHtml(m){
+  if(!m) return '';
+  if(m.type === 'news') return '<div class="wm-read"><div class="wm-kind">📰 신문 기사</div>'
+    + '<b>' + escHtml(m.headline) + '</b>' + (m.source ? '<small>' + escHtml(m.source) + '</small>' : '')
+    + (m.summary ? '<p>' + escHtml(m.summary) + '</p>' : '')
+    + (m.url ? '<a href="' + escHtml(m.url) + '" target="_blank" rel="noopener noreferrer">기사 전체 보기 ↗</a>' : '') + '</div>';
+  return '<div class="wm-read"><div class="wm-kind">🤔 이런 일이 있었어요</div><p>' + escHtml(m.story) + '</p></div>';
 }
 function buildWritingTopicCard(){
   if(!writingTopic) return '';
-  const done = _wroteThisTopic();
+  const mine = _myTopicWriting(), done = !!mine, m = writingTopic.material, dilemma = m?.type === 'dilemma';
+  const talked = dilemma && done && WritingMaterial.parse(mine.content)?.answers.move;
+  const go = dilemma && done
+    ? '<button class="w-topic-go" onclick="startEditWriting(\'' + escHtml(mine.id) + '\',true)">' + (talked ? '내 글 고쳐 쓰기' : '이야기한 뒤 내 생각 적기') + '</button>'
+    : '<button class="w-topic-go" onclick="startTopicWriting()">' + (done ? '이 주제로 한 번 더 쓰기' : dilemma ? '나라면 어떻게 할까? 쓰기 ✍️' : '이 주제로 쓰기 ✍️') + '</button>';
   return '<div class="w-topic' + (done ? ' done' : '') + '">'
     + '<div class="w-topic-head"><span class="w-topic-tag">📌 선생님이 낸 주제</span>'
     + (done ? '<span class="w-topic-done">✅ 제출 완료</span>' : '') + '</div>'
     + '<div class="w-topic-title">' + escHtml(writingTopic.title) + '</div>'
+    + writingMaterialHtml(m)
     + (writingTopic.guide ? '<div class="w-topic-guide">' + escHtml(writingTopic.guide) + '</div>' : '')
-    + '<button class="w-topic-go" onclick="startTopicWriting()">'
-    + (done ? '이 주제로 한 번 더 쓰기' : '이 주제로 쓰기 ✍️') + '</button>'
-    + '</div>';
+    + go + '</div>';
 }
 /* 주제를 제목으로 채워 새 글 폼 열기 */
 function startTopicWriting(){
   if(!writingTopic) return;
   const hasDraft = (writingDraft.title||writingDraft.content||'').trim();
   if(hasDraft && !confirm('작성 중인 글을 두고 이 주제로 새로 시작할까요?')) return;
-  writingDraft = { title: writingTopic.title, content:'', open:true, editId:'', topic: writingTopic.title };
+  const m = writingTopic.material;
+  writingDraft = { title: writingTopic.title, content:'', open:true, editId:'', topic: writingTopic.title, guide: m ? {type:m.type, material:m, answers:{}, later:false} : null };
   saveWritingDraft();
   const panel = document.getElementById('panel-writing');
   if(panel) panel.innerHTML = buildWritingPanel();
-  setTimeout(()=>document.getElementById('w-content-inp')?.focus(), 0);
+  setTimeout(()=>(document.getElementById('w-content-inp') || document.querySelector('#writing-form-wrap [data-wg]'))?.focus({preventScroll:true}), 0);
+  document.getElementById('writing-form-wrap')?.scrollIntoView({block:'start', behavior:'smooth'});
+}
+
+/* ── 칸을 나눠 쓰는 글 (신문 읽고 쓰기 · 딜레마) ──
+   칸마다 쓴 글은 writingDraft.guide.answers 에 두고, 내용 하나로 이어 writingDraft.content 에 넣는다.
+   저장되는 글은 다른 글과 똑같이 제목·내용·주제뿐이다 (shared/writing-material.js). */
+function captureGuidedWriting(){
+  const g = writingDraft.guide;
+  if(!g) return;
+  document.querySelectorAll('#writing-form-wrap [data-wg]').forEach(el => {
+    if(el.type === 'radio'){ if(el.checked) g.answers[el.dataset.wg] = el.value; }
+    else g.answers[el.dataset.wg] = el.value;
+  });
+  writingDraft.content = WritingMaterial.compose(g.type, g.answers);
+}
+function updateGuidedWriting(){ captureGuidedWriting(); saveWritingDraft(); }
+function guidedWritingHtml(g){
+  const a = g.answers, m = g.material, choices = m?.choices || [a.pick].filter(Boolean);
+  const radio = (key, value, label) => '<label class="wg-pick"><input type="radio" name="wg-' + key + '" data-wg="' + key + '" value="' + escHtml(value) + '"' + (a[key] === value ? ' checked' : '') + ' onchange="updateGuidedWriting()"><span>' + escHtml(label) + '</span></label>';
+  const other = choices.find(c => c !== a.pick) || '다른 쪽';
+  return writingMaterialHtml(m) + WritingMaterial.partsFor(g.type, g.later).map(p => '<fieldset class="wg-part"><legend>' + escHtml(p.label) + '</legend>'
+    + (p.choice ? (g.later ? '<div class="wg-fixed">' + escHtml(a.pick) + '</div>' : '<div class="wg-picks">' + choices.map(c => radio(p.key, c, c)).join('') + '</div>') : '')
+    + (p.later ? '<div class="wg-picks">' + radio('move', 'keep', '생각이 그대로예요') + radio('move', a.move && a.move !== 'keep' ? a.move : other, '생각이 바뀌었어요 → ' + (a.move && a.move !== 'keep' ? a.move : other)) + '</div>' : '')
+    + (p.ask ? '<p>' + escHtml(p.ask) + '</p><textarea rows="' + p.rows + '" data-wg="' + p.key + '" aria-label="' + escHtml(p.label) + '" oninput="updateGuidedWriting()">' + escHtml(a[p.key] || '') + '</textarea>' : '')
+    + '</fieldset>').join('');
 }
 
 /* 접기 방식 고르기 — 체크한 쪽만 켜진다 (내용만 / 제목까지) */
@@ -3868,23 +3979,29 @@ function startNewWriting(){
   setTimeout(()=>document.getElementById('w-title-inp')?.focus(), 0);
 }
 
-function startEditWriting(id){
+/* talked: 딜레마 글에서 친구들과 이야기한 뒤의 생각을 적으러 왔을 때 */
+function startEditWriting(id, talked=false){
   const target = peskWritings.find(w=>w.id===id && recordBelongsToMe(w));
   if(!target) return alert('수정할 글을 찾을 수 없어요.');
   // 기존 피드백은 수정 전 글을 기준으로 작성되었을 수 있으므로 안내한다.
   // 고쳐쓰기 전 글과 선생님 피드백은 수정 이력에 보관합니다.
   const hasOtherDraft = (writingDraft.title||writingDraft.content||'').trim() && writingDraft.editId !== id;
   if(hasOtherDraft && !confirm('작성 중인 내용을 닫고 이 제출글을 수정할까요?')) return;
+  // 칸을 나눠 쓴 글은 다시 칸으로 나눠 보인다. 읽을거리는 지금 주제가 같을 때만 함께 보인다
+  const cut = window.WritingMaterial?.parse(target.content), m = writingTopic?.title === String(target.topic||'').trim() ? writingTopic.material : null;
+  const guide = cut && (cut.type !== 'dilemma' || !m || m.choices.includes(cut.answers.pick)) ? {type:cut.type, material:m?.type === cut.type ? m : null, answers:cut.answers, later:cut.type === 'dilemma'} : null;
   writingDraft = {
     title: target.title || '',
     content: target.content || '',
     open: true,
-    editId: target.id
+    editId: target.id,
+    topic: target.topic || '',
+    guide
   };
   saveWritingDraft();
   const panel = document.getElementById('panel-writing');
   if(panel) panel.innerHTML = buildWritingPanel();
-  setTimeout(()=>document.getElementById('w-content-inp')?.focus(), 0);
+  setTimeout(()=>(document.getElementById('w-content-inp') || document.querySelector('#writing-form-wrap ' + (talked ? '[data-wg="move"]' : 'textarea[data-wg]')))?.focus(), 0);
 }
 
 /* 잘못 쓴 글 지우기 — 선생님이 읽음 처리하기 전까지만 */
@@ -3959,6 +4076,19 @@ async function submitPeskWriting(){
   captureWritingDraftFromDom();
   const title = (writingDraft.title||'').trim();
   const content = (writingDraft.content||'').trim();
+  const guided = writingDraft.guide;
+  if(guided){
+    // 처음 낼 때는 모든 칸을, 고칠 때는 '이야기한 뒤'만 비워 두어도 된다
+    const a = guided.answers, started = guided.later && (a.move || String(a.after||'').trim());
+    const empty = WritingMaterial.missing(guided.type, a, !!started);
+    if(!title || empty){
+      // 알림을 닫으면 비어 있는 칸으로 돌아가도록 먼저 그 칸을 고른다
+      const key = WritingMaterial.PARTS[guided.type].find(p => p.label === empty)?.key;
+      document.querySelector(title ? '#writing-form-wrap [data-wg="' + (key === 'after' && !a.move ? 'move' : key) + '"]' : '#w-title-inp')?.focus();
+      alert(title ? '「' + empty + '」 칸을 채워 주세요.' : '제목을 적어 주세요.');
+      return;
+    }
+  }
   if(!title || !content){ alert('제목과 내용을 모두 입력해주세요.'); return; }
 
   _writingSubmitting = true;
@@ -3989,8 +4119,8 @@ async function submitPeskWriting(){
         // 선생님이 낸 주제로 쓴 글이면 표시해 둔다 (교사앱에서 주제별로 모아 보기 위해).
         // 주제 버튼으로 시작했거나, 제목을 주제 그대로 쓴 경우 둘 다 인정.
         const activeTopic = writingTopic ? writingTopic.title : '';
-        const usedTopic = activeTopic && (writingDraft.topic === activeTopic || title === activeTopic)
-          ? activeTopic : '';
+        // 쓰는 사이에 선생님이 주제를 바꿔도, 시작할 때의 주제를 지킨다.
+        const usedTopic = writingDraft.topic || (activeTopic && title === activeTopic ? activeTopic : '');
         savedEntry = {
           id: store.newId(), studentNum: parseInt(myStudentNum), studentName: myStudentName, accountUid: myAccountUid,
           title, content, topic: usedTopic, date: now.toLocaleDateString('ko-KR'),
@@ -4013,7 +4143,7 @@ async function submitPeskWriting(){
     if(contentEl) contentEl.value = '';
     const formWrap = document.getElementById('writing-form-wrap');
     if(formWrap) formWrap.style.display = 'none';
-    writingAfterCommit(()=>{ if(!refreshWritingListOnly()){
+    writingAfterCommit(()=>{ if(writingTopic || !refreshWritingListOnly()){   // 주제 카드에 '제출 완료'가 바로 보이게
       const panel = document.getElementById('panel-writing');
       if(panel) panel.innerHTML = buildWritingPanel();
     }});
@@ -7872,7 +8002,7 @@ function showTab(tab){
   if(tab==='boss'){ if(bossPlayable()) return openHero(); tab = 'home'; }   // 🗿 보스는 용사에서 잡는다
   if(!featOn(tab)){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
   if(featLocked(tab)){ showFeedbackNotice('✍️ 오늘 글을 먼저 내면 다른 메뉴가 열려요.'); tab = 'writing'; }
-  ['home','adventure','shop','myroom','writing','counsel','stock','checklist','challenge','links'].forEach(t=>{
+  ['home','adventure','shop','myroom','writing','counsel','stock','checklist','challenge','links','practice'].forEach(t=>{
     const panel = document.getElementById('panel-'+t);
     const btn = document.getElementById('tab-'+t);
     const bottomBtn = document.getElementById('bottom-tab-'+t);
@@ -7883,9 +8013,9 @@ function showTab(tab){
     if(moreBtn) moreBtn.classList.toggle('active', t===tab);
   });
   const bottomMore=document.getElementById('bottom-tab-more');
-  if(bottomMore) bottomMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
+  if(bottomMore) bottomMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links','practice'].includes(tab));
   const topMore=document.getElementById('tab-more');
-  if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links'].includes(tab));
+  if(topMore) topMore.classList.toggle('active', ['myroom','counsel','stock','checklist','challenge','links','practice'].includes(tab));
   if(tab==='myroom' && !['me','store','class','dex','hero'].includes(avRoomTab)) avRoomTab = 'me';
   if(tab==='myroom' || tab==='adventure'){ avRefresh(); pullQuizProgress(); }
   if(tab==='home') refreshTodayPanel(true);
@@ -8676,6 +8806,18 @@ function subscribeToUpdates(){
     snap=>applyClassLinks(snap.exists() ? snap.data().value : []),
     error=>console.warn('링크판 동기화 실패',error)
   ));
+  // 📝 연습 문제 — 선생님이 보내거나 거둘 때만 바뀐다
+  _unsubs.push(window._fsOnSnapshot(
+    window._fsDoc(window._db,'classrooms',roomId,'data','pesk-practice'),
+    snap=>window.PeskPractice?.apply(snap.exists() ? snap.data().value : null),
+    error=>console.warn('연습 문제 동기화 실패',error)
+  ));
+  // 📒 알림장 — 하루에 한두 번 바뀐다. 챙김 표시는 알림장이 있을 때 한 번만 읽는다
+  _unsubs.push(window._fsOnSnapshot(
+    window._fsDoc(window._db,'classrooms',roomId,'data','pesk-memo'),
+    snap=>window.PeskMemo?.apply(snap.exists() ? snap.data().value : null),
+    error=>console.warn('알림장 동기화 실패',error)
+  ));
 
   _unsubs.push(window._fsOnSnapshot(
     window._fsDoc(window._db,'classrooms',roomId,'data','tesk-challenges'),
@@ -8812,15 +8954,15 @@ function subscribeToUpdates(){
   _unsubs.push(window._fsOnSnapshot(
     window._fsDoc(window._db,'classrooms',roomId,'data','pesk-writing-topic'),
     (snap)=>{
-      const before = writingTopic ? writingTopic.title : '';
+      const before = writingTopic ? writingTopic.title : '', was = JSON.stringify([before, writingTopic?.guide, writingTopic?.material]);
       _applyWritingTopic(snap.exists() ? snap.data().value : null);
       const after = writingTopic ? writingTopic.title : '';
-      if(before === after) return;
+      if(was === JSON.stringify([after, writingTopic?.guide, writingTopic?.material])) return;
       const panel = document.getElementById('panel-writing');
       // 작성 중인 글이 날아가지 않게, 폼이 열려 있으면 다시 그리지 않는다
       const formOpen = (document.getElementById('writing-form-wrap')||{}).style?.display === 'block';
       if(panel && !formOpen) panel.innerHTML = buildWritingPanel();
-      if(after) addNotif('📌 새 글쓰기 주제: ' + after);
+      if(after && after !== before) addNotif('📌 새 글쓰기 주제: ' + after);
     }
   ));
 
@@ -9368,6 +9510,13 @@ waitFirebase(async()=>{
 .today-stats span{background:rgba(255,255,255,.18);border-radius:99px;padding:5px 12px;font-size:12px;}
 .today-stats b{font-weight:900;}
 .today-list{display:flex;flex-direction:column;gap:8px;}
+.pm{border:1.5px solid var(--gold);border-radius:var(--radius-sm);background:var(--card);padding:12px 14px;box-shadow:var(--shadow-sm);}
+.pm header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px;}.pm header span{font-size:13.5px;color:var(--sub);font-weight:700;}
+.pm h4{margin:10px 0 2px;font-size:13.5px;color:var(--sub);}.pm ul{list-style:none;margin:0;padding:0;}
+.pm-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);}.pm h4+ul .pm-row:first-child{border-top:0;}
+.pm-ic{font-size:21px;flex:none;}.pm-t{flex:1;min-width:0;font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;}.pm-t small{display:block;font-size:12.5px;color:var(--sub);}
+.pm-row.on .pm-t{opacity:.6;}
+.pm-btn{flex:none;font:inherit;font-size:14.5px;font-weight:700;min-height:46px;min-width:92px;padding:0 13px;border:1.5px solid var(--pesk);border-radius:12px;background:var(--pesk-l);color:var(--text);cursor:pointer;}.pm-btn[aria-pressed=true]{background:var(--green-l);border-color:var(--green);}.pm-btn:disabled{opacity:.6;cursor:default;}.pm-btn:focus-visible{outline:3px solid var(--pesk);outline-offset:2px;}
 .today-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--card);box-shadow:var(--shadow-sm);cursor:pointer;font-family:inherit;color:var(--text);transition:transform .12s ease,border-color .12s ease;}
 .today-card:hover{border-color:var(--pesk);transform:translateY(-1px);}
 .today-card:active{transform:scale(.99);}

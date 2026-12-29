@@ -1,4 +1,4 @@
-/* 교사 도우미 결과 검사 — AI가 만든 공문·계획서·품의·가정통신문에서 고칠 곳을 찾는다. AI를 쓰지 않는다.
+/* 「문서 쓰기」 결과 검사 — AI가 만든 공문·계획서·품의·가정통신문에서 고칠 곳을 찾는다. AI를 쓰지 않는다.
    check(kind, text, {input, today}) → [{code, level:'error'|'warn'|'info', message, match}]
    fixWeekdays(text) → {text, fixed} : "2026. 4. 10.(목)"처럼 요일이 달력과 다르면 바로잡는다. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.DocLint=factory();})(typeof window!=='undefined'?window:globalThis,function(){

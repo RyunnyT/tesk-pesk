@@ -26,7 +26,7 @@ const typing=()=>host&&host.contains(document.activeElement)&&/^(INPUT|TEXTAREA|
 function changed(what){
  drawStatus();if(what!=='data')return;
  clearTimeout(timer);timer=setTimeout(()=>{if(document.getElementById('page-home')?.classList.contains('active'))root.renderHome?.();},300);
- if(!silent&&active()&&!ui.scan&&!typing())render();
+ if(!silent&&active()&&ui.tab!=='write'&&!ui.scan&&!typing())render();
 }
 function put(doc,kind,entries,year){silent=true;try{db().put(doc,{kind,year:year||0,entries});}finally{silent=false;}}
 const rows=(doc)=>Object.entries(db().get(doc)?.entries||{}).filter(([,v])=>v&&!v.del).map(([id,v])=>({...v,id}));
@@ -44,7 +44,7 @@ const alerts=()=>W.reminders({files:allFiles(),jobs:jobs(),memo:memo(),today:tod
 
 /* ── 첫 화면 ── */
 function homeRows(){
- try{db();pull();const out=[],a=alerts();   // 마감은 첫 화면의 「오늘 한 장」(tesk-class.js)이 보여 준다
+ try{db();pull();const out=[],a=alerts().filter(x=>!root.TeskFlow?.covers(x.topic));   // 흐름도가 「시작할 일」로 알리는 일은 빼고, 마감은 첫 화면의 「오늘 한 장」(tesk-class.js)이 보여 준다
   if(a.length)out.push({page:'work',icon:'book',title:'작년 이맘때 한 일',desc:a.slice(0,2).map(x=>when(x.date)+' 「'+x.title+'」').join(', ')+(a.length>2?' 외 '+(a.length-2)+'건':'')+' · 작년 파일을 바로 볼 수 있어요.',count:a.length});
   const b=root.TeskBudget?.homeRow();if(b)out.push(b);
   return out;}catch(e){console.warn('업무 알림을 만들지 못했어요',e);return [];}
@@ -59,10 +59,11 @@ function open(){
 }
 function render(){
  if(!host)return;const box=host.closest('.content'),top=box?.scrollTop;
- const tabs=[['jobs','📁 사업함'],['logs','✏️ 한 줄 실적'],['files','🗂 문서 보관함'],['budget','💰 예산'],['flow','🗓 흐름도'],['self','📝 자기실적평가서']];
+ const tabs=[['jobs','📁 사업함'],['write','📄 문서 쓰기'],['files','🗂 문서 보관함'],['budget','💰 예산'],['flow','🗓 흐름도'],['logs','✏️ 한 줄 실적'],['plan','🎯 학급경영계획'],['self','📝 자기실적평가서']],write=document.getElementById('work-write'),fresh=ui.tab==='write'&&write.hidden;
  host.innerHTML=`<div class="file-tabs" role="tablist" aria-label="업무 메뉴">${tabs.map(([k,l])=>`<button type="button" class="file-tab ${ui.tab===k?'active':''}" role="tab" aria-selected="${ui.tab===k}" data-wk-tab="${k}">${l}</button>`).join('')}</div>
- <div class="ev-top">${ui.tab==='files'&&ui.scan||ui.tab==='flow'?'':`<label>학년도 <select data-wk-year>${years().map(y=>`<option ${y===ui.year?'selected':''}>${y}</option>`).join('')}</select></label>`}<span class="ev-status" id="wk-status" role="status"></span></div>
- <div id="wk-body">${{jobs:()=>ui.jobId&&job(ui.jobId)?jobHtml(job(ui.jobId)):jobsHtml(),logs:logsHtml,files:()=>ui.scan?scanHtml():filesHtml(),budget:()=>root.TeskBudget.html(),flow:()=>root.TeskFlow.html(),self:selfHtml}[ui.tab]()}</div>`;
+ <div class="ev-top">${ui.tab==='files'&&ui.scan||['flow','write','plan'].includes(ui.tab)?'':`<label>학년도 <select data-wk-year>${years().map(y=>`<option ${y===ui.year?'selected':''}>${y}</option>`).join('')}</select></label>`}<span class="ev-status" id="wk-status" role="status"></span></div>
+ <div id="wk-body">${{jobs:()=>ui.jobId&&job(ui.jobId)?jobHtml(job(ui.jobId)):jobsHtml(),logs:logsHtml,files:()=>ui.scan?scanHtml():filesHtml(),budget:()=>root.TeskBudget.html(),flow:()=>root.TeskFlow.html(),self:selfHtml,write:()=>'',plan:()=>'<div id="cl-plan" class="ev-host"></div>'}[ui.tab]()}</div>`;
+ write.hidden=ui.tab!=='write';if(fresh)root.renderAiAssist();if(ui.tab==='plan')root.TeskClass.show('plan');
  bind();drawStatus();if(box&&top!=null)box.scrollTop=top;
 }
 const years=()=>[...new Set([thisYear(),ui.year,...jobs().map(jobYear),...db().list('files').map(d=>d.year),...db().list('logs').map(d=>d.year),...db().list('budget').map(d=>d.year)])].filter(Boolean).sort((a,b)=>b-a);
@@ -104,6 +105,7 @@ function jobHtml(j){
  <h4>할 일</h4>${(j.tasks||[]).map(t=>`<div class="wk-task ${t.done?'done':''}"><input type="checkbox" data-t="done" data-id="${h(t.id)}" ${t.done?'checked':''} aria-label="${h(t.t)} 마침"><input data-t="t" data-id="${h(t.id)}" value="${h(t.t)}" aria-label="할 일" maxlength="80"><input type="date" data-t="due" data-id="${h(t.id)}" value="${h(t.due)}" aria-label="날짜"><button type="button" class="ev-x" data-wk-deltask="${h(t.id)}" aria-label="할 일 빼기">✕</button>${t.done?`<small>${h(md(t.done))}에 마침</small>`:t.src?`<small title="공문 원문">공문: ${h(t.src)}</small>`:t.prev?`<small>지난번 ${h(md(t.prev))}</small>`:''}</div>`).join('')}
  <form class="wk-new" data-wk-form="task"><input name="t" placeholder="할 일 더하기" aria-label="할 일 더하기" maxlength="80" required><button class="btn btn-secondary">더하기</button></form>
  ${root.TeskDocs?.jobBox(j)||''}
+ ${root.TeskFlow?.jobBox(j)||''}
  <h4>이 사업의 문서</h4>${mine.length?`<ul class="wk-files">${mine.map(f=>fileLine(f,`${root.TeskDocs?.fileExtra(f)||''} <button type="button" class="ev-link" data-wk-detach="${h(f.id)}">떼기</button>`)).join('')}</ul>`:'<p class="wk-dim">아직 없어요.</p>'}
  <div class="ev-actions"><label class="btn btn-sm btn-secondary ev-file">파일 올리기<input type="file" multiple data-wk-up="${h(j.id)}" aria-label="사업에 파일 올리기"></label>${free.length?`<select data-wk-attach aria-label="보관함에서 붙이기"><option value="">보관함에서 붙이기…</option>${free.map(f=>`<option value="${h(f.id)}">${h(f.name)}</option>`).join('')}</select>`:''}</div>
  ${refs.length?`<h4>지난번에 쓴 비슷한 문서</h4><ul class="wk-files">${refs.map(f=>fileLine(f)).join('')}</ul>`:''}
@@ -284,6 +286,8 @@ function bind(){
 }
 /* 첫 화면 알림에서 올 때는 마지막에 보던 탭이 아니라 알림이 있는 사업 목록을 연다 */
 function show(tab){mods().forEach(m=>m.reset());ui.tab=tab||'jobs';ui.jobId='';ui.scan=null;ui.year=thisYear();root.goPage('work');}
+/* 「문서 쓰기」 탭. 사업이나 예산에서 이어 쓸 때도 오므로 그쪽 상태를 지우지 않는다 */
+function write(){ui.tab='write';ui.scan=null;root.goPage('work');}
 /* 예산 장부(tesk-budget.js)가 같은 저장 자리를 쓴다 */
 async function addFile({id,name,text,file=null,type,date,jobId='',made=''}){
  const old=id&&allFiles().find(f=>f.id===id),fid=id||W.uid('f'),i=W.fileInfo({name,text,modified:date}),kind=type||i.type;
@@ -299,5 +303,5 @@ function calendar(){
  return out;
 }
 const api={ui,rows,put,render,jobs,today,saveJob,editJob,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db(),years:()=>db().list('flow').map(d=>d.year)};
-root.TeskWork={api,openJob,calendar,open,show,render,homeRows,store:db,files:()=>{db();return files;}};
+root.TeskWork={api,openJob,calendar,open,show,write,render,homeRows,store:db,files:()=>{db();return files;}};
 })(window);
