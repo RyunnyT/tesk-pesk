@@ -42,8 +42,9 @@ const live=r=>!r.item.hid&&!r.dup;
 /* 올해 보일 내 일정인가. 담임이 아니면 담임 일은, 올해 맡지 않은 업무는 숨긴다 */
 const shown=(r,d)=>live(r)&&r.g!=='once'&&!(r.g==='home'&&d.opt.home==='n')&&!d.works.get(r.item.w).off&&(!ui.work||r.item.w===ui.work)&&(!ui.group||(ui.group==='ask'?!r.g:r.g===ui.group));
 function rowsFor(d){
- const m=ui.layer==='school'?[]:d.mine.filter(r=>shown(r,d)),s=ui.layer==='mine'||ui.work||ui.group?[]:d.school.filter(live).filter(r=>!m.some(x=>x.item.kind==='event'&&x.date===r.date&&W.alike(x.name.replace(/\s/g,''),r.title.replace(/\s|\(.*?\)/g,''))>=.7));
+ // 학사일정표에도 공휴일이 적혀 있으면 한 번만 보인다
  const hol=ui.layer==='mine'||ui.work||ui.group?[]:C.holidaysOf(d.y).list.map(x=>({id:'',date:x.date,to:'',title:x.name,hol:true,ok:true,item:{}}));
+ const m=ui.layer==='school'?[]:d.mine.filter(r=>shown(r,d)),s=ui.layer==='mine'||ui.work||ui.group?[]:d.school.filter(live).filter(r=>!(hol.length&&r.item.kind==='holiday'&&!r.item.own&&C.holiday(r.date)&&(!r.to||C.holiday(r.to)))&&!m.some(x=>x.item.kind==='event'&&x.date===r.date&&W.alike(x.name.replace(/\s/g,''),r.title.replace(/\s|\(.*?\)/g,''))>=.7));
  return [...m,...s,...hol].sort((a,b)=>a.date.localeCompare(b.date)||(a.hol?0:a.mine?2:1)-(b.hol?0:b.mine?2:1));
 }
 const monthName=m=>+m.slice(5)+'월',dd=r=>`${+r.date.slice(8)}(${C.day(r.date)})${r.to?` ~ ${r.to.slice(0,7)===r.date.slice(0,7)?'':+r.to.slice(5,7)+'/'}${+r.to.slice(8)}(${C.day(r.to)})`:''}`;
