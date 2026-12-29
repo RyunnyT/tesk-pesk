@@ -33,7 +33,7 @@ function holidaysOf(year){
 
 /* ── 네 묶음 ── */
 const GROUPS=[['all','교사라면 매년','담당 업무가 바뀌어도 해마다 하는 일'],['home','담임이라면 매년','담임을 맡은 해에 하는 일'],['duty','내 담당 업무','맡은 해에만 하는 일'],['once','올해만 한 일','지도에 옮기지 않고 적어만 두는 일']];
-const GROUP_NAMES={...Object.fromEntries(GROUPS.map(g=>[g[0],g[1]])),'':'확인해 주세요'};
+const GROUP_NAMES={grade:'우리 학년이 하는 일',...Object.fromEntries(GROUPS.map(g=>[g[0],g[1]])),'':'확인해 주세요'};
 /* 해마다 하는 일의 기본 목록. ask = 「이건 하셨나요?」에서 묻는가.
    의무 교육의 이름은 2026-12-28 에 검색 결과로 본 시도교육청 연수원의 법정·필수 연수 묶음에서 가져왔다(본문은 열어 보지 못함):
    서울특별시교육청교육연수원 https://www.seti.go.kr , 강원 https://www.geti.or.kr , 전남 https://www.jnstudy.kr , 양산교육지원청 https://ysedu.gne.go.kr (심폐소생술 등 응급처치, 학교안전교육)
@@ -295,10 +295,81 @@ function itemsOf(work){
 }
 /* 다시 넣어도 두 번 생기지 않게 하는 열쇠 */
 const itemKey=(work,i)=>[flat(work),i.kind==='etc'?'e':i.kind,i.old||i.date,i.kind==='event'?'':flat(i.what).slice(0,20)].join('|');
+/* ── 학기 초에 고르기: 올해 학년과 맡은 업무 → 넣어 둔 문서에서 추천 ── */
+/* 초등학교에서 흔히 나누는 담당 업무. 학교마다 이름이 달라 문서에 나온 업무와 직접 적은 이름도 함께 고른다 */
+const DUTIES=[
+ ['affairs','교무·학사',/교무|학사(일정|운영|력)|입학식|졸업식|종업식|시업식|학적|전입|전출|출결|생활기록부기재/],
+ ['curri','교육과정',/교육과정|자율학교|특색과목|학교평가|학교교육계획/],
+ ['lesson','연구·수업 나눔',/연구학교|장학|수업나눔|공개보고회|전문적학습공동체|전학공|수업연구/],
+ ['test','평가·성적',/학업성취|성적(처리|관리)|평가(관리|규정|운영)/],
+ ['basic','기초학력',/기초학력|진단검사|향상도|두드림|학습부진|경계선지능/],
+ ['guide','생활교육·학교폭력',/생활(교육|지도|규정)|교외생활|학교폭력|학폭/],
+ ['council','학생자치회',/자치회|자치활동|학생회|학생참여예산|임원선거/],
+ ['safe','안전교육',/안전(교육|계획|점검|관리)|재난|대피|민방위/],
+ ['trip','체험학습·수련활동',/체험학습|수련|수학여행|야영/],
+ ['swim','생존수영',/수영|익사|수상안전/],
+ ['sport','체육·스포츠클럽',/체육|스포츠|운동회|한마당|육상|건강체력|PAPS|팝스/i],
+ ['after','방과후학교',/방과후/],['care','늘봄·돌봄',/늘봄|돌봄/],
+ ['digital','정보·디지털',/정보(화|교육|기기)|디지털|소프트웨어|코딩|인공지능|스마트기기|태블릿/],
+ ['science','과학·영재',/과학|영재|발명/],['book','도서관·독서',/도서|독서/],['heart','인성교육',/인성|친구사랑|예절교육/],
+ ['mind','상담·마음건강',/상담|위클래스|정서.{0,3}행동|생명존중|자살예방/],['special','특수·통합교육',/특수교육|통합교육|장애이해|장애인식/],
+ ['multi','다문화·세계시민',/다문화|탈북|세계시민/],['english','영어·외국어',/영어|원어민|외국어|리딩게이트|readinggate/i],
+ ['career','진로교육',/진로|직업체험/],['art','예술·문화',/예술|음악회|합창|오케스트라|관현악|학예|뮤지컬|연극/],
+ ['green','환경·생태',/환경(교육|동아리)|생태|텃밭|탄소중립|기후/],['health','보건·급식',/보건|급식|감염병|우유|구강/],
+ ['cast','방송',/방송/],['parents','학부모회·봉사',/학부모회|봉사|녹색어머니/],['money','예산·학교운영위원회',/예산(편성|요구)|본예산|추경|학교운영위원회|학운위/],
+ ['history','통일·역사·계기교육',/통일|역사|계기교육|독도|평화.{0,2}인권/],['scout','청소년단체',/청소년단체|스카우트|아람단|RCY/i],['train','교직원 연수',/직무연수|자율연수|교직원연수|교원(역량|능력)/]
+].map(([id,name,re])=>({id,name,re}));
+/* 학년에 따라 해야 하는 일. sure 가 아니면 학교와 지역마다 다르다(화면에도 그렇게 적는다).
+   2026-12-29 에 검색 결과로 확인: 건강검진 1·4학년(교육부 설명, korea.kr·heraldk.com), 정서·행동특성검사 1·4학년(kbmaeil.com), 건강체력평가 4학년부터 필수·3학년 시범(newsis.com, 경기도교육청 자료).
+   진단검사·생존수영·수련활동은 전국에 같은 학년 기준을 찾지 못했다. 입학 적응, 중학교 배정, 졸업은 그 학년에만 있는 일이다. */
+const GRADE_WORK=[
+ {id:'gr-adapt',name:'입학 초기 적응활동',grades:[1],re:/입학초기|입학적응|적응활동/,sure:true},
+ {id:'gr-hangul',name:'한글 해득 확인',grades:[1],re:/한글(해득|또박|책임)/},
+ {id:'gr-health',name:'학생 건강검진',grades:[1,4],re:/^(?!.*(교직원|교원|복지)).*(건강검진|건강검사)/,sure:true},
+ {id:'gr-mind',name:'학생정서·행동특성검사',grades:[1,4],re:/정서.{0,3}행동특성/,sure:true},
+ {id:'gr-paps',name:'학생건강체력평가(PAPS)',grades:[4,5,6],re:/건강체력평가|PAPS|팝스/i,sure:true},
+ {id:'gr-basic',name:'기초학력 진단검사',grades:[3,4,5,6],re:/진단(검사|평가)/},
+ {id:'gr-swim',name:'생존수영',grades:[3,4,5,6],re:/생존수영|수상안전/},
+ {id:'gr-camp',name:'수련활동·수학여행',grades:[5,6],re:/수련|수학여행|야영/},
+ {id:'gr-album',name:'졸업앨범',grades:[6],re:/앨범/},
+ {id:'gr-middle',name:'중학교 배정',grades:[6],re:/중학교배정|중입|배정원서|중학교입학/,sure:true},
+ {id:'gr-grad',name:'졸업식 준비',grades:[6],re:/졸업식|졸업장/,sure:true}
+];
+const plain=s=>flat(s).replace(/[·・.]/g,'');
+/* 이름에 적힌 학년: "5,6학년", "3~4학년", "(5-1)". 온 학년(1~6)이면 빈 목록 */
+function gradesOf(name){
+ const s=String(name||'').normalize('NFC'),out=new Set();
+ for(const m of s.matchAll(/(?<![\d.])([1-6](?:\s*(?:학년)?\s*[,·~∼〜\-]\s*[1-6])*)\s*학년(?!도)/g)){const p=m[1].replace(/학년|\s/g,'');for(const x of p.split(/[,·]/)){const [a,b]=x.split(/[~∼〜\-]/).map(Number);for(let n=a;n<=(b||a);n++)out.add(n);}}
+ for(const m of s.matchAll(/\(([1-6])-\d{1,2}\)/g))out.add(+m[1]);
+ return out.size>=6?[]:[...out].sort();
+}
+/* 그 학년의 일과, names(업무·일정 이름) 가운데 이미 있는지 */
+const gradeWork=(grade,names=[])=>{const N=names.map(plain);return GRADE_WORK.filter(t=>t.grades.includes(+grade)).map(t=>({id:t.id,name:t.name,sure:!!t.sure,found:N.some(n=>t.re.test(n))}));};
+const taskOf=id=>YEARLY.find(y=>y.id===id)||(t=>t&&{id:t.id,name:t.name,g:'home',re:t.re})(GRADE_WORK.find(t=>t.id===id));
+const docName=d=>plain((d.dir||'')+' '+cleanTitle(d.name));
+/* 업무 하나가 어느 담당 업무인가(업무 이름이 맞거나, 문서의 절반 넘게 맞을 때) */
+const dutiesOf=w=>DUTIES.filter(x=>x.re.test(plain(w.name))||w.docs.filter(d=>x.re.test(docName(d))).length*2>w.docs.length).map(x=>x.id);
+/* 업무 하나를 추천하는가. who = {home:'y'|'n'|'', grade, duty:[id], own:[업무 이름]} → {on, why, skip:[다른 학년 문서의 id]} */
+function recommend(w,{home='',grade=0,duty=[],own=[]}={}){
+ const named=gradesOf(w.name),G=w.docs.map(d=>{const g=gradesOf(d.name);return g.length?g:named;}),said=G.filter(g=>g.length).length,mine=grade?G.filter(g=>g.includes(+grade)).length:0,others=[...new Set(G.flat())].sort();
+ const skip=grade?w.docs.filter((d,i)=>G[i].length&&!G[i].includes(+grade)).map(d=>d.id):[],yes=(why,cut=[])=>({on:true,why,skip:cut.length<w.docs.length?cut:[]}),no=why=>({on:false,why,skip:[]});
+ if(w.g==='once')return no('한 해에만 있는 일로 보여요');
+ if(own.includes(w.name))return yes('고르신 업무예요');
+ const hit=dutiesOf(w).filter(id=>duty.includes(id));if(hit.length)return yes(`맡으신 「${DUTIES.find(x=>x.id===hit[0]).name}」 업무예요`);
+ if(home==='y'&&grade){
+  const task=GRADE_WORK.find(t=>t.grades.includes(+grade)&&(t.re.test(plain(w.name))||w.docs.some(d=>t.re.test(docName(d)))));
+  if(mine&&mine*3>=w.docs.length)return yes(`${grade}학년이 한 일이에요`,skip);
+  if(said&&!mine&&said*2>w.docs.length&&(w.g!=='all'||named.length))return no(`${others.join('·')}학년의 일로 보여요`);
+  if(task&&!w.docs.every(d=>d.gov))return yes(`${grade}학년이 하는 일이에요`,skip);
+ }
+ if(w.g==='all'||w.yid&&YEARLY.find(y=>y.id===w.yid)?.g==='all'&&w.g!=='duty')return yes('교사라면 해마다 하는 일이에요',w.g==='all'&&mine?skip:[]);
+ if(w.g==='home')return home==='n'?no('담임이 하는 일이에요'):yes('담임이 해마다 하는 일이에요',skip);
+ return no(w.g==='duty'?'고르지 않으신 업무예요':'어느 업무인지 알 수 없어요. 맡으셨으면 골라 주세요');
+}
 /* 「이건 하셨나요?」: 기본 목록 가운데 올린 문서에서 찾지 못한 것 */
-function missing({works=[],home,answers={},off={}}){
- const have=new Set(works.filter(w=>w.yid&&w.g!=='duty').map(w=>w.yid));
- return YEARLY.filter(y=>y.ask&&!have.has(y.id)&&!off[y.id]&&(y.g!=='home'||home)).map(y=>({id:y.id,name:y.name,g:y.g,a:answers[y.id]||''}));
+function missing({works=[],home,grade=0,names=[],answers={},off={}}){
+ const have=new Set(works.filter(w=>w.yid&&w.g!=='duty').map(w=>w.yid)),mine=home&&grade?gradeWork(grade,[...works.map(w=>w.name),...names]).filter(t=>!t.found&&!off[t.id]).map(t=>({id:t.id,name:t.name,g:'grade',sure:t.sure,a:answers[t.id]||''})):[];
+ return [...mine,...YEARLY.filter(y=>y.ask&&!have.has(y.id)&&!off[y.id]&&(y.g!=='home'||home)).map(y=>({id:y.id,name:y.name,g:y.g,a:answers[y.id]||''}))];
 }
 
 /* ── 학사일정표 ── */
@@ -539,5 +610,5 @@ function maskNames(text){
   .replace(new RegExp('((?:학년|반|학급)\\s?담임\\s*[:：(]?\\s*|(?:담당자?|작성자|인솔\\s?교사|담임\\s?교사)\\s*[:：(]\\s*|회장\\s*[:：(]\\s*)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)&&!/^선생/.test(n)?a+'○○○':m)
   .replace(new RegExp('(\\d\\s?학년\\s?\\d{1,2}\\s?반\\s?(?:\\d{1,2}\\s?번\\s?)?|\\d{1,2}\\s?번\\s)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)?a+'○○○':m);
 }
-return {cleanName,selfNames,embedded,calendarNamed,maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
+return {DUTIES,GRADE_WORK,gradesOf,gradeWork,taskOf,dutiesOf,recommend,cleanName,selfNames,embedded,calendarNamed,maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
 });

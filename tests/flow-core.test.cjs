@@ -198,3 +198,24 @@ test('담임·담당으로 적힌 교직원과 회장 이름도 가린다',()=>{
  assert.equal(C.maskNames('3학년 담임 최가온 4학년 담임 정나래 수영장'),'3학년 담임 ○○○ 4학년 담임 ○○○ 수영장');assert.equal(C.maskNames('담당자: 최가온'),'담당자: ○○○');assert.equal(C.maskNames('전교 회장(최가온) 소감'),'전교 회장(○○○) 소감');
  for(const s of ['학급 담임 선생님께 제출','담당자 연수 2026. 5. 8.','회장 선거 안내'])assert.equal(C.maskNames(s),s);
 });
+
+/* ── 학기 초에 고르기 ── */
+test('이름에 적힌 학년을 읽는다',()=>{
+ for(const [n,g] of [['5학년 계획',[5]],['2026학년도 1학기 안내',[]],['2026학년 1학기 5학년',[5]],['5,6학년 체험',[5,6]],['3~4학년 수영',[3,4]],['점검표(5-1)',[5]],['1~6학년 명단',[]]])assert.deepEqual(C.gradesOf(n),g,n);
+});
+test('맡은 업무와 학년에 맞는 문서를 추천한다',()=>{
+ const T='가. 일시: 2026. 5. 8.(금)',mk=(name,i,path='')=>read({name:name+'.hwp',text:T,modified:'2026-04-16',path},i),W=C.groupDocs([mk('학생자치회 임원선거 계획',1),mk('도서관 행사 계획',2),mk('5학년 현장체험학습 계획',3),mk('3학년 현장체험학습 계획',4),mk('자기실적평가서',5),mk('학급경영 계획',6),mk('개교 50주년 기념식 계획',7)]);
+ const on=who=>W.filter(w=>C.recommend(w,who).on).flatMap(w=>w.docs.filter(d=>!C.recommend(w,who).skip.includes(d.id)).map(d=>d.name.replace('.hwp',''))).sort();
+ assert.deepEqual(on({home:'y',grade:5,duty:['council']}),['5학년 현장체험학습 계획','자기실적평가서','학급경영 계획','학생자치회 임원선거 계획']);
+ assert.deepEqual(on({home:'n',duty:['book']}),['도서관 행사 계획','자기실적평가서'],'담임이 아니면 담임 일은 추천하지 않는다');
+ assert.ok(on({home:'y',grade:3,duty:[]}).includes('3학년 현장체험학습 계획'));assert.ok(!on({home:'y',grade:3,duty:[]}).includes('5학년 현장체험학습 계획'));
+ assert.ok(on({home:'n',duty:['trip']}).includes('3학년 현장체험학습 계획'),'체험학습 담당이면 모든 학년');
+ const by=C.recommend({name:'5학년 여름방학',g:'home',docs:[{id:'a',name:'방학 안내.hwp'},{id:'b',name:'5학년 방학 과제.hwp'}]},{home:'y',grade:3});assert.equal(by.on,false,'업무 이름에 적힌 학년도 본다');
+ const own=W.find(w=>/50주년/.test(w.name));assert.equal(C.recommend(own,{own:[own.name]}).on,false);
+});
+test('학년마다 하는 일을 보이고, 문서에 있으면 묻지 않는다',()=>{
+ const ids=g=>C.gradeWork(g).map(t=>t.id);assert.ok(ids(1).includes('gr-health')&&ids(4).includes('gr-health')&&!ids(5).includes('gr-health'));assert.ok(ids(6).includes('gr-middle')&&!ids(5).includes('gr-middle'));
+ const miss=(names,o={})=>C.missing({works:[],home:true,grade:5,names,...o}).filter(x=>x.g==='grade').map(x=>x.id);
+ assert.ok(miss([]).includes('gr-camp'));assert.ok(!miss(['수련활동 운영 계획']).includes('gr-camp'));assert.deepEqual(miss([],{home:false}),[]);assert.ok(!miss([],{off:{'gr-camp':true}}).includes('gr-camp'));
+ assert.ok(!C.gradeWork(1,['교직원 건강검진 복지점수']).find(t=>t.id==='gr-health').found,'교직원 건강검진은 학생 일이 아니다');assert.equal(C.taskOf('gr-camp').name,'수련활동·수학여행');
+});
