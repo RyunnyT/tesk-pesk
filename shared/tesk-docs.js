@@ -84,7 +84,7 @@ async function make(kind,jobId){
  const j=job(jobId);if(!j)return;const t=F.KINDS.find(k=>k[0]===kind)[2];
  root.goPage('ai-assist');root.switchAiTab(t);
  if(filled(t)&&!await openAppConfirmModal({title:'새로 쓰기',message:'이 칸에 쓰던 글이 있어요. 지우고 「'+j.title+'」 내용으로 채울까요?',submitText:'새로 채우기'}))return;
- D.jobId=jobId;put(kind,j);D.saved={};D.style[t]=bestStyle(j)?.id||'';setKind();root.TeskAssist.saveSoon();root.TeskBudget?.pumiBox();bar(true);
+ D.jobId=jobId;put(kind,j);D.saved={};D.style[t]=root.TeskForms.defaultValue(kindNow())?undefined:bestStyle(j)?.id||'';setKind();root.TeskAssist.saveSoon();root.TeskBudget?.pumiBox();bar(true);
  const wait=money(j).flatMap(p=>p.rows).filter(r=>r.st==='req').length;
  showToast(kind==='report'||kind==='settle'?(wait?`기록과 장부로 초안을 썼어요. 아직 안 산 품의 ${wait}건은 쓴 돈에서 뺐어요.`:'기록과 장부로 초안을 썼어요. 노란 곳을 채워 주세요.'):'사업 정보를 채웠어요. 빠진 것을 더하고 만들어 주세요.');
 }
@@ -94,7 +94,7 @@ async function draft(kind,text,{jobId='',title='',msg='기록으로 초안을 �
  const t={gongmun:0,letter:3}[kind]??1,F1=[['gm-title','gm-content'],['pl-title','pl-content'],[],['lt-title','lt-content']][t];root.goPage('ai-assist');root.switchAiTab(t);
  if(filled(t)&&!await openAppConfirmModal({title:'새로 쓰기',message:'이 칸에 쓰던 글이 있어요. 지우고 새 초안을 넣을까요?',submitText:'새로 채우기'}))return;
  root.TeskAssist.TABS[t].fields.forEach(f=>!/^(lt-school|pl-kind)$/.test(f)&&setVal(f,''));
- D.jobId=job(jobId)?jobId:'';D.saved={};D.style[t]='';if(t===1)$('pl-kind').value=kind;setKind();setVal(F1[0],title||text.split('\n')[0]);if(!title)setVal(F1[1],text.split('\n').slice(2).join('\n'));
+ D.jobId=job(jobId)?jobId:'';D.saved={};D.style[t]=undefined;if(t===1)$('pl-kind').value=kind;setKind();setVal(F1[0],title||text.split('\n')[0]);if(!title)setVal(F1[1],text.split('\n').slice(2).join('\n'));
  root.TeskAssist.showResult(RESULT[[0,1,2,3][t]],text,{ref:false,lint:[]});root.TeskAssist.saveSoon();bar(true);showToast(msg);
 }
 
@@ -106,7 +106,9 @@ function styles(){
  return A().allFiles().filter(f=>re.test(f.type)&&A().text(f.id).length>80&&!(f.made&&f.jobId===D.jobId)).map(f=>({...f,near:near(f)})).sort((a,b)=>b.near-a.near||String(b.date).localeCompare(a.date)).slice(0,40);
 }
 const bestStyle=j=>{const s=styles()[0];return s&&s.near>=.55&&s.jobId!==j.id?s:null;};
-const styleFile=()=>A().allFiles().find(f=>f.id===D.style[tabNo()]);
+/* 지금 탭에서 고른 양식: 우리 학교 양식(form:…)이나 지난 문서. 고르지 않았으면 우리 학교 양식을 쓴다 */
+const formValue=()=>{const t=tabNo();if(t>3)return '';const v=D.style[t];return v===undefined?root.TeskForms.defaultValue(kindNow()):v;};
+const styleFile=()=>A().allFiles().find(f=>f.id===formValue());
 function style(){
  try{const f=tabNo()<4&&styleFile();return f?F.styleText(aiMasker().mask(A().text(f.id))):'';}catch(_e){return '';}
 }
@@ -118,28 +120,35 @@ function lint(text,input){
 function bar(force){
  const box=$('doc-flow');if(!box||!root.TeskWork)return;const t=tabNo();
  if(!A().ready()||t>3){box.hidden=true;return;}
- const jobs=A().jobs().filter(j=>!j.doneAt||j.id===D.jobId),list=styles(),j=job(D.jobId),text=resultText();box.hidden=!jobs.length&&!list.length;
- const sig=JSON.stringify([t,planKind(),D.jobId,D.style[t],jobs.map(x=>x.id+x.title),list.map(f=>f.id),!!text,D.saved[kindNow()]]);if(!force&&box.dataset.sig===sig)return;box.dataset.sig=sig;
- box.innerHTML=`<label>📁 사업<select data-df="job"><option value="">고르지 않음</option>${jobs.map(x=>`<option value="${h(x.id)}" ${x.id===D.jobId?'selected':''}>${h(x.title)}</option>`).join('')}</select></label>
+ const jobs=A().jobs().filter(j=>!j.doneAt||j.id===D.jobId),list=styles(),j=job(D.jobId),text=resultText(),k=kindNow(),v=formValue(),e=root.TeskForms.entry(v),mine=!!root.TeskForms.defaultValue(k),filledIn=root.TeskForms.has(RESULT[t]);box.hidden=false;
+ const sig=JSON.stringify([t,planKind(),D.jobId,v,mine,filledIn,root.TeskForms.busy(),jobs.map(x=>x.id+x.title),list.map(f=>f.id),!!text,D.saved[kindNow()]]);if(!force&&box.dataset.sig===sig)return;box.dataset.sig=sig;
+ box.innerHTML=`${jobs.length?`<label>📁 사업<select data-df="job"><option value="">고르지 않음</option>${jobs.map(x=>`<option value="${h(x.id)}" ${x.id===D.jobId?'selected':''}>${h(x.title)}</option>`).join('')}</select></label>`:''}
  ${j?`<button type="button" class="btn btn-sm btn-secondary" data-df-fill>사업 정보로 채우기</button>${text?`<button type="button" class="btn btn-sm btn-primary" data-df-save>${D.saved[kindNow()]?'사업의 문서 고치기':'만든 글을 사업에 넣기'}</button>`:''}<button type="button" class="ev-link" data-df-back>사업으로 가기</button>`:''}
- ${list.length?`<label>📐 따라 쓸 문서<select data-df="style"><option value="">없음</option>${list.map(f=>`<option value="${h(f.id)}" ${f.id===D.style[t]?'selected':''}>${f.date&&!f.name.includes(f.date.slice(0,4))?h(f.date.slice(0,4))+' ':''}${h(f.name)}</option>`).join('')}</select></label>${D.style[t]?'<small>AI가 이 문서의 틀과 말투만 따라요. 학생 이름과 전화번호는 가리고 보내요.</small>':''}`:''}`;
+ ${mine||list.length?`<label>📐 양식<select data-df="style">${root.TeskForms.options(k,v,list)}</select></label>`:'<b>📐 양식</b>'}${root.TeskForms.upLabel(k,mine)}${text&&e&&!filledIn?`<button type="button" class="btn btn-sm btn-primary" id="df-pour" data-df-pour>이 글을 양식에 채우기</button>`:''}
+ <small>${e?(e.mine?'내용만 적으면 이 양식 그대로 나와요.':'AI가 이 문서의 모양을 따라요.')+' 학생 이름과 전화번호는 가리고 보내요.':v?'원본 파일이 없는 문서라 글의 틀과 말투만 따라요. 학생 이름과 전화번호는 가리고 보내요.':mine?'지금은 양식을 쓰지 않아요.':'우리 학교 문서를 한 번만 올려 두면 1년 내내 그 모양 그대로 나와요.'}</small>`;
+}
+/* 이미 있는 글(기록으로 쓴 초안, 결과보고서)을 양식에 옮겨 담는다 */
+async function pour(){
+ const t=tabNo(),k=kindNow(),title=$(['gm-title','pl-title','pm-title','lt-title'][t])?.value.trim()||'';
+ await root.TeskForms.write(RESULT[t],'df-pour',{kind:k,value:formValue(),request:(title?'제목: '+title+'\n':'')+resultText(),title,scope:['gongmun','plan','pumi','letter'][t]});bar(true);
 }
 async function saveDoc(){
  const j=job(D.jobId),text=resultText(),k=kindNow();if(!j||!text)return;
  const n=root.TeskAssist.checkCount(text);if(n&&!await openAppConfirmModal({title:'아직 채울 곳이 있어요',message:`[확인 필요]가 ${n}곳 남아 있어요. 그래도 사업에 넣을까요? 나중에 고쳐서 다시 넣을 수 있어요.`,submitText:'넣기'}))return;
- const name=(text.split('\n').map(s=>s.trim()).find(s=>s.length>3&&!/^[━─=]+$/.test(s))||j.title).slice(0,60),same=D.saved[k]||docsOf(j).find(f=>f.made===k&&f.name===name)?.id;
- D.saved[k]=await A().addFile({id:same,name,text,type:F.TYPE_OF[k],date:A().today(),jobId:j.id,made:k});
+ const name=(text.split('\n').map(s=>s.trim()).find(s=>s.length>3&&!/^[━─=]+$/.test(s))||j.title).slice(0,60),same=D.saved[k]||docsOf(j).find(f=>f.made===k&&f.name.replace(/\.hwpx?$/,'')===name)?.id;
+ const form=root.TeskForms.has(RESULT[tabNo()])?await root.TeskForms.toFile(RESULT[tabNo()]).catch(e=>{console.warn('양식 파일을 만들지 못했어요',e);return null;}):null,fname=form?name+form.name.slice(form.name.lastIndexOf('.')):name;
+ D.saved[k]=await A().addFile({id:same,name:fname,text,...(form?{file:new File([form],fname,{type:form.type})}:{}),type:F.TYPE_OF[k],date:A().today(),jobId:j.id,made:k});
  D.kept[tabNo()]=text;let added=[];if(/plan|trip|letter/.test(k)){const r=F.fillEmpty(j.info||{},F.infoFrom(text));added=r.added;if(added.length)A().editJob(j.id,{info:r.info});}
  bar(true);showToast(added.length?`사업에 넣었어요. ${added.join(', ')}도 사업 정보에 옮겼어요.`:'사업의 문서에 넣었어요.');
 }
 function bindBar(){
  const box=$('doc-flow');if(!box||box.dataset.on)return;box.dataset.on='1';
- box.addEventListener('change',e=>{const d=e.target.dataset.df;if(d==='job'){D.jobId=e.target.value;D.saved={};}else if(d==='style')D.style[tabNo()]=e.target.value;bar(true);});
- box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('dfFill' in d){const k=kindNow();make(k==='trip'?'plan':k,D.jobId);}else if('dfSave' in d)saveDoc();else if('dfBack' in d)A().openJob(D.jobId);});
- $('pl-kind').addEventListener('change',()=>{setKind();D.style[1]='';bar(true);});
+ box.addEventListener('change',async e=>{const x=e.target;if('fmUp' in x.dataset){const l=[...x.files],k=x.dataset.fmUp,t=tabNo();x.value='';if(l.length){const g=await root.TeskForms.addAll(l.slice(0,1),k);if(g[0]){D.style[t]=undefined;bar(true);}}return;}const d=x.dataset.df;if(d==='job'){D.jobId=e.target.value;D.saved={};}else if(d==='style')D.style[tabNo()]=e.target.value;bar(true);});
+ box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if('dfFill' in d){const k=kindNow();make(k==='trip'?'plan':k,D.jobId);}else if('dfSave' in d)saveDoc();else if('dfPour' in d)pour();else if('dfBack' in d)A().openJob(D.jobId);});
+ $('pl-kind').addEventListener('change',()=>{setKind();D.style[1]=undefined;bar(true);});
  RESULT.forEach(id=>new MutationObserver(()=>bar()).observe($(id),{childList:true,characterData:true,subtree:true}));
 }
-const onTab=()=>{if(!$('doc-flow'))return;setKind();bar();};
+const onTab=()=>{if(!$('doc-flow'))return;setKind();bar();root.TeskForms.onTab();};
 
 const CLICK={
  dcPaste:v=>{D.paste=!!v;A().render();document.querySelector('[data-wk-form=dcPaste] textarea')?.focus();},dcCancel:()=>{D.letter=null;A().render();},dcApply:()=>apply(),
@@ -157,6 +166,6 @@ function change(x){
 }
 /* 일시에 요일을 붙이거나 바로잡는다 */
 function withDay(v){let s=v;F.dates(v,A().today()).reverse().forEach(d=>{const tail=s.slice(d.at,d.end),time=tail.match(/\s*(?:(?:오전|오후)?\s*\d{1,2}시.*|\d{1,2}:\d\d)$/);s=s.slice(0,d.at)+F.korean(d.iso)+(time?' '+time[0].trim():/^\S/.test(s.slice(d.end))&&!/^[~∼)]/.test(s.slice(d.end))?' ':'')+s.slice(d.end);});return s;}
-root.TeskDocs={draft,letterBar,letterHtml,hasLetter:()=>!!D.letter,jobBox,fileExtra,CLICK,FORM,change,input:()=>{},reset:()=>{D.letter=null;D.paste=false;},onAssist:()=>{bindBar();onTab();},onTab,style,lint,jobId:()=>job(D.jobId)?D.jobId:'',
+root.TeskDocs={draft,letterBar,letterHtml,hasLetter:()=>!!D.letter,jobBox,fileExtra,CLICK,FORM,change,input:()=>{},reset:()=>{D.letter=null;D.paste=false;},onAssist:()=>{bindBar();onTab();},onTab,style,lint,formValue,jobId:()=>job(D.jobId)?D.jobId:'',
  planKind,planName:()=>PLAN_KINDS[planKind()]};
 })(window);

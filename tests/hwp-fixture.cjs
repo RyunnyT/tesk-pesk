@@ -6,7 +6,8 @@ const para=(level,text,pre=Buffer.alloc(0))=>Buffer.concat([rec(66,level,Buffer.
 // cells: [행,열,글자,rowSpan,colSpan]
 function table(cells){
   const ctrl=Buffer.alloc(16);utf('\u000b\u6c20\u7462').copy(ctrl);ctrl.writeUInt16LE(11,14);                      // 여덟 글자를 차지하는 표 조절 문자
-  const out=[rec(66,0,Buffer.alloc(22)),rec(67,1,Buffer.concat([ctrl,utf('\r')])),rec(71,1,Buffer.concat([Buffer.from(' lbt'),Buffer.alloc(40)])),rec(77,2,Buffer.alloc(18))];
+  const R=Math.max(...cells.map(c=>c[0]+(c[3]||1))),C=Math.max(...cells.map(c=>c[1]+(c[4]||1))),size=Buffer.alloc(18+R*2);size.writeUInt16LE(R,4);size.writeUInt16LE(C,6);for(let r=0;r<R;r++)size.writeUInt16LE(cells.filter(c=>c[0]===r).length,18+r*2);
+  const out=[rec(66,0,Buffer.alloc(22)),rec(67,1,Buffer.concat([ctrl,utf('\r')])),rec(71,1,Buffer.concat([Buffer.from(' lbt'),Buffer.alloc(40)])),rec(77,2,size)];
   for(const [r,c,t,rs=1,cs=1] of cells){const l=Buffer.alloc(34);l.writeUInt16LE(1,0);[c,r,cs,rs].forEach((v,i)=>l.writeUInt16LE(v,8+i*2));out.push(rec(72,2,l));t.split('\n').forEach(x=>out.push(para(2,x)));}
   return Buffer.concat(out);
 }

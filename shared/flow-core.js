@@ -34,7 +34,7 @@ function holidaysOf(year){
 /* ── 네 묶음 ── */
 const GROUPS=[['all','교사라면 매년','담당 업무가 바뀌어도 해마다 하는 일'],['home','담임이라면 매년','담임을 맡은 해에 하는 일'],['duty','내 담당 업무','맡은 해에만 하는 일'],['once','올해만 한 일','지도에 옮기지 않고 적어만 두는 일']];
 const GROUP_NAMES={grade:'우리 학년이 하는 일',...Object.fromEntries(GROUPS.map(g=>[g[0],g[1]])),'':'확인해 주세요'};
-/* 해마다 하는 일의 기본 목록. ask = 「이건 하셨나요?」에서 묻는가.
+/* 해마다 하는 일의 기본 목록. ask = 「이건 하셨나요?」에서 묻는가. edu(교육·연수)는 올린 문서를 가려 묶는 데만 쓰고 화면에서 따로 묻지 않는다(2026-12-30 선생님 요청).
    의무 교육의 이름은 2026-12-28 에 검색 결과로 본 시도교육청 연수원의 법정·필수 연수 묶음에서 가져왔다(본문은 열어 보지 못함):
    서울특별시교육청교육연수원 https://www.seti.go.kr , 강원 https://www.geti.or.kr , 전남 https://www.jnstudy.kr , 양산교육지원청 https://ysedu.gne.go.kr (심폐소생술 등 응급처치, 학교안전교육)
    횟수·시간·근거 조문은 확인하지 못해 적지 않았다. 해와 지역마다 다르므로 화면에도 "최종 기준은 학교 공문"이라고 밝힌다. */
@@ -370,11 +370,11 @@ function recommend(w,{home='',grade=0,duty=[],own=[]}={}){
 /* 「이건 하셨나요?」: 기본 목록 가운데 올린 문서에서 찾지 못한 것 */
 function missing({works=[],home,grade=0,names=[],answers={},off={}}){
  const have=new Set(works.filter(w=>w.yid&&w.g!=='duty').map(w=>w.yid)),mine=home&&grade?gradeWork(grade,[...works.map(w=>w.name),...names]).filter(t=>!t.found&&!off[t.id]).map(t=>({id:t.id,name:t.name,g:'grade',sure:t.sure,a:answers[t.id]||''})):[];
- return [...mine,...YEARLY.filter(y=>y.ask&&!have.has(y.id)&&!off[y.id]&&(y.g!=='home'||home)).map(y=>({id:y.id,name:y.name,g:y.g,a:answers[y.id]||''}))];
+ return [...mine,...YEARLY.filter(y=>y.ask&&!y.edu&&!have.has(y.id)&&!off[y.id]&&(y.g!=='home'||home)).map(y=>({id:y.id,name:y.name,g:y.g,a:answers[y.id]||''}))];
 }
 
 /* ── 매년 하는 일(업무 화면) ── 한 자리에서 올해 했는지, 작년에 언제 했는지 본다 */
-const YEAR_GROUPS=[['work','실적과 평가',['self','point','award','rate','open']],['edu','꼭 듣는 교육',YEARLY.filter(y=>y.edu).map(y=>y.id)],['home','담임이 하는 일',['klass','parent','record','curri','room']]];
+const YEAR_GROUPS=[['work','실적과 평가',['self','point','award','rate','open']],['home','담임이 하는 일',['klass','parent','record','curri','room']]];
 /* files·jobs·logs = 업무 화면의 기록, flow = 흐름도의 일정 [{yid,name,g,date,year}], answers = {id:'done'|'na'}, off = 목록에서 뺀 것, own = 직접 더한 일 [{id,name}], draft = 초안이 있는 id
    state: done(했음) · doing(쓰는 중) · seen(올해 문서가 있음) · na(해당 없음) · todo */
 function yearlyList({year,files=[],jobs=[],logs=[],flow=[],answers={},off={},own=[],draft={}}){

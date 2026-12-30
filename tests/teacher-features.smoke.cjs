@@ -22,58 +22,6 @@ const JSZip=require('jszip');
       await frame.evaluate(()=>history.back());await frame.waitForFunction(()=>document.querySelector('.page.active').id==='page-home');
       assert.equal(await frame.locator('.workspace-back').isDisabled(),true);
     });
-    await check('HWPX blank cells, split runs, multiline edits, package preservation',async()=>{
-      await frame.evaluate(()=>{goPage('ai-assist');switchAiTab(4);});
-      const b64=await frame.evaluate(()=>TESK_BASE_HWPX_B64),zip=await JSZip.loadAsync(b64,{base64:true});
-      const p=(id,text)=>`<hp:p id="${id}" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0">${text===null?'':`<hp:t>${text}</hp:t>`}</hp:run><hp:linesegarray><hp:lineseg textpos="0"/></hp:linesegarray></hp:p>`;
-      const cell=(col,body)=>`<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="1"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${body}</hp:subList><hp:cellAddr colAddr="${col}" rowAddr="0"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="15000" height="3000"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`;
-      const table=`<hp:p id="101" paraPrIDRef="0" styleIDRef="0"><hp:run charPrIDRef="0"><hp:tbl id="1" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="1" colCnt="2" cellSpacing="0" borderFillIDRef="1"><hp:tr>${cell(0,p(102,'일시'))}${cell(1,p(103,null))}</hp:tr></hp:tbl></hp:run></hp:p>`;
-      const split='<hp:p id="104" paraPrIDRef="0" styleIDRef="0"><hp:run charPrIDRef="1"><hp:t>안내: </hp:t></hp:run><hp:run charPrIDRef="0"><hp:t>{{행</hp:t></hp:run><hp:run charPrIDRef="0"><hp:t>사명}}</hp:t></hp:run></hp:p>';
-      let xml=await zip.file('Contents/section0.xml').async('string');xml=xml.replace('</hs:sec>',table+split+'</hs:sec>');
-      zip.file('Contents/section0.xml',xml);zip.file('Contents/section10.xml',xml.replace(/hp:/g,'alt:').replace('xmlns:hp=','xmlns:alt='));
-      zip.file('BinData/test.bin',Buffer.from([0,1,7,255,33]));
-      const source=await zip.generateAsync({type:'nodebuffer'});fs.writeFileSync(path.join(output,'fixture.hwpx'),source);
-      await frame.locator('#ff-file').setInputFiles({name:'행사안내_테스트.hwpx',mimeType:'application/hwp+zip',buffer:source});
-      await frame.waitForFunction(()=>!document.getElementById('ff-btn').disabled&&document.querySelectorAll('[data-field-id]').length>0);
-      const cellInput=frame.locator('.form-field-card').filter({hasText:'1구역 · 표 1 · 1행 2열'}).locator('textarea');
-      await cellInput.fill('2026. 9. 20.\n09:00 & <참고>');
-      const splitInput=frame.locator('.form-field-card').filter({hasText:'안내: {{행사명}}'}).first().locator('textarea');
-      await splitInput.fill('안내: 우리 반 독서 행사');
-      await page.screenshot({path:path.join(output,'hwpx-editor.png'),animations:'disabled'});
-      const downloading=page.waitForEvent('download');await frame.locator('#ff-download').click();const download=await downloading;await download.saveAs(path.join(output,'filled.hwpx'));
-      const data=fs.readFileSync(path.join(output,'filled.hwpx')),out=await JSZip.loadAsync(data);
-      assert.deepEqual(await out.file('Contents/header.xml').async('nodebuffer'),await zip.file('Contents/header.xml').async('nodebuffer'));
-      assert.deepEqual(await out.file('BinData/test.bin').async('nodebuffer'),Buffer.from([0,1,7,255,33]));
-      assert.equal(await out.file('Contents/section10.xml').async('string'),await zip.file('Contents/section10.xml').async('string'));
-      const modified=await out.file('Contents/section0.xml').async('string');
-      assert.match(modified,/<hp:t>2026\. 9\. 20\.<hp:lineBreak\/>09:00 &amp; &lt;참고&gt;<\/hp:t>/);
-      assert.match(modified,/<hp:run charPrIDRef="1"><hp:t>안내: <\/hp:t><\/hp:run>/);
-      assert.equal(data.readUInt16LE(8),0,'mimetype must be uncompressed');assert.equal(data.subarray(30,38).toString(),'mimetype');
-      const reopened=await frame.evaluate(async bytes=>{const m=await TeskHwpx.open(new Uint8Array(bytes));return m.fields.map(f=>f.text);},[...data]);
-      assert.ok(reopened.includes('2026. 9. 20.\n09:00 & <참고>'));assert.ok(reopened.includes('안내: 우리 반 독서 행사'));
-      // Blank a previously populated paragraph: empty strings must survive export.
-      await splitInput.fill('');
-      assert.ok((await frame.locator('#ff-result').inputValue()).includes('09:00 & <참고>'));
-    });
-    await check('AI structured fill, missing facts, stale and invalid results never corrupt edits',async()=>{
-      await frame.evaluate(()=>{
-        window._originalCallJson=callTeachAIJson;
-        callTeachAIJson=async prompt=>{const fields=JSON.parse(prompt.split('[이번에 검토할 항목]\n')[1]);const blank=fields.find(f=>f.location.includes('2구역')&&f.location.includes('1행 2열'));return {patches:[],missing:blank?[{id:blank.id,reason:'날짜 확인 필요'}]:[]};};
-      });
-      await frame.locator('#ff-info').fill('제공한 정보로 채워줘');await frame.locator('#ff-btn').click();await frame.waitForFunction(()=>!document.getElementById('ff-btn').disabled);
-      assert.match(await frame.locator('#ff-summary').innerText(),/확인 필요 1개/);
-      const before=await frame.locator('#ff-result').inputValue();
-      await frame.evaluate(()=>{callTeachAIJson=async()=>({patches:[{id:'s999p1',value:'잘못된 문단'}],missing:[]});});
-      await frame.locator('#ff-btn').click();await frame.waitForFunction(()=>!document.getElementById('ff-btn').disabled);
-      assert.equal(await frame.locator('#ff-result').inputValue(),before);assert.match(await frame.locator('#ff-file-status').innerText(),/실패/);
-      await frame.evaluate(()=>{callTeachAIJson=()=>new Promise(resolve=>window._resolveForm=resolve);});
-      await frame.locator('#ff-btn').click();await frame.waitForFunction(()=>!!window._resolveForm);
-      await frame.locator('#ff-info').fill('요청이 변경됨');await frame.evaluate(()=>window._resolveForm({patches:[],missing:[]}));await frame.waitForFunction(()=>!document.getElementById('ff-btn').disabled);
-      assert.equal(await frame.locator('#ff-result').inputValue(),before);
-      await frame.locator('#ff-file').setInputFiles({name:'broken.hwpx',mimeType:'application/hwp+zip',buffer:Buffer.from('broken')});await frame.waitForFunction(()=>!document.getElementById('ff-file').disabled);
-      assert.equal(await frame.locator('[data-field-id]').count(),0);assert.equal(await frame.locator('#ff-result').inputValue(),'');
-      await frame.evaluate(()=>{callTeachAIJson=window._originalCallJson;});
-    });
     await check('friend identity deduplication, actual mutual wishes, and non-response',async()=>{
       const stats=await frame.evaluate(()=>{
         students=[{num:1,name:'하늘'},{num:2,name:'다온'},{num:3,name:'서준'}];friendRoundView='r1';activePeskSurveyRoundId='r1';peskSurveyRounds={r1:{id:'r1',label:'1회차'}};

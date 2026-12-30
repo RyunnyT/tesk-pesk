@@ -322,5 +322,5 @@
     }
     return out;
   }
-  window.TeskHwpx={open,readText,readTables,equationText,build,validatePatches,parse,paragraphText};
+  window.TeskHwpx={open,openPackage,readText,readTables,equationText,build,validatePatches,parse,paragraphText};
 })();

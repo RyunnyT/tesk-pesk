@@ -1,4 +1,4 @@
-/* 옛 한글 파일(.hwp, 한글 5.0 형식)에서 글과 표를 읽습니다. 읽기만 하고 고치지는 않습니다.
+/* 옛 한글 파일(.hwp, 한글 5.0 형식)에서 글과 표를 읽습니다. 읽기만 하고 고치지는 않습니다(양식을 채워 새 파일로 쓰는 것은 hwp-form.js).
    .hwp 는 작은 파일 여러 개를 담은 묶음(CFB)이고, BodyText/Section0… 에 글이 압축되어 있습니다.
    read(ArrayBuffer) → {text, tables:[{title, rows:[[글자,…],…]}]}
    표 모양은 TeskHwpx.readTables 와 같습니다: 합친 칸은 차지하는 자리마다 같은 글자, title 은 앞 표와 이 표 사이의 문단들.
@@ -27,13 +27,15 @@ function openCfb(buffer){
  }
  const miniFat=(()=>{const b=big(v.getUint32(60,true)),d=new DataView(b.buffer,b.byteOffset,b.length),t=[];for(let i=0;i+4<=b.length;i+=4)t.push(d.getUint32(i,true));return t;})();
  const miniData=ents[0]?big(ents[0].start,ents[0].size):new Uint8Array();
+ const bytesOf=e=>e.size<cutoff?join(chain(e.start,miniFat).map(s=>miniData.subarray(s*mini,(s+1)*mini)),e.size):big(e.start,e.size);
  const files=new Map(),seen=new Set();
  (function walk(i,path){
   if(i>=ents.length||seen.has(i))return;seen.add(i);const e=ents[i];
   walk(e.left,path);walk(e.right,path);
   if(e.type===1)walk(e.child,path+e.name+'/');
-  else if(e.type===2)files.set(path+e.name,()=>e.size<cutoff?join(chain(e.start,miniFat).map(s=>miniData.subarray(s*mini,(s+1)*mini)),e.size):big(e.start,e.size));
+  else if(e.type===2){e.path=path+e.name;files.set(e.path,()=>bytesOf(e));}
  })(ents[0]?.child??END,'');
+ files.raw={head:u8.subarray(0,512),dir,ents,read:i=>bytesOf(ents[i])};   // 다시 쓸 때(hwp-form.js) 쓰는 이름표
  return files;
 }
 /* 압축 풀기(deflate). 브라우저의 DecompressionStream 은 압축 뒤에 글자가 더 붙은 한글 파일에서
@@ -147,5 +149,5 @@ function saved(buffer){
   const ms=t[13]>0?t[13]:t[12]>0?t[12]:0;return ms?new Date(ms):null;
  }catch(_e){return null;}
 }
-return {read,inflate,saved};
+return {read,inflate,saved,openCfb};
 });

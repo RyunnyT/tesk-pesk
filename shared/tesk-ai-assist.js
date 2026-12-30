@@ -79,6 +79,7 @@
  }
  function showResult(id,text,opts){
   const pre=$(id);if(!pre)return;
+  if(!opts?.form)window.TeskForms?.drop(id);   // 양식 모양으로 보던 결과는 새 글이 오면 닫는다
   pre.innerHTML=highlightHtml(text);
   pre.removeAttribute('aria-busy');pre.classList.remove('is-loading');
   const placeholder=isPlaceholder(text);

@@ -101,8 +101,8 @@ test('학생 개인의 일이 담긴 문서는 빼 두고 근거 문장도 남�
  for(const n of ['아동학대 신고의무자 교육 이수 결과.hwp','학교폭력 예방교육 운영 계획.hwp','학부모 상담주간 안내.hwp','특수교육 연수 이수증.hwp'])assert.ok(!C.isPrivate(n,''),n);
 });
 test('이건 하셨나요: 못 찾은 것만, 담임이 아니면 담임 일은 묻지 않는다',()=>{
- const works=[{yid:'violence',g:'duty'},{yid:'child',g:'all'}],ids=o=>C.missing({works,...o}).map(x=>x.id);
- assert.ok(ids({}).includes('violence'),'맡은 업무로 한 것은 내 이수 기록이 아니다');assert.ok(!ids({}).includes('child'));assert.ok(!ids({}).includes('klass'));assert.ok(ids({home:true}).includes('klass'));assert.ok(!ids({off:{virus:true}}).includes('virus'));assert.equal(C.missing({works,answers:{self:'done'}}).find(x=>x.id==='self').a,'done');
+ const works=[{yid:'self',g:'duty'}],ids=o=>C.missing({works,...o}).map(x=>x.id);
+ assert.deepEqual(ids({}),['self'],'맡은 업무로 한 것은 내 기록이 아니다. 교육과 연수는 묻지 않는다');assert.ok(!ids({}).includes('klass'));assert.ok(ids({home:true}).includes('klass'));assert.ok(!ids({home:true,off:{klass:true}}).includes('klass'));assert.equal(C.missing({works,answers:{self:'done'}}).find(x=>x.id==='self').a,'done');
 });
 
 test('학사일정표: 달이 가로로 놓인 표',()=>{
@@ -221,13 +221,13 @@ test('학년마다 하는 일을 보이고, 문서에 있으면 묻지 않는다
 });
 test('매년 하는 일: 올해 했는지, 작년에 언제 했는지를 기록에서 찾는다',()=>{
  const f=(id,name,date,x={})=>({id,name,date,year:+date.slice(0,4)-(+date.slice(5,7)<3?1:0),...x}),run=o=>new Map(C.yearlyList({year:2026,...o}).flatMap(g=>g.rows).map(r=>[r.id,r]));
- assert.deepEqual(C.yearlyList({year:2026}).map(g=>g.rows.length),[5,13,5,0]);
+ assert.deepEqual(C.yearlyList({year:2026}).map(g=>g.rows.length),[5,5,0]);
  let m=run({files:[f('a','자기실적평가서.hwp','2025-12-19'),f('b','아동학대 신고의무자 교육 이수증.pdf','2026-05-12'),f('c','2026 청렴 교육 운영계획.hwp','2026-04-01'),f('d','공적조서(교원).hwp','2025-04-20'),f('e','학급경영계획.hwp','2026-03-05')],logs:[{date:'2026-06-02',kind:'연수',text:'심폐소생술 교육 이수'},{date:'2026-06-09',kind:'수업공개',text:'국어 공개'}]});
  assert.deepEqual([m.get('self').state,m.get('self').last.date,m.get('self').last.files[0].id],['todo','2025-12-19','a']);
- assert.deepEqual([m.get('child').state,m.get('child').date],['done','2026-05-12']);assert.equal(m.get('clean').state,'todo','학교 전체의 계획은 내가 들은 교육이 아니다');
- assert.equal(m.get('cpr').state,'done');assert.equal(m.get('open').state,'done');assert.equal(m.get('award').last.year,2025);assert.equal(m.get('klass').state,'seen');
- m=run({answers:{life:'done',virus:'na'},draft:{self:true},own:[{id:'y-1',name:'과학의 날 행사'}],jobs:[{id:'j',title:'과학의 날 행사 운영',doneAt:'2026-04-21'}],files:[f('z','아무개.hwp','2026-05-01',{yid:'award'})]});
- assert.deepEqual(['life','virus','self','y-1','award'].map(k=>m.get(k).state),['done','na','doing','done','done']);
- assert.equal(run({off:{rate:1}}).has('rate'),false);assert.equal(run({flow:[{yid:'privacy',name:'개인정보보호 교육',g:'duty',date:'2026-05-01',year:2026}]}).get('privacy').state,'todo');
+ assert.equal(m.has('child'),false,'교육과 연수는 이 화면에 두지 않는다');
+ assert.equal(m.get('open').state,'done');assert.equal(m.get('award').last.year,2025);assert.equal(m.get('klass').state,'seen');
+ m=run({answers:{point:'done',rate:'na'},draft:{self:true},own:[{id:'y-1',name:'과학의 날 행사'}],jobs:[{id:'j',title:'과학의 날 행사 운영',doneAt:'2026-04-21'}],files:[f('z','아무개.hwp','2026-05-01',{yid:'award'})]});
+ assert.deepEqual(['point','rate','self','y-1','award'].map(k=>m.get(k).state),['done','na','doing','done','done']);
+ assert.equal(run({off:{rate:1}}).has('rate'),false);assert.equal(run({flow:[{yid:'award',name:'유공교원 표창 업무',g:'duty',date:'2026-05-01',year:2026}]}).get('award').state,'todo');
  assert.equal(run({files:[f('s','모범학생 표창 추천.hwp','2026-05-01')]}).get('award').state,'todo');
 });

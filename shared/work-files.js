@@ -73,6 +73,8 @@ function create({uid,fs,db,onChange=()=>{}}){
  async function keepHere(id,{meta,text,file}){await set('here',id,meta);await set('hereText',id,String(text||'').slice(0,MAX_TEXT));if(file&&file.size<=MAX_HERE)await set('hereFile',id,file);}
  const metaHere=(id,meta)=>set('here',id,meta);   // 이름표만 고친다(글과 원본은 그대로)
  async function listHere(){const m=new Map();for(const id of await ids('here'))m.set(id,await get('here',id));return m;}
+ /* 자주 여는 파일(우리 학교 양식)을 이 기기에도 한 벌 둔다. 문서 목록에는 나오지 않는다 */
+ const holdFile=(id,file)=>set('hereFile',id,file);
  const textHere=async id=>(await get('hereText',id))??'',fileHere=async id=>(await get('hereFile',id))||null;
  async function removeHere(id){for(const k of ['here','hereText','hereFile'])await del(k,id);}
  const text=async id=>{const t=await get('text',id);return t===undefined?null:t;};
@@ -114,7 +116,7 @@ function create({uid,fs,db,onChange=()=>{}}){
   const f=fs();return f?getFile(f,id,entry.name):null;
  }
  async function remove(id){await del('text',id);await del('up',id);const f=fs();if(!f)return;const s=await f.getDoc(at('workFile',id)).catch(()=>null),n=s?.exists()&&s.data().n||1;for(let i=1;i<n;i++)await f.deleteDoc(at('workFile',id+'~'+i));for(const c of ['workText','workFile'])await f.deleteDoc(at(c,id));}
- return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove,keepHere,metaHere,listHere,textHere,fileHere,removeHere};
+ return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove,keepHere,metaHere,listHere,textHere,fileHere,holdFile,removeHere};
 }
 root.WorkFiles={create,read,savedOn,DOCS,canPick:()=>typeof root.showDirectoryPicker==='function'};
 })(window);

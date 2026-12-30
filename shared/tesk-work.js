@@ -228,7 +228,7 @@ function selfHtml(){
  if(!L.length&&!B.length&&!S.length)return start+empty(ui.year+'학년도 자기실적평가서','마친 사업과 한 줄 실적을 네 영역으로 모아 드려요. 기록에 없는 일은 지어내지 않아요.');
  const total=S.reduce((s,x)=>s+(x.pick>=0?x.choices[x.pick].score:0),0),leftS=S.filter(x=>x.pick<0).length;
  return `${start}<p class="ev-note">올해 기록: 학생 상담 ${f.student}회 · 학부모 상담 ${f.parent}회 · 수업공개 ${f.open}회 · 연수 ${f.hours}시간 · 과정평가 ${f.evals}회</p>${old?`<p class="ev-note warn">작년 문장 ${old}개를 아직 확인하지 않았어요. 「올해도 맞음」을 누르거나 고친 것만 복사돼요.</p>`:''}
- <div class="ev-actions"><button type="button" class="btn btn-primary" data-wk-copyall>확인한 것 모두 복사</button></div>
+ <div class="ev-actions"><button type="button" class="btn btn-primary" data-wk-selfform>한글 양식에 채우기</button><button type="button" class="btn btn-secondary" data-wk-copyall>확인한 것 모두 복사</button></div>
  ${B.length?`<section class="ev-edit"><h3>기초 자료</h3>${B.map(b=>`<div class="wk-basic ${b.st}"><label>${h(b.label)}<input data-b="${h(b.id)}" value="${h(b.v)}"></label><small>작년: ${h(b.prev||'빈칸')}</small>${b.st==='old'?`<button type="button" class="btn btn-sm btn-secondary" data-wk-keep="${h(b.id)}">올해도 맞음</button>`:''}</div>`).join('')}</section>`:''}
  ${W.SECTIONS.map(s=>{const m=L.filter(l=>l.sec===s);return `<section class="ev-edit"><h3>${h(s)}</h3>${[['goal','추진 목표'],['result','추진 실적'],['etc','그 밖의 사항']].map(([k,n])=>{const x=m.filter(l=>l.kind===k);return k==='etc'&&!x.length?'':`<h4>${n} <button type="button" class="ev-link" data-wk-copysec="${h(s)}|${k}">복사</button></h4>${x.map(lineHtml).join('')}<button type="button" class="ev-link" data-wk-addline="${h(s)}|${k}">+ 한 줄 더하기</button>`;}).join('')}</section>`;}).join('')}
  ${S.length?`<section class="ev-edit"><h3>정량평가 <small>${total}점${leftS?' · '+leftS+'개 더 골라 주세요':''}</small></h3>${S.map(x=>{const g=x.pick<0?W.suggestScore(x,f):-1;return `<fieldset class="wk-score"><legend>${h(x.name)}</legend><small>작년: ${h(x.prev||'빈칸')}${x.got!=null?' · '+x.got+'점':''}</small><div>${x.choices.map((c,i)=>`<button type="button" class="ev-b phrase" data-wk-pick="${h(x.id)}|${i}" aria-pressed="${x.pick===i}">${h(c.label)} <b>${c.score}</b>${g===i?' · 올해 기록과 맞음':''}</button>`).join('')}</div></fieldset>`;}).join('')}</section>`:''}`;
@@ -258,7 +258,7 @@ const CLICK={
  wkDelfile:async v=>{const f=file(v);if(!f||!confirm('「'+f.name+'」을 보관함에서 뺄까요? 컴퓨터에 있는 원본은 그대로 있어요.'))return;put('files-'+f.year,'files',{[v]:{del:true}},f.year);texts.delete(v);render();try{await files.remove(v);}catch(e){console.warn('서버의 문서 글을 지우지 못했어요',e);showToast('목록에서는 뺐지만 서버에 둔 글은 지우지 못했어요.');}},
  wkSelf:()=>selfFromLibrary(),wkKeep:v=>{editSelf(v,{st:'ok'});render();},wkDelline:v=>{const r=selfRow(v);putSelf({[v]:{del:true,k:r.k,src:r.src||''}});render();},
  wkAddline:v=>{const [sec,kind]=v.split('|'),id=W.uid('l'),n=rows(selfDoc()).reduce((m,r)=>Math.max(m,r.n||0),0)+1;putSelf({[id]:{k:'l',sec,kind,label:'',t:'',st:'ok',src:'',n}});render();host.querySelector(`[data-l="${id}"]`)?.focus();},
- wkCopysec:v=>{const [s,k]=v.split('|'),t=W.selfText(selfRows('l'),s,k);t?copy(t):showToast('확인한 문장이 아직 없어요.');},wkCopyall:()=>copy(W.selfAll(selfRows('b'),selfRows('l'))),
+ wkCopysec:v=>{const [s,k]=v.split('|'),t=W.selfText(selfRows('l'),s,k);t?copy(t):showToast('확인한 문장이 아직 없어요.');},wkSelfform:()=>{const t=W.selfAll(selfRows('b'),selfRows('l'));t?root.TeskForms.openFor('self',{text:t}):showToast('확인한 문장이 아직 없어요. 「올해도 맞음」을 누르거나 고쳐 주세요.');},wkCopyall:()=>copy(W.selfAll(selfRows('b'),selfRows('l'))),
  wkPick:v=>{const [id,i]=v.split('|'),r=selfRow(id);editSelf(id,{pick:r.pick===Number(i)?-1:Number(i)});render();}
 };
 const copyRefs=(j,refs)=>({...j,refs});
@@ -269,7 +269,7 @@ const FORM={
  editlog:d=>{const old=ui.year,l={date:d.date,kind:d.kind,sec:d.sec,hours:Number(d.hours)||0,count:Number(d.count)||0,text:d.text.trim()};if(W.schoolYear(l.date)!==old)put('logs-'+old,'logs',{[ui.editLog]:{del:true}},old);saveLog(ui.editLog,l);ui.editLog='';render();},
  find:d=>{ui.q=d.q;render();}
 };
-const mods=()=>[root.TeskBudget,root.TeskDocs,root.TeskFlow,root.TeskYearly].filter(Boolean);
+const mods=()=>[root.TeskBudget,root.TeskDocs,root.TeskFlow,root.TeskYearly,root.TeskForms].filter(Boolean);
 function bind(){
  host.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled||!host.contains(b))return;const c=Object.assign({},CLICK,...mods().map(m=>m.CLICK)),k=Object.keys(b.dataset).find(x=>c[x]);if(k){ev.preventDefault();c[k](b.dataset[k]);}};
  host.onsubmit=ev=>{ev.preventDefault();const f=ev.target;Object.assign({},FORM,...mods().map(m=>m.FORM))[f.dataset.wkForm]?.(Object.fromEntries(new FormData(f)),f);};
