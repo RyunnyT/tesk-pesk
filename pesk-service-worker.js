@@ -1,4 +1,4 @@
-const PESK_CACHE = 'pesk-shell-v80-memo';
+const PESK_CACHE = 'pesk-shell-v83-survey';
 const PESK_ASSETS = [
   './landing.html',
   './pesk.html',
@@ -13,7 +13,7 @@ const PESK_ASSETS = [
   './shared/pesk-boss-quest.js?v=20261228late1',
   './shared/pesk-class-quest-ui.js?v=20261228noadv',
   './shared/pesk-writing-store.js?v=20261021sem1',
-  './shared/writing-material.js?v=20261229wm1',
+  './shared/writing-material.js?v=20261230wm2',
   './shared/practice-core.js?v=20261229pr1',
   './shared/pesk-practice.js?v=20261229pr1',
   './shared/memo-core.js?v=20261229mm1',
@@ -30,7 +30,8 @@ const PESK_ASSETS = [
   './shared/pesk-econ-ui.js?v=20261207seat',
   './shared/pesk-seat-auction.js?v=20261207seat',
   './shared/pesk-learning-sync.js?v=20260918',
-  './shared/peer-survey.js?v=20260920',
+  './shared/peer-survey.js?v=20261230ps5',
+  './shared/peer-survey-form.js?v=20261230ps5',
   './shared/pesk-combat.js?v=20261005arena1',
   './shared/pesk-boss-catalog.js?v=20261223pix1',
   './shared/todo-schedule.js?v=20261228noadv',

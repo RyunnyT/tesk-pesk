@@ -5,7 +5,7 @@ const JSZip=require('jszip');
 (async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true});
   try{
-    const context=await browser.newContext({viewport:{width:1440,height:1100},acceptDownloads:true});
+    const context=await browser.newContext({viewport:{width:1440,height:1100},reducedMotion:'reduce',acceptDownloads:true});
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
     await page.route('**/*',route=>{const host=new URL(route.request().url()).hostname;return ['127.0.0.1','localhost','fonts.googleapis.com','fonts.gstatic.com','cdn.jsdelivr.net'].includes(host)?route.continue():route.abort();});
     await page.goto('http://127.0.0.1:8765/_teacher_ui_preview.html');
@@ -83,7 +83,7 @@ const JSZip=require('jszip');
         return {responses:first.responseCount,oneWay:first.bridges.find(b=>b.num===1).mutualAspire,mutual:second.bridges.find(b=>b.num===1).mutualAspire,nonrespondent:first.statsList.find(s=>s.num===3).status,risks:first.isolationRisk.map(s=>s.num)};
       });
       assert.equal(stats.responses,2);assert.deepEqual(stats.oneWay,[]);assert.deepEqual(stats.mutual,['다온']);assert.equal(stats.nonrespondent,'미응답');assert.ok(!stats.risks.includes(3));
-      await frame.locator('#friend-focus').selectOption('1');assert.match(await frame.locator('#friend-focus-detail').innerText(),/하늘/);
+      await frame.locator('g[data-tf-kid="1"]').click();assert.match(await frame.locator('.tf-kidhead').innerText(),/하늘/);assert.match(await frame.locator('.tf dl').innerText(),/더 친해지고 싶음\s*다온\s*서로/);
       await page.screenshot({path:path.join(output,'friends.png'),animations:'disabled'});
     });
     await check('report numeric averages, missing evidence and search',async()=>{
@@ -219,8 +219,8 @@ const JSZip=require('jszip');
       await frame.locator('#lt-title').fill('현장체험학습 안내');await frame.locator('#lt-content').fill('일시: 5월 15일');
       await frame.locator('#lt-btn').click();await frame.waitForFunction(()=>document.getElementById('lt-result').textContent.includes('가정통신문 본문'));
       Object.assign(seen,await frame.evaluate(()=>window._seen));
-      assert.ok(!seen.gemini.url.includes('key='));assert.equal(seen.gemini.headers['x-goog-api-key'],'test-key-for-smoke');assert.ok(seen.gemini.url.includes('gemini-3.6-flash'));
-      assert.equal(await frame.evaluate(()=>localStorage.getItem('tesk-api-provider')),'gemini-3.6-flash');
+      assert.ok(!seen.gemini.url.includes('key='));assert.equal(seen.gemini.headers['x-goog-api-key'],'test-key-for-smoke');assert.ok(seen.gemini.url.includes('gemini-helium'));
+      assert.equal(await frame.evaluate(()=>localStorage.getItem('tesk-api-provider')),'gemini-helium');
       // 큰 붙임 PDF(400KB)도 읽혀서 ZIP에 담길 준비가 됩니다.
       await frame.evaluate(()=>switchAiTab(0));
       await frame.locator('#gm-att-list input[type=file]').first().setInputFiles({name:'운영계획.pdf',mimeType:'application/pdf',buffer:Buffer.alloc(400*1024,65)});

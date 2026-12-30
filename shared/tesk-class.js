@@ -74,16 +74,15 @@ function renderDay(){
 }
 
 /* ── 학생 한 명: 날짜순 기록 ── */
-const KINDS={observe:'관찰',note:'메모',counsel:'상담',eval:'과정평가',write:'글쓰기',exam:'시험',check:'생활 체크'};
+const KINDS={observe:'관찰',note:'메모',counsel:'상담',eval:'과정평가',exam:'시험',check:'생활 체크'};
 function events(num){
  const s=roster().find(x=>x.num===num),out=[],cut=t=>{const v=String(t||'').replace(/\s+/g,' ').trim();return v.length>140?v.slice(0,140)+'…':v;};if(!s)return out;
  observed().filter(e=>e.students.some(x=>x.num===num)).forEach(e=>out.push({date:e.date,kind:'observe',title:e.types.map(k=>root.ObservationCore.typeLabel(k)).join(', '),text:cut(e.text)+(e.action?' / 조치: '+cut(e.action):''),go:'observe:'+e.id}));
- (records[num]?.notes||[]).filter(n=>!n.obsId).forEach(n=>out.push({date:n.date||(n.createdAt?new Date(n.createdAt).toLocaleDateString('sv-SE'):year()+'-03-01'),kind:'note',title:(n.areaTags||[]).map(t=>_NOTE_AREA_MAP[t]?.label).filter(Boolean).join(', ')||'적은 기록',text:String(n.text||'').trim(),go:'note:'+n.id}));
+ (records[num]?.notes||[]).filter(n=>!n.obsId).forEach(n=>out.push({date:n.date||(n.createdAt?new Date(n.createdAt).toLocaleDateString('sv-SE'):year()+'-03-01'),kind:'note',title:(n.areaTags||[]).map(t=>_NOTE_AREA_MAP[t]?.label).filter(Boolean).join(', ')||'적은 기록',text:String(n.text||'').trim(),go:'note:'+n.id,note:n.id}));
  (counselRecords||[]).filter(c=>mineIs(c,s)).forEach(c=>out.push({date:c.date,kind:'counsel',title:c.type||'상담',text:cut(c.content||c.summary),go:'counsel:'+c.id}));
  meets().filter(m=>m.num===num&&m.nm===s.name&&(m.done||m.date>=today())).forEach(m=>out.push({date:m.date,kind:'counsel',title:(m.who==='보호자'?'보호자 ':'')+'상담 약속'+(m.done?'(마침)':''),text:m.memo||''}));
  const {items,rounds}=evalData(),by=new Map(items.map(i=>[i.id,i]));
  rounds.forEach(r=>{const i=by.get(r.itemId),m=r.marks?.[num];if(!i||E.isBlank(m)||!E.sameChild(m,s))return;const l=m.l===E.ABSENT?'결석':i.levels.find(x=>x.k===m.l)?.label||'',p=(m.p||[]).map(id=>i.phrases.find(x=>x.id===id)?.btn).filter(Boolean);out.push({date:r.date,kind:'eval',title:i.subj+' · '+E.itemTitle(i),text:[l,...p].filter(Boolean).join(' · '),go:'eval:'+i.id});});
- root.getStudentWritingRows(s).forEach(w=>out.push({date:w.dateKey||w.date,kind:'write',title:w.title||'제목 없음',text:cut(w.content).slice(0,80)}));
  (examResults||[]).forEach(e=>(e.results||[]).filter(r=>r.num!=null?Number(r.num)===num:r.name===s.name).forEach(r=>out.push({date:e.date,kind:'exam',title:[e.subject,e.name].filter(Boolean).join(' · '),text:r.took===false?'미응시':r.score!=null&&r.score!==''?r.score+'점':''})));
  C.checkWeeks(checklistHistory(),roster(),num).forEach(x=>out.push({date:x.date,kind:'check',title:'한 주 생활 체크',text:`${x.all}번 가운데 ${x.done}번`}));
  return out;
@@ -91,7 +90,7 @@ function events(num){
 function lineHtml(num){
  const from=root._reportPeriodFrom()||'',all=C.timeline(events(num),{from}),have=Object.keys(KINDS).filter(k=>all.some(e=>e.kind===k)),kind=have.includes(ui.kind)?ui.kind:'',list=kind?all.filter(e=>e.kind===kind):all,shown=ui.all?list:list.slice(0,10);
  return `<div class="rp-sec-head"><span class="rp-sec-label">🗓 날짜순 기록</span><span class="rp-sec-value">${all.length}건</span></div>${all.length?`<div class="cl-kinds" role="group" aria-label="기록 종류">${['',...have].map(k=>`<button type="button" data-cl-kind="${k}" aria-pressed="${k===kind}">${k?KINDS[k]:'전체'}</button>`).join('')}</div>
- <ol class="cl-line">${shown.map(e=>`<li class="k-${e.kind}"><time>${md(e.date)}</time><div><em>${KINDS[e.kind]}</em> ${e.go?`<button type="button" class="ev-link" data-cl-go="${h(e.go)}">${h(e.title)}</button>`:`<b>${h(e.title)}</b>`}${e.text?`<p>${h(e.text)}</p>`:''}</div></li>`).join('')}</ol>${list.length>shown.length?`<button type="button" class="ev-link" data-cl-all="1">${list.length-shown.length}건 더 보기</button>`:ui.all&&list.length>10?'<button type="button" class="ev-link" data-cl-all="">줄이기</button>':''}`:'<p class="rp-note">이 기간에 날짜가 적힌 기록이 없어요.</p>'}`;
+ <ol class="cl-line">${shown.map(e=>`<li class="k-${e.kind}"><time>${md(e.date)}</time><div><em>${KINDS[e.kind]}</em> ${e.go?`<button type="button" class="ev-link" data-cl-go="${h(e.go)}">${h(e.title)}</button>`:`<b>${h(e.title)}</b>`}${e.text?`<p>${h(e.text)}</p>`:''}${e.note?root.TeskNotes.lineBtn(e.note)+root.TeskNotes.lineHtml(Number(num),e.note):''}</div></li>`).join('')}</ol>${list.length>shown.length?`<button type="button" class="ev-link" data-cl-all="1">${list.length-shown.length}건 더 보기</button>`:ui.all&&list.length>10?'<button type="button" class="ev-link" data-cl-all="">줄이기</button>':''}`:'<p class="rp-note">이 기간에 날짜가 적힌 기록이 없어요.</p>'}`;
 }
 const timelineHtml=num=>`<div class="rp-sec cl-tl" id="cl-timeline" data-num="${num}">${lineHtml(Number(num))}</div>`;
 function drawLine(){const b=$('cl-timeline');if(b)b.innerHTML=lineHtml(Number(b.dataset.num));}
@@ -114,11 +113,11 @@ function finishHtml(){
  const {sem,items,rounds,texts}=semester(),areas=_recordShownFields(),at=areas.map(f=>RECORD_FIELDS.indexOf(f)),rec=root.recordOverview(),by=new Map(rec.rows.map(r=>[r.num,r])),
   rows=C.finish({roster:roster(),items,rounds,texts,records,fields:RECORD_FIELDS}).map(r=>({...r,rec:by.get(r.num),endT:!!r.subjects&&r.written===r.subjects,endR:!!r.fieldsAll&&r.fields===r.fieldsAll})),
   okT=rows.filter(r=>r.endT).length,okR=rows.filter(r=>r.endR).length,shown=ui.open?rows.filter(r=>!r.endT||!r.endR||r.rec.done<areas.length):rows,t=rec.totals,
-  state=[[t.draft,'초안 확인'],[t.warn,'확인 필요'],[t.error,'쓸 수 없는 내용'],[t.over,'분량 넘침']].filter(x=>x[0]).map(x=>x[1]+' '+x[0]+'칸').join(', '),
+  state=[[t.draft,'초안 확인'],[t.warn,'확인 필요'],[t.error,'쓸 수 없는 내용']].filter(x=>x[0]).map(x=>x[1]+' '+x[0]+'칸').join(', '),
   cell=(a,b)=>b?`<span class="${a===b?'cl-ok':a?'cl-half':'cl-no'}">${a}/${b}</span>`:'<span class="cl-no">항목 없음</span>';
  return `<div class="ev-top"><span class="ev-seg" role="group" aria-label="학기">${[1,2].map(s=>`<button type="button" data-cl-sem="${s}" aria-pressed="${s===sem}">${s}학기</button>`).join('')}</span></div>
  <section class="ev-edit"><h3>${year()}학년도 ${sem}학기 마무리</h3><div class="cl-sum"><div><b>${okT}/${rows.length}명</b><span>과목 문장 끝</span><button type="button" class="ev-link" data-cl-text>과정평가에서 쓰기</button></div><div><b>${okR}/${rows.length}명</b><span>행동특성·자율·진로 끝</span>${state?`<small>${state}</small>`:''}</div></div>
- <div class="cl-legend"><label><input type="checkbox" data-cl-open ${ui.open?'checked':''}> 다 못 쓴 학생만</label><span><i class="ro-done">✓</i> 다 씀</span><span><i class="ro-empty">·</i> 아직</span><span><i class="ro-draft">◐</i> AI 초안 확인하기</span><span><i class="ro-warn">⚠</i> 확인 필요</span><span><i class="ro-error">⛔</i> 쓸 수 없는 내용</span><span><i class="ro-over">!</i> 분량 넘침</span></div>
+ <div class="cl-legend"><label><input type="checkbox" data-cl-open ${ui.open?'checked':''}> 다 못 쓴 학생만</label><span><i class="ro-done">✓</i> 다 씀</span><span><i class="ro-empty">·</i> 아직</span><span><i class="ro-draft">◐</i> AI 초안 확인하기</span><span><i class="ro-warn">⚠</i> 확인 필요</span><span><i class="ro-error">⛔</i> 쓸 수 없는 내용</span></div>
  <div class="cl-scroll"><table class="cl-table"><thead><tr><th>학생</th><th>과목 문장</th>${areas.map(f=>`<th>${h(f.group==='overall'?'행동특성':f.short)}</th>`).join('')}<th>적은 기록</th><th>학부모 상담</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${chips([r.num])}</td><td>${cell(r.written,r.subjects)}${r.noMark.length?`<small>평가 기록 없음: ${h(r.noMark.join(', '))}</small>`:''}</td>${at.map((i,n)=>{const c=r.rec.cells[i];return `<td><button type="button" class="cl-cell ro-${c.cls}" data-cl-rec="${r.num}:${areas[n].key}" title="${h(c.tip)}" aria-label="${h(r.name+' '+areas[n].label+' '+c.tip)}">${c.sym}</button></td>`;}).join('')}<td title="${h(r.rec.gap)}">${r.rec.notes}개</td><td><button type="button" class="ev-link" data-cl-meet="${r.num}">상담 자료</button></td></tr>`).join('')||`<tr><td colspan="${areas.length+4}">모든 학생의 문장을 다 썼어요.</td></tr>`}</tbody></table></div></section>`;
 }
 /* 학부모 상담 자료: 화면에서 고쳐 쓰고 복사하거나 한글 파일로 받는다. 저장하지 않는다 */
@@ -171,7 +170,7 @@ const CLICK={
 const addMeet=d=>{const num=Number(d.num);put(W.uid('m'),{kind:'meet',num,nm:nameOf(num),who:d.who,date:d.date,time:d.time||'',memo:String(d.memo||'').trim(),done:''});};
 const FORM={
  meet:(d,f,re)=>{addMeet(d);ui.form=false;document.activeElement?.blur();re();showToast('상담 약속을 적었어요. 선생님 화면에만 보여요.');},
- note:(d,f,re)=>{const num=Number(f.dataset.num),rec=root._ensureRecord(num);rec.notes.push({id:'note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),date:today(),areaTags:['comprehensive'],text:d.t.trim(),createdAt:Date.now()});save('tesk-records',records);ui.note=0;re();showToast(nameOf(num)+' 학생의 기록에 적었어요.');}
+ note:(d,f,re)=>{const num=Number(f.dataset.num),st={...root.TeskNotes.blank(),nums:new Set([num]),text:d.t,date:today()};root.TeskNotes.write(st);ui.note=0;re();showToast(nameOf(num)+' 학생의 기록에 적었어요.');}
 };
 function change(x,re){
  const d=x.dataset;

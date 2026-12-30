@@ -64,7 +64,7 @@
   const mine=O().forStudent(list,num);
   return summaryHtml(num)+(mine.length?'<div class="obs-list compact">'+mine.slice(0,8).map(e=>'<div class="obs-mini"><span class="obs-date">'+E(e.date)+'</span>'+e.types.map(typeChip).join('')
    +'<span class="obs-mini-text">'+E(e.text)+'</span></div>').join('')+(mine.length>8?'<p class="peer-muted">외 '+(mine.length-8)+'건</p>':'')+'</div>':'')
-   +'<button type="button" class="btn btn-sm btn-secondary" onclick="TeskObservations.openStudent('+Number(num)+')">관찰 기록 탭에서 보기·추가</button>';
+   +'<button type="button" class="btn btn-sm btn-secondary" onclick="TeskObservations.openStudent('+Number(num)+')">적은 기록에서 보기·추가</button>';
  }
 
  /* ── 입력 폼 ── 학생 칩을 누를 때마다 당사자 → 언급 → 선택 해제 */
@@ -152,20 +152,24 @@
   };
  }
 
- /* ── 탭 전체 ── */
+ /* ── 탭 전체 ── 한 줄 기록(학생의 notes)도 함께 보여 준다. 고치기는 달력의 그 날 창에서 한다 */
+ let shownMax=30;
+ const noteCard=e=>'<article class="obs-card nt-card"><div class="obs-card-head"><span class="obs-date">'+E(e.date)+'</span>'+(e.tags||[]).filter(a=>root.NoteCore.NAME[a]).map(a=>'<em>'+E(root.NoteCore.NAME[a])+'</em>').join('')+'<span class="obs-actions"><button type="button" class="btn btn-sm btn-secondary" data-nt-edit="'+E(e.key)+'" data-date="'+E(e.date)+'">수정</button></span></div><div class="obs-students">'+E(root.TeskNotes.who(e.nums))+'</div><p class="obs-text">'+E(e.text)+'</p></article>';
  function panelHtml(){
   const filtered=list.filter(e=>(!filterStudent||e.students.some(s=>s.num===Number(filterStudent)))&&(!filterType||e.types.includes(filterType)))
-   .sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
-  return '<section class="card peer-analysis"><div class="card-title">교사 관찰 기록</div>'
-   +'<p>친구와 있었던 일을 사건 단위로 기록해요. 저장하면 관련 학생의 날짜순 기록과 친구관계 화면에 함께 보이고, 생활기록부 문장의 근거로 쓸 수 있어요. 학생 화면에는 보이지 않아요.</p>'
-   +'<div class="obs-toolbar"><button type="button" class="btn btn-primary" data-obs-new>+ 새 관찰 기록</button>'
+   .map(e=>({date:e.date,at:Date.parse(e.createdAt)||0,e}));
+  if(root.TeskNotes&&!filterType)root.TeskNotes.entries(filterStudent?{num:filterStudent}:{}).filter(e=>e.kind==='note').forEach(n=>filtered.push({date:n.date,at:n.at,n}));
+  filtered.sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  return '<section class="card peer-analysis"><div class="card-title">적은 기록</div>'
+   +'<p>빠른 기록과 달력에서 적은 한 줄 기록, 친구 사이에 있었던 일을 날짜순으로 모두 모았어요. 학생 화면에는 보이지 않아요.</p>'
+   +'<div class="obs-toolbar"><button type="button" class="btn btn-primary" data-obs-new>+ 친구 사이 일 적기</button>'
    +'<label class="btn btn-secondary obs-file">📊 엑셀에서 불러오기<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-obs-file></label>'
    +'<label>학생<select data-obs-filter-student><option value="">전체 학생</option>'+roster().map(s=>{const n=O().forStudent(list,s.num).length;return '<option value="'+s.num+'" '+(String(s.num)===String(filterStudent)?'selected':'')+'>'+E(s.num+'. '+s.name)+(n?' ('+n+')':'')+'</option>';}).join('')+'</select></label>'
    +'<label>유형<select data-obs-filter-type><option value="">전체 유형</option>'+O().TYPES.map(t=>'<option value="'+t.key+'" '+(filterType===t.key?'selected':'')+'>'+E(t.label)+'</option>').join('')+'</select></label></div>'
    +(filterStudent?summaryHtml(filterStudent)+'<div class="obs-toolbar">'+(root.TeskUnderstanding?'<button type="button" class="btn btn-gold" onclick="TeskUnderstanding.openReport('+Number(filterStudent)+')">✨ AI 학생 이해 결과지</button>':'')+'</div>':'')
    +'</section>'
    +(preview?previewHtml():'')+(form?formHtml():'')
-   +'<section class="obs-list">'+(filtered.length?filtered.map(card).join(''):'<div class="card peer-analysis peer-muted">'+(list.length?'조건에 맞는 기록이 없어요.':'아직 관찰 기록이 없어요. 새로 쓰거나 학생기록 엑셀을 불러오세요.')+'</div>')+'</section>';
+   +'<section class="obs-list">'+(filtered.length?filtered.slice(0,shownMax).map(x=>x.n?noteCard(x.n):card(x.e)).join('')+(filtered.length>shownMax?'<button type="button" class="btn btn-secondary" data-obs-more>'+(filtered.length-shownMax)+'개 더 보기</button>':''):'<div class="card peer-analysis peer-muted">'+(list.length?'조건에 맞는 기록이 없어요.':'아직 적은 기록이 없어요. 새로 쓰거나 학생기록 엑셀을 불러오세요.')+'</div>')+'</section>';
  }
  let host=null;
  function render(target){
@@ -178,6 +182,8 @@
   box.querySelector('[data-obs-filter-student]').onchange=ev=>{filterStudent=ev.target.value;render();};
   box.querySelector('[data-obs-filter-type]').onchange=ev=>{filterType=ev.target.value;render();};
   box.querySelectorAll('[data-obs-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.obsEdit));
+  box.querySelectorAll('[data-nt-edit]').forEach(b=>b.onclick=()=>root.TeskNotes.openDay(b.dataset.date,b.dataset.ntEdit));
+  const mb=box.querySelector('[data-obs-more]');if(mb)mb.onclick=()=>{shownMax+=60;render();};
   box.querySelectorAll('[data-obs-del]').forEach(b=>b.onclick=()=>remove(b.dataset.obsDel));
   bindForm(box);bindPreview(box);
  }
@@ -201,6 +207,12 @@
   const before=JSON.stringify(list);list=O().removeStudent(list,num);
   if(JSON.stringify(list)!==before)persist();
  }
+ /* 달력과 빠른 기록에서 적은 「친구 사이 일」 */
+ function put(raw){
+  const prev=raw.id&&list.find(e=>e.id===raw.id),entry=O().validate(O().normalize({...raw,updatedAt:new Date().toISOString()},{roster:students}));
+  list=prev?list.map(e=>e.id===prev.id?entry:e):[...list,entry];list.sort((a,b)=>a.date.localeCompare(b.date));persist();render();return entry;
+ }
+ function drop(id){list=list.filter(e=>e.id!==id);persist();render();}
  reload();
- root.TeskObservations={reload,all,summary,pairs,flagsFor,studentHtml,mount,render,openStudent,openEntry,removeStudent,decorate,importFile};
+ root.TeskObservations={put,drop,reload,all,summary,pairs,flagsFor,studentHtml,mount,render,openStudent,openEntry,removeStudent,decorate,importFile};
 })(window);

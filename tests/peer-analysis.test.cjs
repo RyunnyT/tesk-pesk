@@ -38,7 +38,7 @@ test('not-applicable is distinct from low ability, while old combined help remai
  assert.equal(r.repair,null);assert.ok(S.hasReflection({notApplicable:['repair']}));
  const text=S.interpret(r).join(' ');assert.doesNotMatch(text,/갈등 뒤 풀어가는/);assert.match(text,/도움을 요청할 친구/);assert.match(text,/혼자 있는 시간을 원/);
  assert.match(S.evidence(r),/그런 상황이 없었어요/);assert.match(S.evidence(r),/친구나 어른/);
- assert.doesNotMatch(S.form(r),/data-peer-scale="help"/);assert.match(S.form(r),/data-peer-scale="friendHelp"/);
+ const F=require('../shared/peer-survey-form.js'),page=F.html({friends:[],roundLabel:'',draft:{...F.from({reflection:r}),step:2}});assert.doesNotMatch(page,/data-ps-scale="help:/);assert.match(page,/data-ps-scale="friendHelp:/);
 });
 test('new fields and not applicable do not create invented change scores',()=>{
  const prev=round([row(1,{}, {help:3,repair:2})]),now=round([row(1,{}, {friendHelp:1,adultHelp:4,notApplicable:['repair']})]);

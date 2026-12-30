@@ -219,3 +219,15 @@ test('학년마다 하는 일을 보이고, 문서에 있으면 묻지 않는다
  assert.ok(miss([]).includes('gr-camp'));assert.ok(!miss(['수련활동 운영 계획']).includes('gr-camp'));assert.deepEqual(miss([],{home:false}),[]);assert.ok(!miss([],{off:{'gr-camp':true}}).includes('gr-camp'));
  assert.ok(!C.gradeWork(1,['교직원 건강검진 복지점수']).find(t=>t.id==='gr-health').found,'교직원 건강검진은 학생 일이 아니다');assert.equal(C.taskOf('gr-camp').name,'수련활동·수학여행');
 });
+test('매년 하는 일: 올해 했는지, 작년에 언제 했는지를 기록에서 찾는다',()=>{
+ const f=(id,name,date,x={})=>({id,name,date,year:+date.slice(0,4)-(+date.slice(5,7)<3?1:0),...x}),run=o=>new Map(C.yearlyList({year:2026,...o}).flatMap(g=>g.rows).map(r=>[r.id,r]));
+ assert.deepEqual(C.yearlyList({year:2026}).map(g=>g.rows.length),[5,13,5,0]);
+ let m=run({files:[f('a','자기실적평가서.hwp','2025-12-19'),f('b','아동학대 신고의무자 교육 이수증.pdf','2026-05-12'),f('c','2026 청렴 교육 운영계획.hwp','2026-04-01'),f('d','공적조서(교원).hwp','2025-04-20'),f('e','학급경영계획.hwp','2026-03-05')],logs:[{date:'2026-06-02',kind:'연수',text:'심폐소생술 교육 이수'},{date:'2026-06-09',kind:'수업공개',text:'국어 공개'}]});
+ assert.deepEqual([m.get('self').state,m.get('self').last.date,m.get('self').last.files[0].id],['todo','2025-12-19','a']);
+ assert.deepEqual([m.get('child').state,m.get('child').date],['done','2026-05-12']);assert.equal(m.get('clean').state,'todo','학교 전체의 계획은 내가 들은 교육이 아니다');
+ assert.equal(m.get('cpr').state,'done');assert.equal(m.get('open').state,'done');assert.equal(m.get('award').last.year,2025);assert.equal(m.get('klass').state,'seen');
+ m=run({answers:{life:'done',virus:'na'},draft:{self:true},own:[{id:'y-1',name:'과학의 날 행사'}],jobs:[{id:'j',title:'과학의 날 행사 운영',doneAt:'2026-04-21'}],files:[f('z','아무개.hwp','2026-05-01',{yid:'award'})]});
+ assert.deepEqual(['life','virus','self','y-1','award'].map(k=>m.get(k).state),['done','na','doing','done','done']);
+ assert.equal(run({off:{rate:1}}).has('rate'),false);assert.equal(run({flow:[{yid:'privacy',name:'개인정보보호 교육',g:'duty',date:'2026-05-01',year:2026}]}).get('privacy').state,'todo');
+ assert.equal(run({files:[f('s','모범학생 표창 추천.hwp','2026-05-01')]}).get('award').state,'todo');
+});

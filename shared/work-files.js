@@ -1,13 +1,15 @@
 /* 업무 문서 보관함의 파일 쪽: 컴퓨터의 업무 폴더 살펴보기, 글 읽기, 글과 작은 원본을 서버에 올리기.
    원본 파일은 읽기만 하고 옮기거나 고치거나 지우지 않습니다.
    이 기기: IndexedDB 'tesk-work' (글 내용, 폴더 연결, 아직 못 올린 것) / 서버: users/{선생님}/workText·workFile
+   원본은 650KB 씩 나눠 workFile/{문서} , {문서}~1, {문서}~2 … 에 둔다(한 자리에 1MB 까지만 들어간다). HWPX 는 큰 사진을 줄여 보관한다(hwpx-slim.js).
    흐름도(tesk-flow.js)로 넣은 문서는 keep 이 아니라 keepHere 로 둔다: 이 기기에만 있고 서버로 보내지 않는다. */
 (function(root){
 'use strict';
-const DOCS=/\.(hwpx?|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,MAX_KEEP=650*1024,MAX_TEXT=200000,MAX_HERE=10*1024*1024;
+const DOCS=/\.(hwpx?|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,PIECE=650*1024,MAX_KEEP=8*1024*1024,MAX_TEXT=200000,MAX_HERE=10*1024*1024;
 const localDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 function openDb(){return new Promise((ok,no)=>{const r=indexedDB.open('tesk-work',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
-const b64=async file=>{const b=new Uint8Array(await file.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s);};
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s);};
+const bytes=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 async function zipText(file,pick){await TeskForm.ensureZip();const z=await JSZip.loadAsync(await file.arrayBuffer()),out=[];
  for(const n of Object.keys(z.files).filter(n=>pick.test(n)).sort())out.push((await z.file(n).async('string')).replace(/<\/(w:p|a:p|si|row)>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
  return out.join('\n');}
@@ -61,9 +63,11 @@ function create({uid,fs,db,onChange=()=>{}}){
  }
  const fromInput=(files,re=DOCS)=>[...files].filter(f=>re.test(f.name)&&!f.name.startsWith('~$')).map(f=>({name:f.name,path:f.webkitRelativePath||f.name,size:f.size,modified:localDay(f.lastModified),mt:f.lastModified,file:f}));
  /* 글을 이 기기에 두고, 서버에 올릴 것을 줄 세운다 */
- async function keep(id,{name,text,file}){
-  const t=String(text||'').slice(0,MAX_TEXT);await set('text',id,t);
-  await set('up',id,{name,t,file:file&&file.size<=MAX_KEEP?file:null});upload();
+ async function keep(id,{name,text,file,raw=false}){
+  const t=String(text||'').slice(0,MAX_TEXT);await set('text',id,t);let f=file||null,slim=0;
+  if(f&&!raw&&/\.hwpx$/i.test(name)&&f.size<=MAX_READ&&root.HwpxSlim){try{await TeskForm.ensureZip();const r=await HwpxSlim.slim(f,JSZip);if(r){f=new File([r.blob],name,{lastModified:file.lastModified});slim=r.photos;}}catch(e){console.warn('사진을 줄이지 못해 원본을 보관해요',e);}}
+  if(f&&f.size>MAX_KEEP)f=null;
+  await set('up',id,{name,t,file:f,slim});upload();return {kept:f?f.size:0,slim};   // kept: 서버에 두는 크기(0 = 너무 커서 글만), slim: 줄인 사진 수
  }
  /* 이 기기에만 두기: 서버에 올리는 줄('up')에 세우지 않는다 */
  async function keepHere(id,{meta,text,file}){await set('here',id,meta);await set('hereText',id,String(text||'').slice(0,MAX_TEXT));if(file&&file.size<=MAX_HERE)await set('hereFile',id,file);}
@@ -76,12 +80,24 @@ function create({uid,fs,db,onChange=()=>{}}){
  /* 다른 기기에서 넣은 문서의 글을 한 번씩만 받아 온다 */
  async function sync(all,every=()=>{}){const have=new Set(await ids('text'));let n=0;for(const id of all){if(have.has(id))continue;try{if(await fetchText(id)!==null)n++;}catch(e){if(denied(e))return n;break;}every(n);}return n;}
  async function texts(){const m=new Map();for(const id of await ids('text'))m.set(id,await get('text',id));return m;}
+ /* 뒤 조각부터 올리고 첫 조각을 마지막에 올린다. 첫 조각이 있으면 모두 있는 것이다. v 가 다르면 다른 때 올린 조각이 섞인 것 */
+ async function putFile(f,id,u){
+  const b=new Uint8Array(await u.file.arrayBuffer()),n=Math.max(1,Math.ceil(b.length/PIECE)),v=n>1?Date.now().toString(36):'',part=i=>b64(b.subarray(i*PIECE,(i+1)*PIECE)),old=await f.getDoc(at('workFile',id)),was=old.exists()&&old.data().n||1;
+  for(let i=1;i<n;i++)await f.setDoc(at('workFile',id+'~'+i),{b:part(i),v});
+  await f.setDoc(at('workFile',id),{b:part(0),name:u.name,size:b.length,...(n>1?{n,v}:{}),...(u.slim?{slim:u.slim}:{})});
+  for(let i=n;i<was;i++)await f.deleteDoc(at('workFile',id+'~'+i));
+ }
+ async function getFile(f,id,name){
+  const s=await f.getDoc(at('workFile',id));if(!s.exists())return null;const d=s.data(),out=[bytes(d.b)];
+  for(let i=1;i<(d.n||1);i++){const p=await f.getDoc(at('workFile',id+'~'+i));if(!p.exists()||p.data().v!==d.v)return null;out.push(bytes(p.data().b));}
+  const file=new File(out,name);if(d.size&&file.size!==d.size)return null;file.slim=d.slim||0;return file;
+ }
  async function uploadNow(){
   const f=fs(),list=await ids('up');if(!list.length){state='idle';onChange();return true;}if(!f){state='waiting';onChange();return false;}
   state='saving';onChange();
   for(const id of list){const u=await get('up',id);if(!u)continue;
    try{await f.setDoc(at('workText',id),{t:u.t,name:u.name,at:new Date().toISOString()});
-    if(u.file)await f.setDoc(at('workFile',id),{b:await b64(u.file),name:u.name,size:u.file.size});
+    if(u.file)await putFile(f,id,u);
     // 올리는 사이 새로 고친 파일이 들어왔으면 그것도 올려야 하므로 지우지 않는다
     const now=await get('up',id);if(now&&now.t===u.t&&now.file?.size===u.file?.size&&now.file?.lastModified===u.file?.lastModified)await del('up',id);
    }catch(e){state=denied(e)?'denied':'waiting';onChange();return false;}}
@@ -89,15 +105,15 @@ function create({uid,fs,db,onChange=()=>{}}){
  }
  function upload(){if(!running)running=uploadNow().catch(e=>{state='waiting';console.warn('업무 문서 올리기 실패',e);return false;}).finally(()=>{running=null;});return running;}
  const status=async()=>({state,pending:(await ids('up')).length});
- /* 원본: 서버에 둔 작은 파일 → 업무 폴더 */
+ /* 원본: 업무 폴더의 진짜 원본 → 아직 못 올린 것 → 서버에 둔 파일. 사진을 줄인 파일이면 slim 에 장수가 적힌다 */
  async function original(id,entry){
-  const wait=await get('up',id);if(wait?.file)return wait.file;
+  const wait=await get('up',id);if(wait?.file&&!wait.slim)return wait.file;
   const h=await folder();
   if(h&&entry.path&&entry.path.startsWith(h.name+'/')&&await allow(h)){try{const p=entry.path.split('/').slice(1),n=p.pop();let d=h;for(const x of p)d=await d.getDirectoryHandle(x);return await(await d.getFileHandle(n)).getFile();}catch(_e){}}
-  const f=fs();if(f){const s=await f.getDoc(at('workFile',id));if(s.exists()){const b=atob(s.data().b),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],entry.name);}}
-  return null;
+  if(wait?.file){const w=new File([wait.file],entry.name);w.slim=wait.slim||0;return w;}
+  const f=fs();return f?getFile(f,id,entry.name):null;
  }
- async function remove(id){await del('text',id);await del('up',id);const f=fs();if(f)for(const c of ['workText','workFile'])await f.deleteDoc(at(c,id));}
+ async function remove(id){await del('text',id);await del('up',id);const f=fs();if(!f)return;const s=await f.getDoc(at('workFile',id)).catch(()=>null),n=s?.exists()&&s.data().n||1;for(let i=1;i<n;i++)await f.deleteDoc(at('workFile',id+'~'+i));for(const c of ['workText','workFile'])await f.deleteDoc(at(c,id));}
  return {pickFolder,folder,allow,scan,fromInput,keep,text,fetchText,sync,texts,upload,status,original,remove,keepHere,metaHere,listHere,textHere,fileHere,removeHere};
 }
 root.WorkFiles={create,read,savedOn,DOCS,canPick:()=>typeof root.showDirectoryPicker==='function'};

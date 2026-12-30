@@ -5,7 +5,7 @@
  else root.RecordEvidence=factory(root.RecordCheck,root.SafetySignals);
 })(typeof window!=='undefined'?window:globalThis,function(RecordCheck,SafetySignals){
 'use strict';
-const KIND={writing:'글',note:'관찰',exam:'평가'};
+const KIND={writing:'글',note:'관찰',exam:'평가',pick:'고른 모습'};
 const MAX_WRITINGS=40,WRITING_BUDGET=16000;
 
 // 기본으로 빼 두는 내용. 교사가 직접 체크하면 넣을 수 있다.
@@ -44,7 +44,8 @@ function collect(input,opts){
   if(!text||!inYear(date))return;
   let uid=kind+':'+(id||date+'-'+title),n=2;while(used.has(uid))uid=kind+':'+(id||date+'-'+title)+'#'+(n++);used.add(uid);
   const sensitive=sensitivity(kind,title+'\n'+text);
-  out.push({uid,kind,id:id||'',date,title,text,areas:areas.filter(a=>allowed.has(a)),sensitive,on:typeof picks[uid]==='boolean'?picks[uid]:!sensitive});
+  const base=kind!=='writing'&&!sensitive;   // 학생 글은 선생님이 「이 글 쓰기」를 누른 것만 읽는다(2026-12-30 선생님 결정)
+  out.push({uid,kind,id:id||'',date,title,text,areas:areas.filter(a=>allowed.has(a)),sensitive,base,on:typeof picks[uid]==='boolean'?picks[uid]:base});
  };
  (input.writings||[]).forEach(w=>{
   const body=(w.title||'')+' '+(w.content||'');
@@ -58,6 +59,7 @@ function collect(input,opts){
   const f=fields.find(x=>x.group==='subject'&&x.label===String(e.subject||'').trim());
   if(f)add('exam',e.examId,isoDate(e.date),e.examName||e.subject,`${e.subject} 평가 「${e.examName||''}」에 참여함 (결과 ${e.score}점)`,[f.key]);
  });
+ (input.phrases||[]).forEach(p=>add('pick',p.id,isoDate(p.date),p.title,p.text,[p.field]));   // 특성·활동 단추에서 선생님이 고른 모습(record-phrases.js)
  return out.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 }
 
@@ -65,12 +67,12 @@ function collect(input,opts){
    supports = 근거로 붙일 수 있는가, leads = 이것만으로 문장을 쓸 수 있는가 */
 const NOTE_LED=new Set(['comprehensive']);
 const supports=(item,key)=>item.areas.includes(key)&&(!NOTE_LED.has(key)||item.kind!=='exam');
-const leads=(item,key)=>supports(item,key)&&(!NOTE_LED.has(key)||item.kind==='note');
+const leads=(item,key)=>supports(item,key)&&(!NOTE_LED.has(key)||item.kind==='note'||item.kind==='pick');
 /* 영역마다 근거가 몇 개인지: [{key,label,count,writing,note,exam}]. 문장을 쓸 수 없는 영역은 count 가 0 */
 function coverage(items,fields){
  return (fields||[]).map(f=>{
   const mine=items.filter(i=>i.on&&supports(i,f.key)),n=k=>mine.filter(i=>i.kind===k).length;
-  return {key:f.key,label:f.short||f.label,count:mine.some(i=>leads(i,f.key))?mine.length:0,writing:n('writing'),note:n('note'),exam:n('exam')};
+  return {key:f.key,label:f.short||f.label,count:mine.some(i=>leads(i,f.key))?mine.length:0,writing:n('writing'),note:n('note'),exam:n('exam'),pick:n('pick')};
  });
 }
 /* AI에 보낼 근거: 켠 것만 번호(E1…)를 붙인다. 이름 가리기는 부르는 쪽에서 mask 로 넘긴다. */

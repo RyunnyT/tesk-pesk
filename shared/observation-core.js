@@ -158,6 +158,8 @@
    updatedAt:raw?.updatedAt||raw?.createdAt||new Date().toISOString()
   };
   if(Array.isArray(raw?.lines))out.lines=raw.lines.slice(0,20);
+  // 학생부 어느 칸에 쓸 기록인지 (없으면 행동특성)
+  const areas=(Array.isArray(raw?.areas)?raw.areas:[]).filter(a=>/^(comprehensive|cea_auto_club|cea_career)$/.test(a));if(areas.length)out.areas=[...new Set(areas)];
   return out;
  }
  function validate(entry){
@@ -229,9 +231,9 @@
   });
   want.forEach(({e,num},id)=>{
    const rec=ensure(num),text=noteText(e),idx=rec.notes.findIndex(n=>n.id===id);
-   const note={id,obsId:e.id,date:e.date,areaTags:['comprehensive'],text,createdAt:idx>=0?rec.notes[idx].createdAt:Date.now(),updatedAt:Date.now()};
+   const note={id,obsId:e.id,date:e.date,areaTags:e.areas||['comprehensive'],text,createdAt:idx>=0?rec.notes[idx].createdAt:Date.now(),updatedAt:Date.now()};
    if(idx<0){rec.notes.push(note);changed=true;}
-   else if(rec.notes[idx].text!==text||rec.notes[idx].date!==e.date){rec.notes[idx]={...rec.notes[idx],...note};changed=true;}
+   else if(rec.notes[idx].text!==text||rec.notes[idx].date!==e.date||String(rec.notes[idx].areaTags)!==String(note.areaTags)){rec.notes[idx]={...rec.notes[idx],...note};changed=true;}
   });
   return changed;
  }

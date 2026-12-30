@@ -15,10 +15,10 @@
  }
 
  // ── 학년군별 기재 영역 (2022 개정 교육과정) ──
- // 한도는 NEIS byte 기준(한글=3byte). limitChars는 한글만 쓸 때의 글자 수입니다.
- const SUBJ='교과학습발달상황 (세부능력 및 특기사항)';
+ // 2026학년도 초등 기재요령 150쪽: 초등은 특기사항과 종합의견에 정해진 글자 수가 없다. limitChars 는 AI에 알려 주고 화면에 보이는 「권하는 길이」일 뿐 막지 않는다.
+ const SUBJ='교과학습발달상황 (성취수준 및 특기사항)';
  const AREAS={
-  cea_auto_club:{group:'creative',groupLabel:'창의적 체험활동상황',label:'자율·자치 + 동아리 활동 특기사항 (통합)',short:'자율·동아리',note:'자율·자치+동아리',limitChars:500,limitBytes:1500,full:true,
+  cea_auto_club:{group:'creative',groupLabel:'창의적 체험활동상황',label:'자율·자치 + 동아리 활동 특기사항',short:'자율·동아리',note:'자율·자치+동아리',limitChars:500,limitBytes:1500,full:true,
    placeholder:'자율·자치활동과 동아리활동의 특기사항을 통합하여 작성합니다.\n예) 학급 자치회의에서 발의한 안건이 채택되어 학급 규칙을 개선하는 데 기여함. 코딩 동아리에서 ...'},
   cea_career:{group:'creative',groupLabel:'창의적 체험활동상황',label:'진로활동 특기사항',short:'진로',note:'진로활동',limitChars:700,limitBytes:2100,full:true,
    placeholder:'진로 탐색·체험·계획 관련 활동을 작성합니다.\n예) 직업체험학습에서 다양한 직업의 가치를 탐색하고 자신의 진로를 ...'},

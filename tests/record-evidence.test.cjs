@@ -11,9 +11,15 @@ const input={
   {id:'n3',date:'2026-07-01',areaTags:[],text:'분수의 나눗셈 문제를 그림으로 설명함'}],
  exams:[{examId:'e1',date:'2026-07-10',subject:'수학',examName:'1학기 평가',score:90,took:true},{examId:'e2',subject:'수학',took:false}]
 };
-const items=(picks)=>E.collect(input,{fields,year:2026,picks});
+const USE={'writing:w1':true,'writing:w2':true};   // 학생 글은 고른 것만 쓴다
+const items=(picks)=>E.collect(input,{fields,year:2026,picks:{...USE,...picks}});
 const by=(l,uid)=>l.find(i=>i.uid===uid);
 
+test('학생 글은 고르기 전에는 AI에 보내지 않는다',()=>{
+ const l=E.collect(input,{fields,year:2026});
+ assert.ok(l.filter(i=>i.kind==='writing').every(i=>!i.on&&!i.base));assert.equal(by(l,'note:n1').on,true);
+ assert.ok(!E.pack(l).some(p=>p.item.kind==='writing'));
+});
 test('올해 자료만 모으고 조심할 자료는 빼 둔다',()=>{
  const l=items();
  assert.ok(!by(l,'writing:w3'));
@@ -45,7 +51,7 @@ test('근거 없는 문장과 글만으로 쓴 행동특성은 버린다',()=>{
 });
 test('글이 많고 길어도 처음 글과 마지막 글, 글의 끝부분이 들어간다',()=>{
  const writings=Array.from({length:90},(_,i)=>({id:'x'+i,title:'글'+i,dateKey:new Date(Date.UTC(2026,2,2+i)).toISOString().slice(0,10),content:'시작'+'가'.repeat(3000)+'끝맺음'}));
- const p=E.pack(E.collect({writings},{fields,year:2026}));
+ const p=E.pack(E.collect({writings},{fields,year:2026,picks:Object.fromEntries(writings.map(w=>['writing:'+w.id,true]))}));
  assert.equal(p.length,40);assert.equal(p[0].item.id,'x0');assert.equal(p.at(-1).item.id,'x89');
  assert.ok(p.every(x=>x.text.includes('시작')&&x.text.endsWith('끝맺음')));
  assert.ok(p.reduce((n,x)=>n+x.text.length,0)<18000);

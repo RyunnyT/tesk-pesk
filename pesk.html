@@ -26,7 +26,7 @@
 <script src="rpg-monsters.js?v=20261009fail1"></script>
 <script src="boss-sprites.js"></script>
 <script src="shared/pesk-writing-store.js?v=20261021sem1"></script>
-<script src="shared/writing-material.js?v=20261229wm1"></script>
+<script src="shared/writing-material.js?v=20261230wm2"></script>
 <script src="shared/practice-core.js?v=20261229pr1"></script>
 <script src="shared/pesk-practice.js?v=20261229pr1"></script>
 <script src="shared/memo-core.js?v=20261229mm1"></script>
@@ -51,7 +51,8 @@
 <script src="shared/pesk-seat-auction.js?v=20261207seat"></script>
 <script src="shared/writing-proofread.js?v=20260928wr1"></script>
 <script src="shared/pesk-learning-sync.js?v=20260918"></script>
-<script src="shared/peer-survey.js?v=20260920"></script>
+<script src="shared/peer-survey.js?v=20261230ps5"></script>
+<script src="shared/peer-survey-form.js?v=20261230ps5"></script>
 <script src="shared/pesk-combat.js?v=20261005arena1"></script>
 <script src="shared/todo-schedule.js?v=20261228noadv"></script>
 <script src="shared/literacy-core.js?v=20261117b"></script>
@@ -986,7 +987,7 @@ let peskFeatures = {};
 /* ⚔️ 모험(문제 사냥·전투)은 2026-12-28 에 없앴다(선생님 결정: 게임은 「내가 용사일까?」 하나로). 지난 기록은 지우지 않는다.
    'adventure' 는 저장된 설정과 이어지게 이름만 남긴 열쇠로, 지금은 📖 오늘의 지문 · 🧩 주간 퀘스트를 뜻한다. 🗿 보스는 용사에서 잡는다. */
 function featOn(id){ return !PESK_FEATURE_IDS.includes(id) || peskFeatures[id] !== false; }
-/* 우리 반 보스에 도전할 수 있는 반인가 — 용사를 켜야 보스의 문이 있다 */
+/* 우리 반 보스에 도전할 수 있는 반인가 — 용사를 켜야 「우리 반 보스」 단추가 있다 */
 function bossPlayable(){ return !!peskFeatures.heroBeta && featOn('boss'); }
 function _applyFeatures(raw){
   const v = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
@@ -2533,7 +2534,8 @@ function heroUnitsPush(){
   if(!f || !f.src) return;
   try { const l = f.contentWindow.location, h = heroUnitsHash(); if(l.hash !== h && /hero\.html|\/hero\b/.test(l.pathname)) l.replace(l.href.split('#')[0] + h); } catch(e){}
 }
-async function openHero(){
+/* go 가 'boss' 면 게임이 열리자마자 「우리 반 보스」 화면으로 간다(게임이 heroBossGo 로 한 번 묻는다) */
+async function openHero(go){
   if(!peskFeatures.heroBeta) return showFeedbackNotice('🔒 선생님이 아직 「내가 용사일까?」 체험판을 켜지 않았어요.');
   if(writeFirstLocked()){ showTab('writing'); return showFeedbackNotice('✍️ 오늘 글을 먼저 내면 「내가 용사일까?」가 열려요.'); }
   if(document.getElementById('hero-overlay')) return;
@@ -2565,7 +2567,7 @@ async function openHero(){
     ov._timer = setInterval(() => heroPush(false), 60000);
   } else heroSyncState('local');
   if(!document.getElementById('hero-overlay')) return;   // 불러오는 동안 닫았으면
-  ov._prof = prof;
+  ov._prof = prof; ov._go = go === 'boss' ? 'boss' : '';
   heroCoinName();                // 화폐 이름(기다리지 않음)
   heroBossSend();                // 지난번에 못 보낸 보스 피해 (기다리지 않음)
   await heroTakeGear(prof);      // 지난번 용사에서 얻은 장비 → Pesk 옷장·장비함
@@ -2615,8 +2617,9 @@ function heroCatchUpOnce(){
 /* 🗿 반 보스 ↔ 용사(src/73-classboss.js) — 게임이 부모 창의 이 두 함수를 부른다.
    heroBossInfo(true): 반 요약 문서 하나를 새로 읽어 남은 체력을 알려 준다(읽기 1번). false 면 이미 받아 둔 값만.
    heroBossSend(): 기기의 "hero-bossq" 줄에 적힌 결과를 반 보스에 더하고, 더한 것만 줄에서 뺀다. */
+function heroBossGo(){ const ov = document.getElementById('hero-overlay'), go = !!ov && ov._go === 'boss'; if(ov) ov._go = ''; return go; }
 async function heroBossInfo(fresh){
-  if(!window.PeskHeroBoss || !window.RPG || !peskFeatures.heroBeta || !featOn('boss')) return {on:false};
+  if(!window.PeskHeroBoss || !window.RPG || !peskFeatures.heroBeta || !featOn('boss')) return {on:false, off:true};
   if(fresh && window._db && roomId) receiveQuizProgress(withMyQuiz(await quizStore().loadSummary()));
   return window.PeskHeroBoss.info(window.RPG, bossNow(), allQuizProgress || {}, Number(myStudentNum), qzToday(), heroBossKillDay(allQuizProgress, bossCfg));
 }
@@ -2897,12 +2900,12 @@ function _todayChallengeMarked(sub){
 function buildTodayTasks(me){
   const tasks = [];
   const today = todayISO();
-  // 우리 반 보스 — 용사를 켠 반은 용사의 「보스의 문」에서 잡는다
+  // 우리 반 보스 — 용사를 켠 반은 용사의 「🗿 우리 반 보스」에서 잡는다. 카드를 누르면 그 화면이 바로 열린다
   try{
     if(window.RPG && bossPlayable() && bossOn() && (!bossNow().cleared || heroBossKillDay(allQuizProgress, bossCfg) === today) && !bossNow().failed){
       const used = window.RPG.normalizeBossRec(qzState().boss), mine = used.roundId === bossCfg.roundId && used.days.includes(today);
-      tasks.push(mine ? {icon:'🗿', done:true, go:'openHero()', title:'오늘 보스 도전 완료', desc:bossNow().cleared ? '우리 반이 보스를 물리쳤어요!' : '남은 체력 ' + bossNow().pct + '% · 내일 또 함께 때려요.'}
-        : {icon:'🗿', go:'openHero()', hot:true, title:'우리 반 보스에게 도전하기', desc:bossNow().cleared ? '보스가 쓰러졌어요! 오늘 안에 싸우면 함께한 것으로 인정돼요.' : '용사에서 의뢰를 하나 끝내면 보스의 문이 열려요. 남은 체력 ' + bossNow().pct + '%'});
+      tasks.push(mine ? {icon:'🗿', done:true, go:'openHero(\'boss\')', title:'오늘 보스 도전 완료', desc:bossNow().cleared ? '우리 반이 보스를 물리쳤어요!' : '남은 체력 ' + bossNow().pct + '% · 내일 또 함께 때려요.'}
+        : {icon:'🗿', go:'openHero(\'boss\')', hot:true, title:'우리 반 보스에게 도전하기', desc:bossNow().cleared ? '보스가 쓰러졌어요! 오늘 안에 싸우면 함께한 것으로 인정돼요.' : '누르면 보스 화면이 바로 열려요. 오늘의 의뢰를 하나 끝내면 도전할 수 있어요. 남은 체력 ' + bossNow().pct + '%'});
     }
   }catch(_e){}
   // 오늘의 지문 — 승인된 지문이 열려 있는 동안 (놓친 회차 기간 포함)
@@ -3735,16 +3738,19 @@ function captureGuidedWriting(){
     if(el.type === 'radio'){ if(el.checked) g.answers[el.dataset.wg] = el.value; }
     else g.answers[el.dataset.wg] = el.value;
   });
+  // 「다른 방법」 칸은 그것을 골랐을 때만 보인다
+  document.querySelectorAll('#writing-form-wrap [data-wg-when]').forEach(el => { el.hidden = g.answers.pick !== el.dataset.wgWhen; });
   writingDraft.content = WritingMaterial.compose(g.type, g.answers);
 }
 function updateGuidedWriting(){ captureGuidedWriting(); saveWritingDraft(); }
 function guidedWritingHtml(g){
   const a = g.answers, m = g.material, choices = m?.choices || [a.pick].filter(Boolean);
   const radio = (key, value, label) => '<label class="wg-pick"><input type="radio" name="wg-' + key + '" data-wg="' + key + '" value="' + escHtml(value) + '"' + (a[key] === value ? ' checked' : '') + ' onchange="updateGuidedWriting()"><span>' + escHtml(label) + '</span></label>';
-  const other = choices.find(c => c !== a.pick) || '다른 쪽';
-  return writingMaterialHtml(m) + WritingMaterial.partsFor(g.type, g.later).map(p => '<fieldset class="wg-part"><legend>' + escHtml(p.label) + '</legend>'
-    + (p.choice ? (g.later ? '<div class="wg-fixed">' + escHtml(a.pick) + '</div>' : '<div class="wg-picks">' + choices.map(c => radio(p.key, c, c)).join('') + '</div>') : '')
-    + (p.later ? '<div class="wg-picks">' + radio('move', 'keep', '생각이 그대로예요') + radio('move', a.move && a.move !== 'keep' ? a.move : other, '생각이 바뀌었어요 → ' + (a.move && a.move !== 'keep' ? a.move : other)) + '</div>' : '')
+  // 이야기한 뒤 옮겨 갈 수 있는 것: 처음 고른 것만 뺀 나머지
+  const moves = [...new Set([...choices, WritingMaterial.OTHER, ...(a.move && a.move !== 'keep' ? [a.move] : [])])].filter(c => c !== a.pick);
+  return writingMaterialHtml(m) + WritingMaterial.partsFor(g.type, g.later).map(p => '<fieldset class="wg-part"' + (p.when ? ' data-wg-when="' + escHtml(p.when) + '"' + (a.pick === p.when ? '' : ' hidden') : '') + '><legend>' + escHtml(p.label) + '</legend>'
+    + (p.choice ? (g.later ? '<div class="wg-fixed">' + escHtml(a.pick) + '</div>' : '<div class="wg-picks">' + [...choices, WritingMaterial.OTHER].map(c => radio(p.key, c, c)).join('') + '</div>') : '')
+    + (p.later ? '<div class="wg-picks">' + radio('move', 'keep', '생각이 그대로예요') + moves.map(c => radio('move', c, '생각이 바뀌었어요 → ' + c)).join('') + '</div>' : '')
     + (p.ask ? '<p>' + escHtml(p.ask) + '</p><textarea rows="' + p.rows + '" data-wg="' + p.key + '" aria-label="' + escHtml(p.label) + '" oninput="updateGuidedWriting()">' + escHtml(a[p.key] || '') + '</textarea>' : '')
     + '</fieldset>').join('');
 }
@@ -3989,7 +3995,7 @@ function startEditWriting(id, talked=false){
   if(hasOtherDraft && !confirm('작성 중인 내용을 닫고 이 제출글을 수정할까요?')) return;
   // 칸을 나눠 쓴 글은 다시 칸으로 나눠 보인다. 읽을거리는 지금 주제가 같을 때만 함께 보인다
   const cut = window.WritingMaterial?.parse(target.content), m = writingTopic?.title === String(target.topic||'').trim() ? writingTopic.material : null;
-  const guide = cut && (cut.type !== 'dilemma' || !m || m.choices.includes(cut.answers.pick)) ? {type:cut.type, material:m?.type === cut.type ? m : null, answers:cut.answers, later:cut.type === 'dilemma'} : null;
+  const guide = cut && (cut.type !== 'dilemma' || !m || [...m.choices, WritingMaterial.OTHER].includes(cut.answers.pick)) ? {type:cut.type, material:m?.type === cut.type ? m : null, answers:cut.answers, later:cut.type === 'dilemma'} : null;
   writingDraft = {
     title: target.title || '',
     content: target.content || '',
@@ -4275,149 +4281,41 @@ const OCEAN_QUESTIONS = [
   { trait:'N', color:'#ef4444', label:'신경증 (N)', question:'나는 걱정이나 불안을 자주 느끼는 편이다.' },
 ];
 
-/* ── Moreno 소시오메트리 기반 5가지 관계 기준 ──
-   참고: Coie & Dodge(1988) 사회적 지위, Bukowski & Hoza(1989) 또래 수용
-   맥락별 지명으로 학업/사회/정서/리더십/갈등 네트워크를 분리 분석 */
-const SURVEY_CATS = [
-  { key:'study',      emoji:'📚', label:'학습 협력 지명', max:3,
-    color:'#4f8ef7', bg:'#eef4ff',
-    q:'모둠 학습이나 과제를 함께할 때 서로 집중하고 도움을 주고받을 수 있는 친구를 골라주세요.',
-    desc:'학습 상황에서 협력이 잘 되는 친구' },
-  { key:'play',       emoji:'🎮', label:'친밀 관계 지명', max:3,
-    color:'#22c55e', bg:'#f0fdf4',
-    q:'쉬는 시간이나 점심시간에 편안하게 어울리며 즐겁게 지내는 친구를 골라주세요.',
-    desc:'학교생활에서 편안하게 어울리는 친구' },
-  { key:'support',    emoji:'💛', label:'정서적 지지 지명', max:2,
-    color:'#f59e0b', bg:'#fffbeb',
-    q:'속상하거나 고민이 있을 때 믿고 이야기할 수 있거나 내 마음을 잘 이해해 주는 친구를 골라주세요.',
-    desc:'정서적으로 의지할 수 있는 친구' },
-  { key:'leader',     emoji:'⭐', label:'사회적 영향력 지명', max:2,
-    color:'#7c3aed', bg:'#f5f3ff',
-    q:'학급 활동에서 친구들의 의견을 잘 듣고 함께 이끌어 갈 수 있는 친구를 골라주세요.',
-    desc:'공동체 활동을 긍정적으로 이끄는 친구' },
-  { key:'aspire',     emoji:'🤝', label:'더 친해지고 싶은 친구', max:2,
-    color:'#0ea5e9', bg:'#e0f2fe',
-    q:'아직 친하진 않지만 앞으로 더 친하게 지내고 싶은 친구가 있다면 골라주세요.',
-    desc:'앞으로 친해지고 싶은 친구(희망 관계)',
-    note:'지금 친한 친구가 아니어도 괜찮아요. 선생님이 친구가 될 수 있게 도와주는 데만 쓰여요 🤝' },
-  { key:'discomfort', emoji:'😓', label:'관계 조정 필요 지명', max:2,
-    color:'#ef4444', bg:'#fef2f2',
-    q:'함께 활동할 때 오해나 갈등이 생기기 쉬워 선생님의 도움이 있으면 좋겠다고 느끼는 친구를 골라주세요.',
-    desc:'관계 조정을 위해 교사가 조심스럽게 살펴볼 신호',
-    note:'비난하거나 평가하는 문항이 아니에요. 선생님이 관계를 더 잘 도와주기 위한 참고 자료이며 절대 공개되지 않아요 🔒' },
-];
+/* ── 친구 관계 조사 ── 질문과 화면은 shared/peer-survey-form.js, 여기서는 담아 두고 저장한다 */
+const SURVEY_CATS = typeof PeerSurveyForm === 'undefined' ? [] : PeerSurveyForm.CATS;
+const _surveyForm = typeof PeerSurveyForm === 'undefined' ? null : PeerSurveyForm;   // 이 파일을 못 받아도 다른 화면은 열리게
+let surveyDraft = _surveyForm?.blank() || {};
+let surveyEditing = false;
+let surveySubmitting = false;
+const surveyFriends = () => students.filter(s => Number(s.num) !== Number(myStudentNum));
+const surveyCtx = () => ({friends:surveyFriends(), draft:surveyDraft, roundLabel:activeSurveyRoundLabel, editing:surveyEditing});
 
 function buildSurveyPanel(){
-  const otherStudents = students.filter(s => Number(s.num) !== Number(myStudentNum));
-  const roundHeader = '<h3 style="font-size:16px;">' + escHtml(activeSurveyRoundLabel) + ' 친구 관계 조사</h3>';
-
-  /* ── 결과 뷰 (본인 응답만 표시. 다른 학생 데이터·사회연결망·메트릭 절대 노출 X) ── */
-  if(mySurvey && !surveyEditing){
-    const s = mySurvey;
-
-    // 카테고리별 본인이 선택한 친구만 보여줌 (다른 학생이 나를 어떻게 평가했는지 등은 절대 X)
-    // discomfort(갈등/불편) 카테고리는 본인이 선택한 것이라도 화면에 노출하지 않음 (실수 노출 방지)
-    const pickedAny = ['study','play','support','leader','aspire'].some(k => (s[k]||[]).length > 0);
-    const summaryHtml = '<div class="ocean-result-card">'
-      + '<div style="padding:12px 14px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;margin-bottom:14px;font-size:12px;line-height:1.6;color:#3730a3;">'
-      + '🔒 <strong>이 답변은 선생님만 보세요.</strong><br>'
-      + '<span style="color:#4338ca;font-size:11px;">친구들이 나를 어떻게 답했는지, 반 전체 친구관계 지도 등은 학생 화면에 표시되지 않아요.</span>'
-      + '</div>'
-      + '<div style="font-size:11px;font-weight:800;color:var(--pesk);letter-spacing:.06em;margin-bottom:10px;">내가 선택한 친구</div>'
-      + (pickedAny
-          ? SURVEY_CATS.filter(cat => cat.key !== 'discomfort').map(cat => {
-              const picks = s[cat.key] || [];
-              if(picks.length === 0) return '';
-              const names = picks.map(n => students.find(st=>st.num===n)?.name||'?').join(', ');
-              return '<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;">'
-                + '<span style="font-size:13px;flex-shrink:0;">' + cat.emoji + '</span>'
-                + '<div style="font-size:11px;line-height:1.5;">'
-                + '<span style="font-weight:700;color:' + cat.color + ';">' + cat.label + '</span>'
-                + ' <span style="color:var(--sub);">— ' + escHtml(names) + '</span>'
-                + '</div></div>';
-            }).join('')
-          : '<div style="font-size:11px;color:var(--sub);">선택한 친구가 없어요.</div>')
-      + '<button class="pesk-btn secondary" style="margin-top:14px;" onclick="resetSurvey()">✏️ 이번 회차 답변 수정하기</button>'
-      + '</div>';
-
-    return roundHeader + '<p role="status">제출이 완료되었어요. 선생님이 다음 회차를 열면 새 설문이 표시돼요.</p>' + summaryHtml;
-  }
-
-  /* ── 설문 폼 뷰 ── */
-  // 소시오메트리 카테고리 질문 (OCEAN 성격 섹션 제거됨)
-  const introHtml = '<div style="font-size:12px;color:var(--sub);margin-bottom:14px;line-height:1.6;">'
-    + '최근 2주를 떠올리며 답해주세요. 우리 반 친구 관계망을 살펴보기 위한 조사예요. 정답은 없고, 떠오르는 친구가 없으면 선택하지 않아도 괜찮아요. 모든 결과는 선생님만 확인하고 관계를 돕는 데만 사용해요.</div>'
-    + '<div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:10px;">친구 관계 조사</div>';
-
-  const catFormsHtml = introHtml
-    + SURVEY_CATS.map(cat => {
-        const chips = otherStudents.map(s=>
-          '<button type="button" class="friend-chip" aria-pressed="' + (surveyPicks[cat.key]||[]).includes(Number(s.num)) + '" style="' + ((surveyPicks[cat.key]||[]).includes(Number(s.num)) ? 'background:'+cat.bg+';border-color:'+cat.color+';color:'+cat.color+';' : '') + '" id="chip-' + cat.key + '-' + s.num + '" '
-          + 'onclick="toggleSurveyChip(\'' + cat.key + '\',' + s.num + ')">'
-          + escHtml(s.name) + '</button>'
-        ).join('');
-        return '<div class="survey-cat-section" style="border-color:' + cat.color + '33;">'
-          + '<div class="survey-cat-header">'
-          + '<span class="survey-cat-emoji">' + cat.emoji + '</span>'
-          + '<span class="survey-cat-title" style="color:' + cat.color + ';">' + cat.label + '</span>'
-          + '<span class="survey-cat-counter" id="counter-' + cat.key + '" '
-          + 'style="background:' + cat.bg + ';color:' + cat.color + ';">' + (surveyPicks[cat.key]||[]).length + '/' + cat.max + '</span>'
-          + '</div>'
-          + '<div class="survey-cat-q">' + cat.q + ' <span style="color:' + cat.color + ';font-weight:700;">(최대 ' + cat.max + '명)</span></div>'
-          + '<div class="friend-chip-wrap">' + chips + '</div>'
-          + (cat.note ? '<div class="survey-cat-note">🔒 ' + cat.note + '</div>' : '')
-          + '</div>';
-      }).join('');
-
-  return roundHeader + catFormsHtml + buildDistanceSection(otherStudents) + PeerSurvey.form(surveyReflection)
-    + '<button class="pesk-btn primary" style="margin-top:4px;" onclick="submitPeerSurvey()">' + escHtml(activeSurveyRoundLabel) + (surveyEditing ? ' 수정 제출하기' : ' 설문 제출하기') + '</button>';
+  if(!_surveyForm) return '<p>조사를 불러오지 못했어요. 새로고침해 주세요.</p>';
+  if(!mySurvey || surveyEditing) return PeerSurveyForm.html(surveyCtx());
+  // 낸 뒤에는 내가 고른 친구만 보여 준다. 불편한 일과 다른 친구의 답은 절대 보이지 않는다
+  const rows = SURVEY_CATS.filter(c => c.key !== 'discomfort' && (mySurvey[c.key]||[]).length).map(c =>
+    '<p><b style="color:' + c.color + ';">' + c.emoji + ' ' + c.label + '</b><br>' + escHtml(mySurvey[c.key].map(n => students.find(st=>Number(st.num)===Number(n))?.name||'?').join(', ')) + '</p>').join('');
+  return '<div class="ps"><h3>' + escHtml(activeSurveyRoundLabel) + ' 친구 관계 조사</h3>'
+    + '<div class="survey-cat-section"><p role="status"><b>잘 냈어요. 들려줘서 고마워요.</b><br>내 답은 선생님만 봐요.</p>' + (rows || '<p>고른 친구가 없어요.</p>')
+    + '<button class="pesk-btn secondary" onclick="resetSurvey()">답 고치기</button></div></div>';
 }
-
-// 카테고리 선택 상태
-let surveyPicks = Object.fromEntries(SURVEY_CATS.map(cat=>[cat.key,[]]));
-let surveyReflection = {};
-let surveyDistance = {};   // 마음거리 검사: {친구번호: 1~5}
-let surveyEditing = false;
-
-/* ── 마음거리 검사 ── 반 친구 한 명마다 1~5로 답합니다. 답하지 않은 친구는 '잘 몰라요'로 봅니다. */
-const DISTANCE_LABELS = ['아주 멀어요','조금 멀어요','보통이에요','조금 가까워요','아주 가까워요'];
-const DISTANCE_COLORS = ['#94a3b8','#a5b4fc','#818cf8','#6366f1','#4338ca'];
-function buildDistanceSection(otherStudents){
-  const answered = otherStudents.filter(s=>surveyDistance[s.num]).length;
-  return '<div class="survey-cat-section" style="border-color:#c7d2fe;">'
-    + '<div class="survey-cat-header"><span class="survey-cat-emoji">💞</span><span class="survey-cat-title" style="color:#4338ca;">마음거리</span>'
-    + '<span class="survey-cat-counter" id="distance-counter" style="background:#eef2ff;color:#4338ca;">' + answered + '/' + otherStudents.length + '</span></div>'
-    + '<div class="survey-cat-q">지금 이 친구와 나의 마음 거리는 어느 정도인가요? 친구마다 하나씩 골라 주세요. 잘 모르는 친구는 비워 두어도 괜찮아요.</div>'
-    + '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin:6px 0 8px;"><span>1 아주 멀어요</span><span>3 보통이에요</span><span>5 아주 가까워요</span></div>'
-    + otherStudents.map(s=>'<div class="distance-row" style="display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #eef2ff;">'
-        + '<span style="flex:1;min-width:64px;font-size:14px;font-weight:700;">' + escHtml(s.name) + '</span>'
-        + DISTANCE_LABELS.map((label,i)=>{const v=i+1,on=Number(surveyDistance[s.num])===v;
-            return '<button type="button" class="distance-btn" id="dist-' + s.num + '-' + v + '" aria-pressed="' + on + '" aria-label="' + escHtml(s.name) + ' ' + label + '" title="' + label + '" onclick="setSurveyDistance(' + s.num + ',' + v + ')" '
-              + 'style="width:36px;height:36px;border-radius:50%;border:2px solid ' + DISTANCE_COLORS[i] + ';background:' + (on?DISTANCE_COLORS[i]:'#fff') + ';color:' + (on?'#fff':DISTANCE_COLORS[i]) + ';font-weight:800;font-size:14px;cursor:pointer;">' + v + '</button>';}).join('')
-        + '</div>').join('')
-    + '<div class="survey-cat-note">🔒 친구들은 내 답을 볼 수 없어요. 선생님이 우리 반이 더 편안해지도록 돕는 데만 사용해요.</div>'
-    + '</div>';
+function drawSurvey(){
+  const panel=document.getElementById('counsel-sub-survey');
+  if(panel) panel.innerHTML=buildSurveyPanel();
 }
-function setSurveyDistance(num, v){
-  num = Number(num);
-  surveyDistance[num] = Number(surveyDistance[num])===v ? undefined : v;   // 같은 칸을 다시 누르면 지웁니다
-  if(surveyDistance[num]===undefined) delete surveyDistance[num];
-  DISTANCE_LABELS.forEach((_,i)=>{
-    const b=document.getElementById('dist-'+num+'-'+(i+1)); if(!b) return;
-    const on=surveyDistance[num]===i+1;
-    b.setAttribute('aria-pressed',String(on)); b.style.background=on?DISTANCE_COLORS[i]:'#fff'; b.style.color=on?'#fff':DISTANCE_COLORS[i];
-  });
-  const counter=document.getElementById('distance-counter');
-  const others=students.filter(s=>Number(s.num)!==Number(myStudentNum));
-  if(counter) counter.textContent=others.filter(s=>surveyDistance[s.num]).length+'/'+others.length;
+function surveyEvent(e){
+  const t=e.target.closest(e.type==='input'?'input,textarea':'button'); if(!t) return;
+  const did=PeerSurveyForm.apply(surveyDraft, t.dataset, e.type==='input'?t.value:undefined);
+  if(!did) return;
+  if(did==='submit') return submitPeerSurvey();
+  if(did==='full') return alert('여기까지 고를 수 있어요. 다른 친구를 고르려면 먼저 고른 친구를 한 번 더 눌러 빼 주세요.');
+  if(did==='step'){ drawSurvey(); document.querySelector('#counsel-sub-survey .ps')?.scrollIntoView({block:'start'}); return; }
+  const box=document.querySelector('[data-ps-sec="'+did+'"]'), key=Object.keys(t.dataset)[0], val=t.dataset[key];
+  if(!box) return;
+  box.outerHTML=PeerSurveyForm.sec(surveyCtx(), did);
+  [...document.querySelectorAll('[data-ps-sec="'+did+'"] button')].find(b=>b.dataset[key]===val)?.focus({preventScroll:true});
 }
-function cleanSurveyDistance(){
-  const out={};
-  Object.entries(surveyDistance).forEach(([k,v])=>{const n=Number(k),x=Number(v);
-    if(n!==Number(myStudentNum)&&students.some(s=>Number(s.num)===n)&&Number.isInteger(x)&&x>=1&&x<=5) out[n]=x;});
-  return out;
-}
-let surveySubmitting = false;
 function applyPeerSurveyDoc(data, live=false){
   const next = PeerSurvey.current(data, myStudentNum, myAccountUid);
   const changed = activeSurveyRoundId !== next.roundId;
@@ -4425,50 +4323,11 @@ function applyPeerSurveyDoc(data, live=false){
   const previous = JSON.stringify(mySurvey);
   activeSurveyRoundId = next.roundId;
   activeSurveyRoundLabel = next.roundLabel;
-  if(changed){
-    surveyPicks = PeerSurvey.emptyPicks();
-    surveyReflection = {};
-    surveyDistance = {};
-    surveyEditing = false;
-  }
+  if(changed){ surveyDraft = _surveyForm?.blank() || {}; surveyEditing = false; }
   mySurvey = next.response;
   allSurveys = mySurvey ? {[myStudentNum]:mySurvey} : {};
   // Other students submitting must not replace the form currently being filled.
-  if(live && (changed || labelChanged || (!surveyEditing && previous !== JSON.stringify(mySurvey)))){
-    const panel=document.getElementById('counsel-sub-survey');
-    if(panel) panel.innerHTML=buildSurveyPanel();
-  }
-}
-
-function toggleSurveyChip(catKey, num){
-  const cat = SURVEY_CATS.find(c => c.key === catKey);
-  if(!cat) return;
-  const picks = surveyPicks[catKey];
-  const idx = picks.indexOf(num);
-  if(idx >= 0){
-    picks.splice(idx, 1);
-  } else {
-    if(picks.length >= cat.max) return; // 최대 초과
-    picks.push(num);
-  }
-  // 해당 카테고리 칩 시각 업데이트
-  students.filter(s => s.num !== myStudentNum).forEach(s => {
-    const chip = document.getElementById('chip-' + catKey + '-' + s.num);
-    if(!chip) return;
-    const sel = picks.includes(s.num);
-    chip.setAttribute('aria-pressed', String(sel));
-    chip.style.background = sel ? cat.bg : '';
-    chip.style.borderColor = sel ? cat.color : '';
-    chip.style.color       = sel ? cat.color : '';
-    chip.style.fontWeight  = sel ? '700' : '';
-  });
-  // 카운터 업데이트
-  const counter = document.getElementById('counter-' + catKey);
-  if(counter) counter.textContent = picks.length + '/' + cat.max;
-}
-
-function computeOceanType(scores){
-  return (scores.E>=3?'E':'I')+(scores.A>=3?'A':'L')+(scores.O>=3?'O':'C')+(scores.C>=3?'C':'L')+'-'+(scores.N>=3?'β':'α');
+  if(live && (changed || labelChanged || (!surveyEditing && previous !== JSON.stringify(mySurvey)))) drawSurvey();
 }
 
 async function submitPeerSurvey(){
@@ -4476,13 +4335,9 @@ async function submitPeerSurvey(){
   surveySubmitting = true;
   const submittedRoundId = activeSurveyRoundId;
   const submittedRoundLabel = activeSurveyRoundLabel;
-  const picks = Object.fromEntries(SURVEY_CATS.map(cat=>[cat.key,
-    [...new Set((surveyPicks[cat.key]||[]).map(Number))].filter(n=>n!==Number(myStudentNum)&&students.some(s=>Number(s.num)===n)).slice(0,cat.max)
-  ]));
-  surveyReflection = PeerSurvey.readForm(document);
-  const reflection = surveyReflection;
-  const btn = document.querySelector('#counsel-sub-survey .pesk-btn.primary');
-  if(btn){ btn.textContent = '제출 중...'; btn.disabled = true; }
+  const answers = PeerSurveyForm.record(surveyDraft, surveyFriends().map(s=>s.num));
+  const btn = document.querySelector('#counsel-sub-survey [data-ps-submit]'), label = btn?.textContent;
+  if(btn){ btn.textContent = '내는 중…'; btn.disabled = true; }
   try {
     if(!(await ensureActiveStudentSession(false))) return;
     const db = window._db;
@@ -4490,10 +4345,10 @@ async function submitPeerSurvey(){
     const surveyRecord = {
       studentNum: myStudentNum, studentName: myStudentName, accountUid: myAccountUid,
       roundId: submittedRoundId, roundLabel: submittedRoundLabel,
-      schemaVersion: 4, timeframe: '최근 2주', nominationLimits:Object.fromEntries(SURVEY_CATS.map(c=>[c.key,c.max])), reflection, ...picks,
-      distance: cleanSurveyDistance(), distanceScale: '1 아주 멀어요 ~ 5 아주 가까워요',
-      likedStudents: [...new Set([...picks.study, ...picks.play, ...picks.support])],
-      dislikedStudents: picks.discomfort,
+      schemaVersion: 5, timeframe: '최근 2주', nominationLimits: PeerSurvey.LIMITS, ...answers,
+      distanceScale: '1 아주 멀어요 ~ 5 아주 가까워요',
+      likedStudents: [...new Set([...answers.study, ...answers.play, ...answers.support])],
+      dislikedStudents: answers.discomfort,
       submittedAt: new Date().toISOString(), date: new Date().toLocaleDateString('ko-KR')
     };
     await window._fsRunTxn(db, async (txn)=>{
@@ -4501,7 +4356,7 @@ async function submitPeerSurvey(){
       const data = snap.exists() ? (snap.data() || {}) : {};
       const current = PeerSurvey.current(data, myStudentNum, myAccountUid);
       if(current.roundId !== submittedRoundId){
-        const error = new Error('선생님이 설문 회차를 변경했어요. 새 회차를 확인하고 답변해주세요.');
+        const error = new Error('선생님이 새 조사를 열었어요. 새 조사에 답해 주세요.');
         error.code='survey/round-changed'; error.surveyData=data; throw error;
       }
       surveyRecord.roundLabel = current.roundLabel;
@@ -4515,26 +4370,23 @@ async function submitPeerSurvey(){
     // A new round may have arrived via the live listener while the save was in flight.
     if(activeSurveyRoundId===submittedRoundId){
       mySurvey=surveyRecord; allSurveys={[myStudentNum]:surveyRecord};
-      surveyEditing=false; surveyPicks=PeerSurvey.emptyPicks(); surveyReflection={}; surveyDistance={};
-      const panel=document.getElementById('counsel-sub-survey');
-      if(panel) panel.innerHTML=buildSurveyPanel();
+      surveyEditing=false; surveyDraft=PeerSurveyForm.blank();
+      drawSurvey();
+      document.querySelector('#counsel-sub-survey .ps')?.scrollIntoView({block:'start'});
     }
   } catch(e) {
     if(e.code==='survey/round-changed') applyPeerSurveyDoc(e.surveyData,true);
-    alert('제출 실패: '+e.message);
+    alert('답을 내지 못했어요: '+e.message);
   } finally {
     surveySubmitting=false;
-    if(btn){ btn.textContent=submittedRoundLabel+' 설문 제출하기'; btn.disabled=false; }
+    if(btn){ btn.textContent=label; btn.disabled=false; }
   }
 }
 
 function resetSurvey(){
   surveyEditing=true;
-  surveyPicks=Object.fromEntries(PeerSurvey.keys.map(key=>[key,[...(mySurvey?.[key]||[])].map(Number)]));
-  surveyReflection=PeerSurvey.reflection(mySurvey?.reflection);
-  surveyDistance={...(mySurvey?.distance||{})};
-  const panel=document.getElementById('counsel-sub-survey');
-  if(panel) panel.innerHTML=buildSurveyPanel();
+  surveyDraft=PeerSurveyForm.from(mySurvey);
+  drawSurvey();
 }
 
 /* ⚠️ 학생 화면에서 사회연결망 분석은 절대 노출되지 않음.
@@ -7999,7 +7851,7 @@ function showTab(tab){
   }
   setBottomMore(false);
   if(tab==='literacy') tab = 'adventure';   // 예전 링크 호환
-  if(tab==='boss'){ if(bossPlayable()) return openHero(); tab = 'home'; }   // 🗿 보스는 용사에서 잡는다
+  if(tab==='boss'){ if(bossPlayable()) return openHero('boss'); tab = 'home'; }   // 🗿 보스는 용사에서 잡는다
   if(!featOn(tab)){ showFeedbackNotice('🔒 선생님이 이 메뉴를 잠시 꺼두셨어요.'); return; }
   if(featLocked(tab)){ showFeedbackNotice('✍️ 오늘 글을 먼저 내면 다른 메뉴가 열려요.'); tab = 'writing'; }
   ['home','adventure','shop','myroom','writing','counsel','stock','checklist','challenge','links','practice'].forEach(t=>{
@@ -9114,16 +8966,15 @@ waitFirebase(async()=>{
   border-radius:var(--radius-sm);padding:16px;margin-bottom:10px;
   border:1.5px solid var(--border);background:var(--card);box-shadow:var(--shadow-sm);
 }
-.survey-cat-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
-.survey-cat-emoji{font-size:18px;}
-.survey-cat-title{font-size:13px;font-weight:800;flex:1;}
-.survey-cat-counter{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;}
-.survey-cat-q{font-size:12px;color:var(--sub);margin-bottom:10px;line-height:1.5;}
-.survey-cat-note{font-size:10px;color:var(--hint);margin-top:6px;font-style:italic;}
-.survey-cat-section select,.survey-cat-section textarea{font:inherit;font-size:14px;color:var(--text);background:var(--surface);border:1px solid #d1d5db;border-radius:9px;max-width:100%;}
-.survey-cat-section select:focus-visible,.survey-cat-section textarea:focus-visible,.friend-chip:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}
-.survey-cat-section legend{font-size:13px;line-height:1.6;}
-.survey-cat-section textarea{resize:vertical;}
+.ps{scroll-margin-top:70px;}.ps h3{font-size:18px;margin:4px 0 12px;}.ps p{font-size:15px;line-height:1.6;margin:0 0 10px;word-break:keep-all;}.ps small{font-size:13px;color:var(--sub);font-weight:400;}
+.ps-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:0;}.ps-steps li{font-size:13px;line-height:1.4;padding:8px;border-radius:10px;background:var(--bg);color:var(--sub);word-break:keep-all;}.ps-steps b{display:block;font-size:15px;}.ps-steps li[aria-current]{background:#4338ca;color:#fff;font-weight:700;}.ps-steps .done{background:#e0e7ff;color:#3730a3;}
+.survey-cat-section h4{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:0 0 6px;color:var(--c,var(--text));}.survey-cat-section h4 span{font-size:14px;white-space:nowrap;}
+.ps-chips{display:flex;flex-wrap:wrap;gap:7px;}.ps-b{font:inherit;font-size:15px;min-height:42px;padding:6px 14px;border:1.5px solid #d1d5db;border-radius:21px;background:var(--card);color:var(--text);cursor:pointer;word-break:keep-all;text-align:left;}.ps-b[aria-pressed=true]{background:var(--b);border-color:var(--c);color:var(--c);font-weight:800;box-shadow:inset 0 0 0 1px var(--c);}
+.ps-why{display:block;font-size:15px;line-height:1.6;margin-top:14px;word-break:keep-all;}.ps-why input,.ps-why textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px 12px;min-height:44px;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid #9ca3af;border-radius:10px;resize:vertical;}
+.ps-trouble{margin-top:14px;padding:14px;border-radius:12px;background:var(--b);}.ps-trouble b{font-size:16px;}.ps-trouble p{margin:12px 0 7px;}.ps-q{padding:14px 0;border-top:1px solid var(--border);}.ps-q p{margin-bottom:8px;font-weight:600;}
+.ps-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);}.ps-dist{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #eef2ff;}.ps-dist b{flex:1;min-width:56px;font-size:15px;}.ps-dist .ps-b{width:42px;padding:0;text-align:center;border-radius:50%;}.ps-dist .ps-b[aria-pressed=true]{background:var(--c);color:#fff;}
+.ps-foot{display:flex;gap:10px;margin-top:6px;}.ps-foot .pesk-btn{flex:1;min-height:48px;font-size:16px;}
+.ps-b:focus-visible,.ps-why :focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}
 .sna-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
 .sna-bar-label{font-size:11px;color:var(--sub);width:72px;flex-shrink:0;}
 .sna-bar-track{flex:1;height:8px;background:var(--bg);border-radius:99px;overflow:hidden;}

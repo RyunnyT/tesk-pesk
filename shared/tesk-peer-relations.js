@@ -1,6 +1,5 @@
 /* 친구 관계 정밀 분석 화면 (교사 전용) — shared/peer-relations.js 의 계산을 보여 준다.
-   학생 상세: 관계 지도(교사 관찰 겹침) · 또래 수용도 · 교사 사회성 평정.
-   학급 요약: 친한 무리 · 관심이 필요한 학생.
+   학생 상세: 관계 표(교사 관찰 겹침) · 또래 수용도 · 교사 사회성 평정. 반 전체는 shared/tesk-friends.js.
    사회성 평정은 classrooms/{학급}/peer-support/social-skills/entries/{번호} 에 저장한다(교사만 읽고 쓰는 경로). */
 (function(root){
  'use strict';
@@ -33,10 +32,17 @@
   return ratingsLoading;
  }
  async function saveRating(num,raw){
-  const rating=R().normalizeRating({...raw,studentNum:num});
+  const rating=R().normalizeRating({...ratings.get(Number(num)),...raw,studentNum:num});
   if(!root._fbReady||!root._db)throw new Error('서버 연결 후 다시 저장해주세요.');
   await _fsSetDoc(_fsDoc(ratingsCol(),String(num)),rating);
   ratings.set(Number(num),rating);return rating;
+ }
+
+/* 한 번 눌러 적는 모습. 12문항 답과 메모는 그대로 둔다 */
+ async function setQuick(num,v){
+  await loadRatings();if(ratingsRoom!==TESK_ROOM)throw new Error('이전 평정을 아직 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+  const d=new Date().toLocaleDateString('sv-SE'),old=(ratings.get(Number(num))?.quickLog||[]).filter(x=>x.d!==d);
+  return saveRating(num,{quick:v,quickLog:[...old,{d,v}]});
  }
 
  /* ── 학생 상세 ── */
@@ -75,7 +81,7 @@
  }
  function studentHtml(analysis,num){
   const res=result(analysis),s=res.students.get(Number(num));if(!s)return '';
-  return '<section class="pr-section"><h4>1. 관계 지도 · 누구와 어떤 관계인지</h4>'+relationTable(s)+'</section>'
+  return '<section class="pr-section"><h4>1. 누구와 어떤 관계인지</h4>'+relationTable(s)+'</section>'
    +'<section class="pr-section"><h4>2. 또래 수용도와 친한 무리</h4>'+acceptanceHtml(s,res)+'</section>'
    +'<section class="pr-section"><h4>3. 마음거리 검사</h4>'+(root.TeskUnderstanding?TeskUnderstanding.distanceHtml(analysis,num):'')+'</section>'
    +'<section class="pr-section"><h4>4. 사회성 (교사 평정)</h4><div id="pr-rating-box">'+(ratingsRoom===TESK_ROOM?ratingHtml(num):'<p class="peer-muted">평정 기록을 불러오는 중…</p>')+'</div></section>'
@@ -92,25 +98,5 @@
    else if(b)b.innerHTML='<p class="peer-muted">평정 기록을 불러오지 못했어요. 새로고침 후 다시 열어 주세요.</p>';});
  }
 
- /* ── 학급 요약 ── */
- function classHtml(analysis){
-  const res=result(analysis),list=[...res.students.values()];
-  const by=st=>list.filter(s=>s.status===st);
-  const watch=list.filter(s=>['neglected','rejected'].includes(s.status)||s.isolated);
-  const chips=ss=>ss.map(s=>'<button type="button" class="pr-chip-btn" data-pr-open="'+s.num+'">'+E(nameOf(s.num))+'</button>').join(' ')||'<span class="peer-muted">없음</span>';
-  return '<div class="card-title">학급 관계 한눈에</div>'
-   +(res.reporters<R().MIN_REPORTERS?'<p class="peer-muted">응답한 학생이 '+R().MIN_REPORTERS+'명보다 적어 또래 지위는 계산하지 않았어요.</p>':'')
-   +'<div class="pr-class"><div><b>친한 무리 '+res.groups.length+'개</b><ul>'+(res.groups.map(g=>'<li>'+chips(g.map(n=>res.students.get(n)))+'</li>').join('')||'<li class="peer-muted">3명 이상 서로 친한 무리가 아직 없어요.</li>')+'</ul></div>'
-   +(res.reporters<R().MIN_REPORTERS?'</div>':'<div><b>관심이 필요한 학생 '+watch.length+'명</b><p class="peer-muted">소외형·거부형이거나 서로 친한 친구와 받은 긍정 지명이 모두 없는 학생</p>'+chips(watch)+'</div>'
-   +'<div><b>또래 지위 분포</b><ul class="pr-dist">'+['popular','average','controversial','neglected','rejected'].map(k=>'<li><span>'+E(R().STATUS[k].teacher)+'</span> '+chips(by(k))+'</li>').join('')+'</ul></div></div>');
- }
- function mountClass(analysis,select){
-  const card=document.getElementById('peer-analysis-card');if(!card||!analysis||analysis.roundId==='all')return;
-  let box=document.getElementById('pr-class-card');
-  if(!box){box=document.createElement('div');box.id='pr-class-card';box.className='card peer-analysis';card.before(box);}
-  box.innerHTML=classHtml(analysis);
-  box.querySelectorAll('[data-pr-open]').forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.prOpen))));
- }
-
- root.PeerRelationsUI={studentHtml,bindStudent,mountClass,result,loadRatings,ratingOf:num=>ratings.get(Number(num))||null,_ratings:ratings};
+ root.PeerRelationsUI={studentHtml,bindStudent,result,loadRatings,setQuick,ratingOf:num=>ratings.get(Number(num))||null,_ratings:ratings};
 })(window);

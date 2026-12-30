@@ -14,13 +14,19 @@
   ];
   const frequency=['전혀 없었어요','가끔 있었어요','자주 있었어요','거의 늘 그랬어요'];
   const solitude=['혼자 있고 싶어서 혼자 있었어요','함께하고 싶었지만 참여하기 어려웠어요','두 가지 경우가 모두 있었어요','혼자 있었던 일이 없어요'];
+  const SHORT=['전혀','가끔','자주','거의 늘'];
   const contexts=['쉬는 시간','모둠 활동','점심시간','체육·놀이','온라인 대화','기타'];
   const requests=['지금은 괜찮아요','선생님과 따로 이야기하고 싶어요','친구와 대화할 때 도와주세요','새 친구와 활동할 기회가 필요해요'];
   const texts=[
-    {key:'goodMoment',label:'최근 친구와 편안하거나 도움을 주고받았던 순간은 언제였나요?'},
-    {key:'hardMoment',label:'어려웠던 일이 있다면 어떤 상황이었고, 얼마나 자주 있었나요? 그때 바랐던 것은 무엇인가요?'},
-    {key:'nextStep',label:'앞으로 친구들과 어떻게 지내고 싶나요? 선생님이 무엇을 도와주면 좋을까요?'}
+    {key:'goodMoment',label:'친구와 함께해서 좋았던 일이나 고마웠던 일은 무엇인가요?'},
+    {key:'hardMoment',label:'친구들과 지내면서 어려웠던 일이 있었나요? 어떻게 되면 좋겠나요?'},
+    {key:'nextStep',label:'앞으로 친구들과 어떻게 지내고 싶나요?'}
   ];
+  /* 고를 수 있는 수. 2026-12-30 까지는 3·3·2·2·2·2 였다 (기록마다 nominationLimits 에 적혀 있다) */
+  const LIMITS={study:5,play:5,support:5,leader:5,aspire:5,discomfort:3};
+  const TROUBLE=['놀리거나 나쁜 말을 했어요','놀이나 모둠에서 빼놓았어요','때리거나 밀었어요','내 물건을 함부로 썼어요','놀이 규칙이나 약속 때문에 다퉜어요','온라인에서 기분 나쁜 일이 있었어요','그냥 서먹해요'];
+  const OFTEN=['한 번','가끔','자주','거의 날마다'];
+  const HELP=['지금은 괜찮아요','선생님이 지켜봐 주세요','선생님과 따로 이야기하고 싶어요','친구와 이야기할 때 도와주세요','당분간 떨어져 있고 싶어요'];
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function emptyPicks(){return Object.fromEntries(keys.map(k=>[k,[]]));}
   function reflection(raw={}){
@@ -35,6 +41,18 @@
     texts.forEach(q=>{out[q.key]=typeof raw[q.key]==='string'?raw[q.key].trim().slice(0,500):'';});
     return out;
   }
+  /* 「왜?」 한 줄과 불편한 일. 예전 답에는 없다. 고른 친구 것만 남긴다 */
+  function details(raw){
+    const why={},trouble={},str=(v,n)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,n):'';
+    keys.forEach(k=>{const v=str(raw?.why?.[k],80);if(v&&k!=='discomfort'&&(raw[k]||[]).length)why[k]=v;});
+    (Array.isArray(raw?.discomfort)?raw.discomfort:[]).map(Number).forEach(n=>{const t=raw?.trouble?.[n];if(!t||typeof t!=='object')return;
+      const o={what:TROUBLE.filter(x=>Array.isArray(t.what)&&t.what.includes(x)),often:OFTEN.includes(t.often)?t.often:'',help:HELP.includes(t.help)?t.help:'',note:str(t.note,120)};
+      if(o.what.length||o.often||o.help||o.note)trouble[n]=o;});
+    return {why,trouble};
+  }
+  const troubleText=t=>[t.what.join(', '),t.often,t.note&&'“'+t.note+'”',t.help&&t.help!==HELP[0]&&'바라는 도움: '+t.help].filter(Boolean).join(' · ');
+  /* 먼저 살펴야 하는 일인가: 몸을 다치게 하거나 빼놓는 일이 되풀이되거나, 거의 날마다 있는 일 */
+  const urgent=t=>t.often===OFTEN[3]||(t.often===OFTEN[2]&&[TROUBLE[0],TROUBLE[1],TROUBLE[2],TROUBLE[5]].some(x=>t.what.includes(x)))||(t.what.includes(TROUBLE[2])&&t.often!==OFTEN[0]&&!!t.often);
   function hasReflection(raw){const r=reflection(raw);return scales.some(q=>r[q.key]!=null)||r.notApplicable.length>0||!!r.solitude||r.contexts.length>0||!!r.request||texts.some(q=>r[q.key]);}
   function current(doc={},num,uid){
     const roundId=doc.activeRoundId||'round-1', roundLabel=doc.rounds?.[roundId]?.label||(roundId==='round-1'?'1회차':'현재 회차');
@@ -47,24 +65,10 @@
     if(!response&&own(legacy)&&(legacy.roundId===roundId||(!legacy.roundId&&roundId==='round-1')))response=legacy;
     return {roundId,roundLabel,response};
   }
-  function form(raw){
-    const r=reflection(raw);
-    return `<section class="survey-cat-section" oninput="surveyReflection=PeerSurvey.readForm(document)"><h3 style="font-size:15px">내가 느끼는 관계 · 최근 2주</h3><p style="font-size:12px;line-height:1.6">친구 수만으로 알 수 없는 내 경험을 들려주세요. 모든 문항은 선택 사항이고, 답하기 어려우면 건너뛰어도 괜찮아요.</p>${scales.filter(q=>!q.legacy).map(q=>`<label style="display:block;margin:14px 0;font-size:13px">${q.label}<select data-peer-scale="${q.key}" style="display:block;width:100%;padding:10px;margin-top:6px"><option value="">답하지 않을래요 / 잘 모르겠어요</option><option value="na" ${r.notApplicable.includes(q.key)?'selected':''}>그런 상황이 없었어요</option>${frequency.map((v,i)=>`<option value="${i+1}" ${r[q.key]===i+1?'selected':''}>${v}</option>`).join('')}</select></label>`).join('')}<label style="display:block;font-size:13px;margin:14px 0">혼자 있었던 때를 떠올려 주세요<select data-peer-solitude style="display:block;width:100%;padding:10px;margin-top:6px"><option value="">답하지 않을래요 / 잘 모르겠어요</option>${solitude.map(v=>`<option ${r.solitude===v?'selected':''}>${v}</option>`).join('')}</select></label><fieldset style="border:0;padding:0;margin:16px 0"><legend>관계에서 도움이 필요한 상황 (여러 개 선택 가능)</legend>${contexts.map(c=>`<label style="display:inline-block;margin:8px 12px 0 0;font-size:13px"><input type="checkbox" data-peer-context value="${c}" ${r.contexts.includes(c)?'checked':''}> ${c}</label>`).join('')}</fieldset>${texts.map(q=>`<label style="display:block;font-size:13px;margin:14px 0">${q.label}<textarea data-peer-text="${q.key}" maxlength="500" rows="3" style="display:block;box-sizing:border-box;width:100%;padding:10px;margin-top:6px" placeholder="선택 입력 · 500자 이내">${escape(r[q.key])}</textarea></label>`).join('')}<label style="display:block;font-size:13px">원하는 도움<select data-peer-request style="display:block;width:100%;padding:10px;margin-top:6px"><option value="">답하지 않을래요</option>${requests.map(v=>`<option ${r.request===v?'selected':''}>${v}</option>`).join('')}</select></label><p style="font-size:12px;line-height:1.6">지금 바로 도움이 필요하면 설문 답변을 기다리지 말고 선생님께 직접 알려주세요.</p></section>`;
-  }
-  function readForm(doc){
-    const r={contexts:[]};
-    r.notApplicable=[];
-    doc.querySelectorAll('[data-peer-scale]').forEach(el=>{if(el.value==='na')r.notApplicable.push(el.dataset.peerScale);r[el.dataset.peerScale]=el.value&&el.value!=='na'?Number(el.value):null;});
-    doc.querySelectorAll('[data-peer-context]:checked').forEach(el=>r.contexts.push(el.value));
-    doc.querySelectorAll('[data-peer-text]').forEach(el=>{r[el.dataset.peerText]=el.value;});
-    r.request=doc.querySelector('[data-peer-request]')?.value||'';
-    r.solitude=doc.querySelector('[data-peer-solitude]')?.value||'';
-    return reflection(r);
-  }
   function evidence(raw){
     if(!hasReflection(raw))return '심층 문항 응답 없음 (기존 설문 또는 선택하지 않음)';
     const r=reflection(raw);
-    return [...scales.filter(q=>!q.legacy||r[q.key]!=null).map(q=>`${q.label} ${r.notApplicable.includes(q.key)?'그런 상황이 없었어요':r[q.key]==null?'미응답':frequency[r[q.key]-1]}`),`혼자 있었던 이유: ${r.solitude||'미응답'}`,`도움이 필요한 상황: ${r.contexts.join(', ')||'미응답'}`, ...texts.map(q=>`${q.label} ${r[q.key]||'미응답'}`),`원하는 도움: ${r.request||'미응답'}`].join('\n');
+    return [...scales.filter(q=>!q.legacy||r[q.key]!=null).map(q=>`${q.label} ${r.notApplicable.includes(q.key)?'그런 상황이 없었어요':r[q.key]==null?'미응답':frequency[r[q.key]-1]}`),...(r.solitude?[`혼자 있었던 이유: ${r.solitude}`]:[]),...(r.contexts.length?[`도움이 필요한 상황: ${r.contexts.join(', ')}`]:[]), ...texts.map(q=>`${q.label} ${r[q.key]||'미응답'}`),`원하는 도움: ${r.request||'미응답'}`].join('\n');
   }
   function interpret(raw,stat){
     const r=reflection(raw),lines=[];
@@ -86,7 +90,7 @@
     lines.push('다음 면담: “그때 어떤 일이 있었니?”, “어떻게 달라지면 좋겠니?” → 작은 활동 한 가지를 함께 정하고 2주 뒤 같은 상황을 확인하세요.');
     return lines;
   }
-  const api={keys,scales,frequency,solitude,contexts,requests,texts,emptyPicks,reflection,hasReflection,current,form,readForm,evidence,interpret,escape};
+  const api={keys,scales,frequency,SHORT,solitude,contexts,requests,texts,LIMITS,TROUBLE,OFTEN,HELP,emptyPicks,reflection,hasReflection,details,troubleText,urgent,current,evidence,interpret,escape};
   root.PeerSurvey=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

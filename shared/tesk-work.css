@@ -1,4 +1,12 @@
 /* 업무: 사업함 · 한 줄 실적 · 문서 보관함 · 자기실적평가서 (바탕 모양은 tesk-evals.css 의 ev- 를 함께 쓴다) */
+.wk-sub{font-size:16px}
+/* 매년 하는 일 */
+.yr h3{display:flex;gap:10px;align-items:baseline;margin:0 0 4px;font-size:16.5px}.yr h3 small{font-size:13.5px;font-weight:700;color:var(--tesk)}.yr-say{margin:0 0 8px;font-size:14px;line-height:1.7;color:var(--sub)}
+.yr-row{border-top:1px solid var(--ev-line)}.yr-line{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;padding:6px 0}
+.yr-st{font-size:13.5px;font-weight:700;color:var(--sub)}.yr-st.done{color:var(--tesk)}.yr-st.seen,.yr-st.doing{color:var(--ev-mid)}
+.yr-name{font:inherit;text-align:left;background:none;border:0;padding:4px 0;color:var(--text);cursor:pointer;min-width:0}.yr-name b{display:block;font-size:15.5px;line-height:1.5}.yr-name small{font-size:13.5px;color:var(--sub)}.yr-name:hover b{text-decoration:underline}
+.yr-more{margin:0 0 12px 108px;padding:12px 14px;border-radius:12px;background:var(--tesk-xl);font-size:14px;line-height:1.7}.yr-more p{margin:0 0 6px}.yr-more .ev-actions{margin:8px 0 0}.yr-more form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:4px 0 8px}.yr-more form label{display:flex;flex-direction:column;gap:3px;font-size:13.5px}.yr-more form input{min-height:42px}.yr-more form [name=hours]{width:90px}
+@media(max-width:700px){.yr-line{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.yr-st{grid-column:1/-1}.yr-more{margin-left:0}}
 .wk-h{font-size:15px;margin:18px 0 8px}
 .wk-new{display:flex;gap:8px;margin:0 0 10px}.wk-new input{flex:1;min-width:0;min-height:44px}.wk-new .btn{flex-shrink:0}
 .wk-dim{font-size:12.5px;line-height:1.65;color:var(--sub);margin:6px 0 12px}

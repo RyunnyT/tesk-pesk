@@ -9,18 +9,19 @@
 <script src="shared/literacy-core.js?v=20261117b"></script>
 <script src="shared/pesk-progression.js?v=20261223hero1"></script>
 <link rel="stylesheet" href="shared/tesk-teaching.css?v=20261229nc2">
-<script src="shared/peer-survey.js?v=20260929class1"></script>
+<script src="shared/peer-survey.js?v=20261230ps5"></script>
 <script src="shared/peer-analysis.js?v=20260920"></script>
-<script src="shared/peer-relations.js?v=20261001rel1"></script>
-<script src="shared/peer-portfolio.js?v=20260930find"></script>
+<script src="shared/peer-relations.js?v=20261230fr1"></script>
+<script src="shared/peer-answers.js?v=20261230fr1"></script>
 <script src="shared/peer-ai.js?v=20260930voice"></script>
-<script src="shared/peer-class-ai.js?v=20260930voice"></script>
+<script src="shared/class-tools-core.js?v=20261230fr1"></script>
+<script src="shared/peer-map.js?v=20261230fr1"></script>
 <script src="shared/report-opinion.js?v=20261229nc2"></script>
-<script src="shared/record-check.js?v=20261229nc2"></script>
-<script src="shared/ai-models.js?v=20261117a"></script>
-<script src="shared/ai-request.js?v=20261117a"></script>
+<script src="shared/record-check.js?v=20261230st2"></script>
+<script src="shared/ai-models.js?v=20261230a1"></script>
+<script src="shared/ai-request.js?v=20261230wm2"></script>
 <script src="shared/ai-privacy.js?v=20261223count"></script>
-<script src="shared/record-prompts.js?v=20261229nc2"></script>
+<script src="shared/record-prompts.js?v=20261230st2"></script>
 <script src="shared/writing-rubric-anchors.js?v=20261117a"></script>
 <script src="shared/writing-rubric.js?v=20261117a"></script>
 <script src="shared/doc-prompts.js?v=20261229nc2"></script>
@@ -28,15 +29,19 @@
 <script src="shared/tesk-ai-assist.js?v=20261229nc2"></script>
 <script src="shared/tesk-ai-manual.js?v=20261117a"></script>
 <script src="shared/safety-signals.js?v=20261117a"></script>
-<script src="shared/record-evidence.js?v=20261229nc2"></script>
+<script src="shared/record-evidence.js?v=20261230st2"></script>
+<script src="shared/record-phrases-data.js?v=20261230a1"></script>
+<script src="shared/record-phrases.js?v=20261230st2"></script>
 <script src="shared/writing-topics.js?v=20261222a"></script>
-<script src="shared/writing-material.js?v=20261229wm1"></script>
-<link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261001rel1">
-<link rel="stylesheet" href="shared/tesk-understanding.css?v=20261229nc2">
+<script src="shared/writing-material.js?v=20261230wm2"></script>
+<script src="shared/writing-dilemmas.js?v=20261230wm2"></script>
+<link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261230fr1">
+<link rel="stylesheet" href="shared/tesk-friends.css?v=20261230gr1">
+<link rel="stylesheet" href="shared/tesk-understanding.css?v=20261230gr1">
 <link rel="stylesheet" href="shared/tesk-evals.css?v=20261228cl1">
-<link rel="stylesheet" href="shared/tesk-work.css?v=20261228dc1">
+<link rel="stylesheet" href="shared/tesk-work.css?v=20261230a1">
 <link rel="stylesheet" href="shared/tesk-flow.css?v=20261229nc2">
-<link rel="stylesheet" href="shared/tesk-class.css?v=20261229nc2">
+<link rel="stylesheet" href="shared/tesk-class.css?v=20261230gr1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
@@ -1223,11 +1228,14 @@ window.addEventListener('error', function(e){
       <div class="page-header"><div class="page-title">학생 기록</div><div class="page-desc">적어 둔 기록을 학생 한 명씩 모아 보고, 그 옆에서 바로 문장을 써요.</div></div>
       <div class="file-tabs" role="tablist" aria-label="학생 기록 메뉴" data-ftabs="rep">
         <button type="button" class="file-tab active" role="tab" aria-selected="true" data-ftab="one" onclick="showFileTab('rep','one')">👤 학생 한 명</button>
-        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="all" onclick="showFileTab('rep','all')">📋 반 전체</button>
-        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="observe" onclick="showFileTab('rep','observe')">📝 관찰 기록</button>
-        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="friends" onclick="showFileTab('rep','friends')">👫 친구관계</button>
-        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="week" onclick="showFileTab('rep','week')">🗓 한 주 돌아보기</button>
-        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="finish" onclick="showFileTab('rep','finish')">🎓 학기말 정리</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="all" data-ftab-also="observe week" onclick="showFileTab('rep',_repClassTab)">📋 반 전체</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="friends" onclick="showFileTab('rep','friends')">👫 친구 관계</button>
+        <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="finish" onclick="showFileTab('rep','finish')">🎓 학기말</button>
+      </div>
+      <div class="sr-sub" id="rep-sub" role="group" aria-label="반 전체에서 볼 것" hidden>
+        <button type="button" data-rep-sub="all" onclick="showFileTab('rep','all')">한눈에 표</button>
+        <button type="button" data-rep-sub="observe" onclick="showFileTab('rep','observe')">적은 기록</button>
+        <button type="button" data-rep-sub="week" onclick="showFileTab('rep','week')">이번 주 챙길 아이</button>
       </div>
 
       <div class="file-panel" data-fpanel="rep:one">
@@ -1268,6 +1276,7 @@ window.addEventListener('error', function(e){
       <div class="file-panel" data-fpanel="rep:friends" hidden><div id="friends-content"></div></div>
       <div class="file-panel ev-host" data-fpanel="rep:week" id="cl-week" hidden></div>
       <div class="file-panel" data-fpanel="rep:finish" hidden>
+        <div id="gr-panel" class="ev-host"></div>
         <section class="card" id="record-class">
           <div class="sr-h"><h3>반 전체 문장</h3></div>
           <div class="record-class-actions">
@@ -1963,10 +1972,12 @@ window.addEventListener('error', function(e){
 
 <div class="modal-bg" id="modal-edit-shop" onclick="closeOnBg(event,'modal-edit-shop')"><div class="modal"><div class="modal-header"><div class="modal-title">✏️ 상품 수정</div><button class="modal-close" onclick="closeModal('modal-edit-shop')">✕</button></div><div class="modal-body"><input type="hidden" id="edit-shop-idx"><div class="form-group"><label class="form-label">상품명</label><input class="form-input" id="edit-shop-name" placeholder="자리 선택권"></div><div class="form-group"><label class="form-label">아이콘</label><div style="display:flex;align-items:center;gap:8px;"><input class="form-input" id="edit-shop-icon" placeholder="🪑" style="width:60px;text-align:center;font-size:20px;" readonly><div style="display:flex;flex-wrap:wrap;gap:4px;max-width:260px;" id="edit-shop-emoji-grid"></div></div></div><div class="form-group"><label class="form-label">가격</label><input class="form-input" type="number" id="edit-shop-price" placeholder="200"></div><div class="form-group"><label class="form-label">재고</label><input class="form-input" type="number" id="edit-shop-stock" placeholder="5"></div><div class="form-group"><label class="form-label">결제 수단</label><select class="form-input" id="edit-shop-pay" onchange="onShopPayChange('edit-shop')"><option value="coin">🪙 학급 화폐</option><option value="xp">🎓 학습 XP</option></select></div><div class="form-group"><label class="qz-switch" style="width:100%;"><input type="checkbox" id="edit-shop-boss-reward" onchange="classRewardFormToggle('edit-shop')"> 🎁 보스 처치 시 우리 반 공동 활동 보상</label><p class="insight-help">예: 체육 시간 1회, 영화 감상 시간. 보스 한 판당 학급 전체가 함께 1회 사용하며, 개인 구매 상품으로 판매하지 않아요.</p></div><div class="form-group" id="edit-shop-goal-box"><label class="qz-switch" style="width:100%;"><input type="checkbox" id="edit-shop-goal"> 옛 공동 목표 조건 (잠김)</label><p class="insight-help">모험 학습과 함께 공동 목표가 없어져서 이 조건은 채울 수 없어요. 체크를 끄고 저장하면 학생이 바로 살 수 있어요.</p></div><div class="form-group"><label class="form-label">학생 승인 권한 직업</label><div id="edit-shop-approver-jobs" style="display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;"></div><div style="font-size:11px;color:var(--sub);line-height:1.5;margin-top:6px;">체크하지 않으면 학생은 승인 권한이 없고, 교사만 이 상품 사용 요청을 승인할 수 있어요.</div></div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-edit-shop')">취소</button><button class="btn" style="background:var(--coral);color:#fff;" onclick="confirmDeleteShopFromModal()">삭제</button><button class="btn btn-primary" onclick="saveEditShopItem()">저장</button></div></div></div>
 
-<div class="modal-bg" id="modal-cal-event" onclick="closeOnBg(event,'modal-cal-event')"><div class="modal"><div class="modal-header"><div class="modal-title">📅 일정</div><button class="modal-close" onclick="closeModal('modal-cal-event')">✕</button></div><div class="modal-body">
-  <div class="form-group"><label class="form-label">날짜</label><input class="form-input" type="date" id="cal-ev-date" onchange="renderCalDayList()"></div>
+<div class="modal-bg" id="modal-cal-event" onclick="closeOnBg(event,'modal-cal-event')"><div class="modal" style="max-width:600px;"><div class="modal-header"><div class="modal-title" id="cal-ev-head">일정</div><button class="modal-close" onclick="closeModal('modal-cal-event')" aria-label="닫기">✕</button></div><div class="modal-body">
+  <div class="cal-ev-top"><input class="form-input" type="date" id="cal-ev-date" aria-label="날짜" onchange="renderCalDayList()">
+    <span class="ev-seg" role="group" aria-label="무엇을 볼까요"><button type="button" data-cal-tab="event" onclick="calTab('event')">일정</button><button type="button" data-cal-tab="note" onclick="calTab('note')">학생 기록</button></span></div>
+  <div id="cal-event-pane">
   <div id="cal-day-list"></div>
-  <div class="form-group"><label class="form-label">일정 이름</label><input class="form-input" id="cal-ev-title" placeholder="일정을 입력하세요" onkeydown="if(event.key==='Enter')addCalEventFromModal()"></div>
+  <div class="form-group"><label class="form-label" for="cal-ev-title">일정 이름</label><input class="form-input" id="cal-ev-title" placeholder="일정을 입력하세요" onkeydown="if(event.key==='Enter')addCalEventFromModal()"></div>
   <div class="form-group"><label class="form-label">유형</label>
     <div style="display:flex;gap:6px;flex-wrap:wrap;" id="cal-type-selector">
       <button type="button" class="btn btn-sm" style="background:var(--coral-l);color:var(--coral);border:2px solid var(--coral);" onclick="selectCalType('personal','var(--coral)')">🙋 개인 일정</button>
@@ -1975,7 +1986,9 @@ window.addEventListener('error', function(e){
       <button type="button" class="btn btn-sm" style="background:var(--gold-l);color:var(--gold);border:2px solid transparent;" onclick="selectCalType('exam','var(--gold)')">📝 시험/평가</button>
     </div>
   </div>
-</div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-cal-event')">취소</button><button class="btn btn-primary" onclick="addCalEventFromModal()">추가</button></div></div></div>
+  </div>
+  <div id="cal-note-pane" hidden></div>
+</div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-cal-event')">닫기</button><button class="btn btn-primary" id="cal-event-save" onclick="addCalEventFromModal()">일정 추가</button><button class="btn btn-primary" id="cal-note-save" onclick="TeskNotes.saveDay(document.getElementById('cal-ev-date').value)" hidden>적기</button></div></div></div>
 
 <div class="modal-bg" id="modal-todo-week" onclick="closeOnBg(event,'modal-todo-week')"><div class="modal" style="max-width:640px;"><div class="modal-header"><div class="modal-title">🧒 학생 할 일 요일표</div><button class="modal-close" onclick="closeModal('modal-todo-week')">✕</button></div><div class="modal-body">
   <p class="insight-help" style="margin:0 0 12px;">체크한 요일에 학생 앱 홈의 <b>오늘 할 일</b>로 떠요. 매주 그대로 반복되고, 바꾸고 싶을 때만 체크를 고치면 그날부터 바로 반영돼요. 체크가 없는 날에도 용사·글쓰기는 학생이 탭에서 자유롭게 할 수 있어요.</p>
@@ -3712,7 +3725,7 @@ function _hasChecklistPermission(num){ return _jobsOfStudent(num).some(j=>_jobCh
 let records=load('tesk-records',{});
 // ── 초등 NEIS 학교생활기록부 영역 (2022 개정 교육과정, 학년군별) ──
 // 영역 정의는 shared/record-check.js에 있습니다. 학년군은 생활기록부 화면에서 고르거나 학급 이름("4학년 2반")에서 읽습니다.
-// limitBytes: NEIS 실제 한도(byte). 한글=3byte, 영문/숫자/공백=1byte, 줄바꿈=2byte.
+// limitChars: 권하는 길이. 초등은 정해진 글자 수가 없어서 막지 않는다(2026학년도 기재요령 150쪽).
 function _recordGradeInfo(){
   const fromName = RecordCheck.gradeFromClassName(settings?.className);
   const band = RecordCheck.BANDS[settings?.recordGradeBand] ? settings.recordGradeBand : RecordCheck.gradeBand(fromName);
@@ -3726,20 +3739,6 @@ let RECORD_FIELDS = _recordFieldsFor(_recordGradeInfo().band);
 // 예전에 쓴 과목 글까지 모두 읽을 때 쓰는 목록 (모든 학년군의 영역, 겹치지 않게)
 const RECORD_ALL_FIELDS = [...new Map(Object.keys(RecordCheck.BANDS).reverse().flatMap(b=>RecordCheck.recordFields(b)).map(f=>[f.key,f])).values()]
   .sort((a,b)=>['overall','creative','subject'].indexOf(a.group)-['overall','creative','subject'].indexOf(b.group));
-
-// NEIS byte 계산: 한글=3byte, 영문/숫자/공백=1byte, 줄바꿈=2byte
-function countNeisBytes(str){
-  if(!str) return 0;
-  let bytes = 0;
-  for(let i=0;i<str.length;i++){
-    const ch = str.charAt(i);
-    const code = str.charCodeAt(i);
-    if(ch === '\n' || ch === '\r') bytes += 2;
-    else if(code > 127) bytes += 3;
-    else bytes += 1;
-  }
-  return bytes;
-}
 
 // records 구조 마이그레이션: 옛 형태 { 학생번호: { 영역key: '...' } } → 새 형태 { 학생번호: { fields, notes } }
 // year(학년도)·name(작성 당시 학생 이름)을 붙여 두어 새 학년도·번호 재배정 때 다른 학생 기록이 섞이지 않게 합니다.
@@ -4646,6 +4645,7 @@ const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험
 /* ── 파일철 탭 (shared/tesk-workspace.css 의 .file-tabs) ──
    <div class="file-tabs" data-ftabs="그룹"> 안의 .file-tab[data-ftab] 과 .file-panel[data-fpanel="그룹:키"] 를 짝지어 보이거나 숨긴다 */
 const _fileTabNow = {};
+let _repClassTab = 'all';   // 「반 전체」에서 마지막으로 본 것: 한눈에 표 · 적은 기록 · 이번 주 챙길 아이
 const _fileTabHooks = {
   life: k => {
     if(k==='checklist') renderTeacherChecklistPanel();
@@ -4655,8 +4655,8 @@ const _fileTabHooks = {
     if(k==='one') renderRecords();
     if(k==='all') renderReportList();
     if(k==='observe'){ const host=document.getElementById('observe-content'); if(window.TeskObservations){ host.innerHTML=''; TeskObservations.mount(host); } }
-    if(k==='friends') renderFriends();
-    if(k==='finish'){ renderRecordGradeRow(); renderRecordBatch(); }
+    if(k==='friends'){ renderFriends(); window.TeskFriends?.showTab(); }
+    if(k==='finish'){ renderRecordGradeRow(); renderRecordBatch(); window.TeskGrowth?.show(); }
     if(k==='week'||k==='finish') window.TeskClass?.show(k);
   },
   people: k => {
@@ -4676,9 +4676,13 @@ function showFileTab(group, key){
 function _setFileTab(group, key){
   _fileTabNow[group] = key;
   document.querySelectorAll('[data-ftabs="'+group+'"] .file-tab').forEach(b=>{
-    const on = b.dataset.ftab === key; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
+    const on = b.dataset.ftab === key || (b.dataset.ftabAlso||'').split(' ').includes(key); b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
   });
   document.querySelectorAll('[data-fpanel^="'+group+':"]').forEach(p=>{ p.hidden = p.dataset.fpanel !== group+':'+key; });
+  if(group==='rep'){
+    const sub=['all','observe','week'].includes(key); if(sub) _repClassTab=key;
+    const bar=document.getElementById('rep-sub'); if(bar){ bar.hidden=!sub; bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.repSub===key))); }
+  }
 }
 /* 「학생 기록」에서 지금 보이는 탭인가 */
 function repTabOpen(key){
@@ -5653,29 +5657,42 @@ function renderCalendar(){
   document.getElementById('cal-today').hidden = today.startsWith(ym);
   const we = i => i%7===0 ? ' sun' : i%7===6 ? ' sat' : '';
   let html = '일월화수목금토'.split('').map((d,i)=>`<div class="cal-w${we(i)}">${d}</div>`).join('') + '<i></i>'.repeat(blanks), list = '', count = 0;
-  const work = window.TeskWork?.calendar?.() || {};
+  const work = window.TeskWork?.calendar?.() || {}, notes = window.TeskNotes?.counts(ym) || {};
+  let noted = 0;
   for(let d=1;d<=total;d++){
     const day = `${ym}-${String(d).padStart(2,'0')}`, evs = [...(calEvents[day]||[]).map((e,idx)=>({...e,idx})), ...(work[day]||[])];
+    const nn = notes[day]||0; noted += nn;
     count += evs.length; list += evs.map(e=>calRow(day,e,true)).join('');
-    html += `<button type="button" class="cal-day${we(blanks+d-1)}${day===today?' today':''}" onclick="openCalEventForDate('${day}')" aria-label="${month+1}월 ${d}일${day===today?' 오늘':''}${evs.length?', 일정 '+evs.length+'개: '+escHtml(evs.map(e=>e.title).join(', ')):''}"><span class="n">${d}</span>`
+    html += `<button type="button" class="cal-day${we(blanks+d-1)}${day===today?' today':''}" onclick="openCalEventForDate('${day}')" aria-label="${month+1}월 ${d}일${day===today?' 오늘':''}${evs.length?', 일정 '+evs.length+'개: '+escHtml(evs.map(e=>e.title).join(', ')):''}${nn?', 학생 기록 '+nn+'개':''}"><span class="n">${d}</span>${nn?`<span class="cal-nn">기록 ${nn}</span>`:''}`
       + evs.slice(0,evs.length>2?1:2).map(e=>`<span class="ev" style="--c:${escHtml(e.color||'var(--coral)')}">${escHtml(e.title)}</span>`).join('')
       + (evs.length>2?`<span class="more">+${evs.length-1}개</span>`:'') + '</button>';
   }
   grid.innerHTML = html;
   renderTodoWeekButton();
-  document.getElementById('cal-month-sum').textContent = count ? `이번 달 일정 ${count}개` : '이번 달에 적어 둔 일정이 없어요';
-  document.getElementById('cal-events').innerHTML = list ? `<ul class="cal-list">${list}</ul>` : '<p class="cal-none">날짜를 누르면 일정을 적을 수 있어요.</p>';
+  document.getElementById('cal-month-sum').textContent = (count ? `이번 달 일정 ${count}개` : '이번 달에 적어 둔 일정이 없어요') + (noted ? ` · 학생 기록 ${noted}개` : '');
+  document.getElementById('cal-events').innerHTML = list ? `<ul class="cal-list">${list}</ul>` : '<p class="cal-none">날짜를 누르면 일정과 학생 기록을 적을 수 있어요.</p>';
 }
 function renderCalDayList(){
   const d = document.getElementById('cal-ev-date').value, evs = d ? calDay(d) : [];
   document.getElementById('cal-day-list').innerHTML = evs.length ? `<p>이 날 일정</p><ul class="cal-list">${evs.map(e=>calRow(d,e)).join('')}</ul>` : '';
+  const n = d ? window.TeskNotes?.entries({date:d}).length : 0;
+  document.querySelector('[data-cal-tab=note]').textContent = '학생 기록' + (n ? ' '+n : '');
+  document.getElementById('cal-ev-head').textContent = d ? `${Number(d.slice(5,7))}월 ${Number(d.slice(8,10))}일` : '날짜를 골라 주세요';
+  if(d && _calTab==='note') window.TeskNotes?.pane(d);
 }
-function openCalEventForDate(dateStr){
+let _calTab = 'event';
+function calTab(tab){
+  _calTab = tab;
+  document.querySelectorAll('[data-cal-tab]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.calTab===tab)));
+  for(const k of ['event','note']) ['-pane','-save'].forEach(x=>{ document.getElementById('cal-'+k+x).hidden = k!==tab; });
+  renderCalDayList();
+}
+function openCalEventForDate(dateStr, tab='event'){
   document.getElementById('cal-ev-date').value = dateStr;
   document.getElementById('cal-ev-title').value = '';
-  renderCalDayList();
+  calTab(tab);
   openModal('modal-cal-event');
-  setTimeout(()=>document.getElementById('cal-ev-title').focus(),200);
+  if(tab==='event') setTimeout(()=>document.getElementById('cal-ev-title').focus(),200);
 }
 function openCalEventModal(){ openCalEventForDate(_todayISO()); }
 function addCalEventFromModal(){
@@ -9253,10 +9270,11 @@ function renderBoss(){
       + '</div>' : '';
 
   const locked = heroBossOnT() ? '' : '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:#fff7ed;">'
-    + '🔒 <b>지금은 학생이 보스에 도전할 수 없어요.</b> 보스는 🗡️ 용사 마을의 「보스의 문」에서 잡아요. 설정 · 연동의 「학생 Pesk 메뉴」에서 「내가 용사일까?」를 켜면 학생에게 보스가 열려요.</p>';
-  box.innerHTML = locked+live+bossPersonalRewardFormT(c)+classBossRewardSummaryT()+'<h3 style="margin:0;font-size:17px">우리 반을 기다리는 보스</h3><p style="font-size:12px;color:var(--sub);margin-top:6px">그림을 고르면 바로 사용할 수 있어요. 이름과 체력은 아래에서 바꿀 수 있어요.</p>'+bossCharacterGrid(c.character)
+    + '🔒 <b>지금은 학생이 보스에 도전할 수 없어요.</b> 보스는 🗡️ 용사의 「우리 반 보스」 단추에서 잡아요. 설정 · 연동의 「학생 Pesk 메뉴」에서 「내가 용사일까?」를 켜면 학생에게 보스가 열려요.</p>';
+  const none = heroBossOnT() && !(st && st.on) ? '<div class="boss-none" role="status"><b>🗿 지금은 낸 보스가 없어요.</b><span>학생 화면에는 「아직 보스가 없어요. 선생님이 곧 보내요.」라고 보여요. 아래에서 그림과 체력을 고르고 「새 보스 내기」를 누르면 바로 나와요.</span></div>' : '';
+  box.innerHTML = locked+none+live+bossPersonalRewardFormT(c)+classBossRewardSummaryT()+'<h3 style="margin:0;font-size:17px">우리 반을 기다리는 보스</h3><p style="font-size:12px;color:var(--sub);margin-top:6px">그림을 고르면 바로 사용할 수 있어요. 이름과 체력은 아래에서 바꿀 수 있어요.</p>'+bossCharacterGrid(c.character)
     + (heroBossOnT() ? '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;">'
-    + '보스는 <b>🗡️ 용사</b> 마을의 「보스의 문」에서 잡아요. 학생은 그날 의뢰를 하나 끝내면 <b>하루 한 번</b> 도전하고, 수학·영어·지문 문제로 여섯 번 공격해요.<br>'
+    + '학생은 <b>🗡️ 용사</b> 화면 아래 <b>「🗿 우리 반 보스」 단추</b>나 Pesk 첫 화면의 보스 카드로 들어가요. 그날 의뢰를 하나 끝내면 <b>하루 한 번</b> 도전하고, 수학·영어·지문 문제로 여섯 번 공격해요.<br>'
     + '맞히면 기본 피해 12, 틀려도 4예요. 레벨이 하나 오를 때마다 5%씩 커지고, 날마다 바뀌는 약점·어려운 문제·스킬로 3배까지 세져요.<br>'
     + '못 깨면 보스는 사라지지 않고 그대로 남습니다. 새 보스를 내야 체력이 초기화돼요.</p>'
     : '')
@@ -10502,7 +10520,6 @@ function _recordCellStatus(rec, f, studentName, num){
   const text = String((rec.fields||{})[f.key]||'').trim();
   const draft = rec.aiDraft?.values?.[f.key];
   if(!text) return draft ? {cls:'draft', sym:'◐', tip:'AI 초안 검토 대기'} : {cls:'empty', sym:'·', tip:'작성 전'};
-  if(text.length>f.limitChars || countNeisBytes(text)>f.limitBytes) return {cls:'over', sym:'!', tip:`분량 초과 (${text.length}자/${countNeisBytes(text)}byte)`};
   const issues = _recordFieldIssues(text, num, f.key, studentName);
   if(issues.some(i=>i.code==='repeat')) _recordRepeatCells++;
   const err = issues.find(i=>i.level==='error');
@@ -10758,14 +10775,16 @@ function renderRecordForm(){
         <button type="button" class="ev-link" onclick="refineRecordField('${f.key}')" id="rf-refine-${f.key}">AI로 다듬기</button>
         <button type="button" class="ev-link" onclick="copyRecordField('${f.key}')">복사</button>
       </div>
-      <textarea class="record-textarea" id="rf-${f.key}" rows="${f.key==='comprehensive'?7:4}" data-limit-chars="${f.limitChars||500}" data-limit-bytes="${f.limitBytes||1500}"
+      <div class="ph" data-ph="${f.key}"></div>
+      <textarea class="record-textarea" id="rf-${f.key}" rows="${f.key==='comprehensive'?7:4}"
         placeholder="${escHtml(f.placeholder || (f.label+' 내용을 적어 주세요'))}" oninput="onRecordFieldInput('${f.key}')">${escHtml(r[f.key]||'')}</textarea>
       <div class="rf-issues" id="rf-issues-${f.key}" aria-live="polite"></div>
-      ${f.key==='comprehensive'?`<details class="sr-fold" id="comp-example-fold" ${_compOpen?'open':''}><summary>예시 문장에서 고르기</summary><div id="comp-example-panel"></div></details>`:''}
+      ${f.key==='comprehensive'?`<details class="sr-fold" id="comp-example-fold" ${_compOpen?'open':''}><summary>다른 예시 문장 찾기</summary><div id="comp-example-panel"></div></details>`:''}
     </div>`).join('');
   RECORD_FIELDS.forEach(f => updateRecordCounter(f.key));
   document.getElementById('comp-example-fold')?.addEventListener('toggle', e=>{ _compOpen = e.target.open; if(_compOpen) renderCompExamplePanel(); });
   if(_compOpen) renderCompExamplePanel();
+  window.TeskPhrases?.mount();
 }
 
 function onRecordFieldInput(key){
@@ -10784,15 +10803,8 @@ function updateRecordCounter(key){
   const counter = document.getElementById('rf-counter-'+key);
   if(!el || !counter) return;
   const v = el.value || '';
-  const chars = v.length;
-  const bytes = countNeisBytes(v);
-  const limitChars = parseInt(el.dataset.limitChars) || 500;
-  const limitBytes = parseInt(el.dataset.limitBytes) || 1500;
-  const overChars = chars > limitChars;
-  const overBytes = bytes > limitBytes;
-  const over = overChars || overBytes;
-  counter.classList.toggle('over', over);
-  counter.textContent = `${chars}/${limitChars}자 · ${bytes}/${limitBytes}바이트`;
+  // 초등 기재요령에는 정해진 글자 수가 없다. 권하는 길이로만 보여 준다
+  counter.textContent = v ? `${v.length}자 · 권하는 길이 ${RECORD_FIELDS.find(f=>f.key===key)?.limitChars||500}자 안팎` : '';
   const issuesEl = document.getElementById('rf-issues-'+key);
   if(issuesEl){
     const issues = _recordFieldIssues(v, Number(selectedRecordStudent), key, _recordStudent()?.name);
@@ -10854,7 +10866,12 @@ function renderRecordContextPreview(){
 function _maskForAi(text, student){ return aiMasker(student?.num, {selfAlias:RecordCheck.MASK}).mask(text); }
 // AI 프롬프트의 영역별 한도 줄 — RECORD_FIELDS에서 만들어 한도·개수가 한 곳에서만 정해지게 합니다.
 function _recordLimitLines(){
-  return RECORD_FIELDS.map(f=>`- ${f.key} (${f.label}): ${f.limitChars}자 / ${f.limitBytes}byte`).join('\n');
+  return RECORD_FIELDS.map(f=>`- ${f.key} (${f.label}): ${f.limitChars}자 안팎`).join('\n');
+}
+/* AI가 읽을 학생 글: 학생 기록에서 「이 글 쓰기」를 누른 글만 */
+function pickedWritings(num, list){
+  const on=new Set(TeskInsights.writingItems(num).filter(i=>i.on).map(i=>i.uid));
+  return (list||[]).filter(w=>on.has('writing:'+w.id));
 }
 function collectStudentSignals(stuNum){
   const num=Number(stuNum), student=students.find(s=>Number(s.num)===num), lines=[],fullCtx=[];
@@ -10862,7 +10879,8 @@ function collectStudentSignals(stuNum){
   const r=getStudentReport(student),rec=_ensureRecord(num);
   fullCtx.push(`학생 번호: ${num}`,'학생 이름: 개인정보 보호를 위해 AI에는 보내지 않음. 자료 속 이름은 ○○로 가렸으니 문장에 이름·호칭·○○를 쓰지 말 것.');
   if(r.examCount){lines.push(`평가 ${r.examCount}회 · 평균 ${r.avgExamScore}점`);fullCtx.push('[평가 기록]',...r.examList.filter(e=>e.took).map(e=>`- ${e.date||''} ${e.subject||''} ${e.examName||''}: ${e.score}점`));}
-  if(r.writeCount){lines.push(`글쓰기 ${r.writeCount}편`);fullCtx.push('[학생 글쓰기]',...r.writeList.slice(-8).map(w=>`- ${w.title||'제목 없음'}: ${(w.content||'').slice(0,600)}${w.feedback?' / 교사 피드백: '+w.feedback:''}`));}
+  const picked=pickedWritings(num,r.writeList);
+  if(picked.length){lines.push(`고른 글 ${picked.length}편`);fullCtx.push('[학생 글쓰기]',...picked.slice(-8).map(w=>`- ${w.title||'제목 없음'}: ${(w.content||'').slice(0,600)}${w.feedback?' / 교사 피드백: '+w.feedback:''}`));}
   const counsels=(counselRecords||[]).filter(c=>_recordBelongsToStudent(c,student));
   // 상담 내용은 생활기록부 초안에 보내지 않는다(가정사·갈등이 문장에 스며들지 않게). 쓰고 싶은 사실은 누가 기록에 옮겨 적는다.
   if(counsels.length){lines.push(`상담 기록 ${counsels.length}회 (내용은 AI에 보내지 않아요 — 기록에 쓰려면 누가 기록에 옮겨 적어 주세요)`);fullCtx.push(`[상담] ${counsels.length}회 있었음. 내용은 보내지 않음. 상담을 근거로 문장을 만들지 말 것.`);}
@@ -10918,12 +10936,6 @@ async function refineRecordField(key, presetInstruction){
       instruction:_maskForAi(instruction, _recordStudent(num)), context:sig.fullCtx.slice(0,8).join('\n')}));
     let updated = await callTeachAI(p, {privacy:aiMasker(num,{selfAlias:RecordCheck.MASK})});
     updated = _cleanAi(updated).replace(/^\[?다듬어진 문장[^\]]*\]?\s*/,'').trim();
-    // 한도를 넘으면 한 번만 다시 줄여 달라고 한다. 그래도 넘으면 그대로 두고 화면에서 빨갛게 보인다(자르지 않는다).
-    if(_getApiCreds().key && countNeisBytes(updated) > f.limitBytes){
-      const again = await callTeachAI(`아래 문장이 ${countNeisBytes(updated)}byte로 한도 ${f.limitBytes}byte를 넘었습니다. 뜻과 사실은 그대로 두고 ${f.limitBytes}byte 이내로 줄여 본문만 출력하세요. 종결은 "~함/~음" 명사형을 유지하세요.\n\n[문장]\n${updated}`, {privacy:aiMasker(num,{selfAlias:RecordCheck.MASK})});
-      const shorter = _cleanAi(again).trim();
-      if(shorter && countNeisBytes(shorter) < countNeisBytes(updated)) updated = shorter;
-    }
     // 검토 대기 중인 다른 영역 초안은 그대로 두고 이 영역만 더합니다.
     TeskInsights.stageRecordDraft(num,{[key]:updated},base,{merge:true});
   } catch(e){
@@ -11021,7 +11033,8 @@ function addNote(){
     showToast('기록을 고쳤어요');
   } else {
     rec.notes.push({id:'note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), date, areaTags:picked.length?picked:['comprehensive'], text, createdAt:Date.now()});
-    showToast('기록을 적었어요');
+    window.TeskNotes?.openLine(rec.notes.at(-1).id);
+    showToast('기록을 적었어요. 아래에서 문장으로 바꿀 수 있어요.');
   }
   _noteEditingId = null;
   save('tesk-records', records);
@@ -11063,12 +11076,13 @@ function renderCompExamplePanel(){
   }
   const cats = Object.keys(COMP_EXAMPLES);
   const isAi = _compCurrentCat === '✨ AI 학생맞춤';
+  const taken = window.TeskPhrases?.takenNow() || new Map(), fresh = s => !taken.has(RecordPhrases.norm(s.includes(' ┃ ')?s.split(' ┃ ')[1]:s));
   const item = s => `<button type="button" class="comp-ex-item" onclick="appendToComprehensive(${escHtml(JSON.stringify(s))})">${escHtml(s)}</button>`;
-  const listHtml = !isAi ? (COMP_EXAMPLES[_compCurrentCat]||[]).map(item).join('')
+  const listHtml = !isAi ? (COMP_EXAMPLES[_compCurrentCat]||[]).filter(fresh).map(item).join('')
     : _aiStudentExamples && Number(_aiExamplesForStuNum)===Number(selectedRecordStudent) ? _aiStudentExamples.map(item).join('')
     : `<p>이 학생의 기록을 바탕으로 AI가 예시 문장 10개를 만들어요.</p><button type="button" class="btn btn-secondary" onclick="loadAiCompExamples()" id="ai-comp-ex-btn">예시 문장 만들기</button>`;
   wrap.innerHTML = `
-    <p class="sr-dim">누르면 행동특성 칸 끝에 들어가요. 이 학생이 실제로 한 행동으로 고쳐 써 주세요.</p>
+    <p class="sr-dim">누르면 행동특성 칸 끝에 들어가요. 다른 아이에게 쓴 문장은 빠져 있어요. 이 학생이 실제로 한 행동으로 고쳐 써 주세요.</p>
     <div class="cl-kinds" role="group" aria-label="예시 종류">${[...cats,'✨ AI 학생맞춤'].map(c=>`<button type="button" aria-pressed="${_compCurrentCat===c}" onclick="selectCompCat('${escHtml(c)}')">${escHtml(c)}</button>`).join('')}</div>
     ${isAi?'':'<input id="comp-ex-search" class="form-input" type="search" oninput="filterCompExamples(this.value)" aria-label="예시 문장 찾기" placeholder="낱말로 찾기 (예: 배려, 발표)">'}
     <div class="comp-ex-list">${listHtml}</div>`;
@@ -11204,16 +11218,15 @@ function printRecord(){
   const className = settings?.className || '';
   let rows = '';
   let curGroup = '';
-  [..._recordShownFields(), ..._recordSubjectTexts(Number(selectedRecordStudent), r).map(x=>({key:'', label:x.label, text:x.text, groupLabel:_RECORD_SUBJECT_GROUP, limitChars:500, limitBytes:1500}))].forEach(f => {
+  [..._recordShownFields(), ..._recordSubjectTexts(Number(selectedRecordStudent), r).map(x=>({key:'', label:x.label, text:x.text, groupLabel:_RECORD_SUBJECT_GROUP}))].forEach(f => {
     if(f.groupLabel !== curGroup){
       rows += `<tr><td colspan="2" style="background:#f3f4f6;padding:8px 12px;font-weight:800;border:1px solid #999;">◈ ${escHtml(f.groupLabel)}</td></tr>`;
       curGroup = f.groupLabel;
     }
     const mine = f.text || r[f.key] || '';
     const val = mine.trim() || '<span style="color:#aaa;">(작성 전)</span>';
-    const bytes = countNeisBytes(mine);
     rows += `<tr>
-      <td style="width:160px;padding:8px 12px;border:1px solid #999;background:#fafafa;font-weight:700;vertical-align:top;font-size:12px;">${escHtml(f.label)}<div style="font-size:10px;color:#888;font-weight:400;margin-top:3px;">한도 ${f.limitChars}자 / ${f.limitBytes}byte<br>현재 ${bytes}byte</div></td>
+      <td style="width:160px;padding:8px 12px;border:1px solid #999;background:#fafafa;font-weight:700;vertical-align:top;font-size:12px;">${escHtml(f.label)}<div style="font-size:10px;color:#888;font-weight:400;margin-top:3px;">${mine.length}자</div></td>
       <td style="padding:10px 14px;border:1px solid #999;font-size:13px;line-height:1.9;white-space:pre-wrap;word-break:keep-all;">${typeof val==='string' && val.startsWith('<') ? val : escHtml(val)}</td>
     </tr>`;
   });
@@ -11222,7 +11235,7 @@ function printRecord(){
       <h1 style="font-size:18px;margin-bottom:6px;">학교생활기록부 초안</h1>
       <div style="text-align:center;font-size:11px;color:#666;margin-bottom:14px;">${escHtml(className)} · ${s?.num||''}번 ${escHtml(s?.name||'')} · ${new Date().toLocaleDateString('ko-KR')}</div>
       <table style="width:100%;border-collapse:collapse;border:1px solid #999;">${rows}</table>
-      <div style="margin-top:14px;font-size:10px;color:#888;text-align:right;">※ 초등 ${escHtml(_recordGradeInfo().bandLabel)} NEIS 영역 / 한글 1자=3byte 기준</div>
+      <div style="margin-top:14px;font-size:10px;color:#888;text-align:right;">※ 초등 ${escHtml(_recordGradeInfo().bandLabel)} NEIS 영역</div>
     `);
   } else {
     // fallback
@@ -12469,95 +12482,24 @@ function writingTopicCfg(){
     guide: String(c.guide || ''),
     material: window.WritingMaterial?.normalize(c.material) || null,   // 신문 기사 요약이나 딜레마 이야기
     updatedAt: c.updatedAt || '',
+    draft: c.draft && typeof c.draft === 'object' ? c.draft : null,   // 임시 저장 — 학생 화면은 읽지 않는다
     history: Array.isArray(c.history) ? c.history : []
   };
 }
+/* 고르기·보기·고치기 화면은 shared/tesk-writing-topic.js 가 그린다 */
 function buildWritingTopicCard(){
-  const c = writingTopicCfg(), form = TeskWritingTopic.form(c), kind = WritingMaterial.TYPES.find(t => t.key && t.key === c.material?.type);
-  const on = c.active && c.title.trim();
-  const submitted = on
-    ? peskWritingsAll.filter(w => String(w.topic||'').trim() === c.title.trim()).length
-    : 0;
-  const hist = c.history.slice(0, 6).map((h,i) =>
-    '<button class="btn btn-sm btn-secondary" style="font-size:13px;" title="이 주제를 다시 쓰기"'
-    + ' onclick="reuseWritingTopic(' + i + ')">↩ ' + (h.material ? (h.material.type === 'news' ? '📰 ' : '🤔 ') : '') + escHtml(String(h.title||'').slice(0,24)) + '</button>').join('');
-
-  return '<div class="card" style="margin-bottom:16px;border-left:4px solid ' + (on ? 'var(--tesk)' : 'var(--border)') + ';">'
-    + '<div class="card-header">'
-    + '<div class="card-title">📌 이번 글쓰기 주제</div>'
-    + '<div style="font-size:13px;font-weight:800;color:' + (on ? 'var(--tesk-m)' : 'var(--hint)') + ';">'
-    + (on ? '학생 화면에 표시 중' + (kind ? ' · ' + kind.label : '') + ' · ' + submitted + '명 제출' : '지금은 자유 글쓰기') + '</div>'
-    + '</div>'
-    + '<div style="font-size:13.5px;color:var(--sub);line-height:1.6;margin-bottom:10px;">'
-    + '주제를 올리면 학생 <b>글쓰기</b> 탭 맨 위에 뜨고, "이 주제로 쓰기"를 누르면 제목이 자동으로 채워져요. '
-    + '주제를 올려도 학생이 자유롭게 다른 글을 쓰는 건 그대로 됩니다.</div>'
-    + TeskWritingTopic.html()
-    + '<div id="wt-bank" class="wt-bank"' + (TeskWritingTopic.active() ? ' hidden' : '') + '>' + buildTopicBank() + '</div>'
-    + '<div style="display:flex;flex-direction:column;gap:8px;">'
-    + '<label for="wt-title" style="font-size:14px;font-weight:700;">글쓰기 주제</label>'
-    + '<input class="form-input" id="wt-title" maxlength="60" style="font-size:14.5px;" placeholder="주제 — 예) 가장 기억에 남는 여름방학 하루"'
-    +   ' value="' + escHtml(form.title) + '">'
-    + '<textarea class="form-input" id="wt-guide" rows="' + (TeskWritingTopic.active() ? 3 : 7) + '" maxlength="300" aria-label="안내"'
-    +   ' placeholder="안내 (선택) — 예) 언제, 어디서, 누구와 있었는지 넣어 8줄 이상 써 봅시다.">' + escHtml(form.guide) + '</textarea>'
-    + '</div>'
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;">'
-    + '<button class="btn btn-sm btn-primary" onclick="saveWritingTopic(true)">📌 학생에게 올리기</button>'
-    + (on ? '<button class="btn btn-sm btn-secondary" onclick="hideWritingTopic()">내리기</button>' : '')
-    + '<button class="btn btn-sm btn-secondary" onclick="saveWritingTopic(false)">임시 저장</button>'
-    + '</div>'
-    + (hist ? '<div style="margin-top:12px;"><div style="font-size:13px;font-weight:800;color:var(--sub);margin-bottom:6px;">지난 주제 다시 쓰기</div>'
-              + '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + hist + '</div></div>' : '')
-    + '</div>';
+  return '<div class="card wt-card"><div class="card-title">📌 이번 글쓰기 주제</div>' + TeskWritingTopic.html() + '</div>';
 }
-/* 💡 고학년 주제 모음 (shared/writing-topics.js) — 고르면 아래 입력칸에 채워지고, 올리기 전에 고칠 수 있다 */
-const _topicBank = {open:false, kind:'', level:''};
 function _usedTopicTitles(){
   const c = writingTopicCfg();
   return new Set([c.active ? c.title : '', ...c.history.map(h=>h?.title), ...peskWritingsAll.map(w=>w.topic)].map(t=>String(t||'').trim()).filter(Boolean));
 }
-function buildTopicBank(){
-  if(!window.WritingTopics) return '';
-  const b = _topicBank, used = _usedTopicTitles(), items = WritingTopics.list(b);
-  const chip = (field, value, label) => '<button type="button" aria-pressed="' + (b[field]===value) + '" onclick="setTopicBank(\'' + field + '\',\'' + value + '\')">' + label + '</button>';
-  return '<details' + (b.open ? ' open' : '') + ' ontoggle="_topicBank.open=this.open"><summary>💡 고학년(5~6학년) 주제 ' + WritingTopics.TOPICS.length + '개에서 고르기</summary>'
-    + '<div class="re-filter" role="group" aria-label="글의 갈래">' + chip('kind','','전체') + WritingTopics.KINDS.map(k=>chip('kind',k.key,k.label)).join('') + '</div>'
-    + '<div class="re-filter" role="group" aria-label="난이도">' + chip('level','','모든 난이도') + chip('level','1','바로 쓰기') + chip('level','2','깊이 생각하기')
-    + '<button type="button" onclick="pickRandomTopic()">🎲 아무거나 골라 줘</button></div>'
-    + '<ul>' + items.map(t => '<li><div><b>' + escHtml(t.title) + '</b>' + (used.has(t.title) ? '<em>쓴 주제</em>' : '')
-      + '<small>' + escHtml(WritingTopics.kindOf(t.kind).label) + ' · ' + escHtml(t.ask[0]) + '</small></div>'
-      + '<button type="button" class="btn btn-sm btn-secondary" onclick="useBankTopic(\'' + t.id + '\')">고르기</button></li>').join('') + '</ul></details>';
-}
-function setTopicBank(field, value){
-  _topicBank[field] = value; _topicBank.open = true;
-  const box = document.getElementById('wt-bank');
-  if(!box) return;
-  box.innerHTML = buildTopicBank();
-  box.querySelector('[aria-label="' + (field==='kind' ? '글의 갈래' : '난이도') + '"] [aria-pressed="true"]')?.focus();
-}
-function useBankTopic(id){
-  const t = window.WritingTopics?.TOPICS.find(x=>x.id===id);
-  const title = document.getElementById('wt-title'), guide = document.getElementById('wt-guide');
-  if(!t || !title || !guide) return;
-  title.value = t.title; guide.value = WritingTopics.guide(t);
-  title.scrollIntoView({block:'center'}); title.focus({preventScroll:true});
-  showToast('💡 주제를 넣었어요. 고친 뒤 "학생에게 올리기"를 눌러 주세요');
-}
-function pickRandomTopic(){
-  const t = WritingTopics.pick(_topicBank, [..._usedTopicTitles()]);
-  if(t) useBankTopic(t.id);
-}
-function _readWritingTopicForm(){
-  return {
-    title: (document.getElementById('wt-title')?.value || '').trim().slice(0, 60),
-    guide: (document.getElementById('wt-guide')?.value || '').trim().slice(0, 300)
-  };
-}
 async function saveWritingTopic(publish){
   const prev = writingTopicCfg();
-  const next = _readWritingTopicForm(), material = TeskWritingTopic.value(), wrong = publish && TeskWritingTopic.problem();
+  const next = TeskWritingTopic.value(publish), material = next.material, wrong = publish && TeskWritingTopic.problem();
   if(wrong) return showToast('⚠️ ' + wrong);
-  if(!next.title && material?.type === 'news' && material.headline) next.title = ('기사 읽고 쓰기: ' + material.headline).slice(0, 60);
-  if(publish && !next.title) return showToast('⚠️ 주제를 입력해 주세요');
+  // 임시 저장은 지금 학생에게 보이는 주제를 건드리지 않는다
+  if(!publish){ save('pesk-writing-topic', {...prev, draft: next}); return showToast('💾 임시 저장했어요. 학생에게는 아직 안 보여요'); }
   // 주제 글이 바뀔 때만 이전 것을 히스토리로 넘긴다 (같은 주제 재저장으로 목록이 더러워지지 않게)
   const history = prev.history.slice();
   if(prev.title && prev.title !== next.title){
@@ -12567,12 +12509,12 @@ async function saveWritingTopic(publish){
     if(history.length > WRITING_TOPIC_HISTORY_MAX) history.length = WRITING_TOPIC_HISTORY_MAX;
   }
   save('pesk-writing-topic', {
-    active: publish ? true : prev.active && !!next.title,
+    active: true, draft: null,
     title: next.title, guide: next.guide, material,
     updatedAt: new Date().toISOString(), history
   });
-  showToast(publish ? '📌 학생 화면에 주제를 올렸어요' : '💾 임시 저장했어요');
-  if(publish) addActivity('📌 글쓰기 주제 게시: ' + next.title);
+  showToast('📌 학생 화면에 주제를 올렸어요');
+  addActivity('📌 글쓰기 주제 게시: ' + next.title);
   renderWriting();
 }
 async function hideWritingTopic(){
@@ -12580,20 +12522,12 @@ async function hideWritingTopic(){
   if(!await openAppConfirmModal({title:'주제 내리기',
       message:'"' + c.title + '" 주제를 학생 화면에서 내릴까요?\n이미 제출된 글은 그대로 남아요.',
       submitText:'내리기'})) return;
-  save('pesk-writing-topic', Object.assign(c, {active:false, updatedAt:new Date().toISOString()}));
+  const at = new Date().toISOString();
+  TeskWritingTopic.keep(at);   // 새로 고르던 주제는 그대로 둔다
+  save('pesk-writing-topic', Object.assign(c, {active:false, updatedAt:at}));
   showToast('주제를 내렸어요 — 지금은 자유 글쓰기예요');
   renderWriting();
 }
-function reuseWritingTopic(idx){
-  const c = writingTopicCfg();
-  const h = c.history[idx];
-  if(!h) return;
-  const t = document.getElementById('wt-title'); if(t) t.value = h.title || '';
-  const g = document.getElementById('wt-guide'); if(g) g.value = h.guide || '';
-  TeskWritingTopic.start(h.material); TeskWritingTopic.draw();
-  showToast('↩ 불러왔어요 — "학생에게 올리기"를 누르면 게시돼요');
-}
-
 /* ══════════════════════════════════════
    ✍️ 일일 글쓰기 의무 — 미제출이 쌓이면 매점 이용 제한
 
@@ -12841,7 +12775,7 @@ function writingRubricCtx(w){
   const topicTitle = String(w?.topic||'').trim();
   const hist = topicTitle ? [cfg, ...(cfg.history||[])].find(h=>h && String(h.title||'')===topicTitle) : null;
   const m = hist?.material;   // 읽을거리가 있는 주제면 그 내용도 과제로 알려 준다
-  return {grade, topic: topicTitle ? {title: topicTitle, desc: [m?.type==='news' ? '기사 요약: '+m.summary : m?.type==='dilemma' ? '상황: '+m.story+' (고를 것: '+m.choices.join(' / ')+')' : '', String(hist?.guide||'')].filter(Boolean).join('\n')} : null};
+  return {grade, topic: topicTitle ? {title: topicTitle, desc: [m?.type==='news' ? '기사 요약: '+m.summary : m?.type==='dilemma' ? '상황: '+m.story+' (고를 것: '+[...m.choices, WritingMaterial.OTHER].join(' / ')+')' : '', String(hist?.guide||'')].filter(Boolean).join('\n')} : null};
 }
 function buildWritingRubricPrompt(w, scope, ctx){ return WritingRubric.prompt(w, scope, ctx || writingRubricCtx(w)); }
 // 학생용 피드백 AI는 shared/tesk-teaching.js 의 generateWritingFeedbackOnlyAI 가 맡는다(인용 대조를 거친 결과만 쓴다).
@@ -13207,7 +13141,7 @@ function _normalizeFriendRow(record, source){
     studentName: st ? st.name : (record?.studentName || ''),
     accountUid: record?.accountUid || (st ? accountUidForStudent(st.num) : ''),
     date: record?.date || '',
-    reflection: PeerSurvey.reflection(record?.reflection),
+    reflection: PeerSurvey.reflection(record?.reflection), ...PeerSurvey.details(record),
     distance: record?.distance && typeof record.distance==='object' ? record.distance : null,
     schemaVersion: record?.schemaVersion || null, timeframe:record?.timeframe || (record?.schemaVersion===2?'최근 2주':''),
     nominationLimits: record?.nominationLimits || (record?.schemaVersion===2?{study:3,play:3,support:2,leader:2,aspire:2,discomfort:2}:null),
@@ -13387,68 +13321,8 @@ function analyzeFriends(roundId = friendRoundView){
     clusters, clusterNums: clusterGroups, lonerList, bridges, aspireRanking
   };
 }
-function _statusBadgeStyle(status){
-  if(status==='인기') return 'background:var(--tesk-l);color:var(--tesk);';
-  if(status==='거부') return 'background:var(--coral-l);color:var(--coral);';
-  if(status==='소외') return 'background:#f1f5f9;color:#64748b;';
-  if(status==='양가') return 'background:var(--purple-l);color:var(--purple);';
-  return 'background:var(--surface);color:var(--sub);border:1px solid var(--border);';
-}
-function _friendRankList(rows, key, color){
-  return rows.length ? rows.slice(0,5).map((st,i)=>`
-    <div class="friend-rank">
-      <div class="friend-rank-num" style="color:${i<3?color:'var(--sub)'};">${i+1}</div>
-      <span style="flex:1;font-size:13px;font-weight:600;">${escHtml(st.name)}</span>
-      <div class="bar-track" style="width:80px;"><div class="bar-fill" style="width:${Math.min(100,(st.byCat[key]||0)/Math.max(1,students.length)*100)}%;background:${color};"></div></div>
-      <span style="font-size:12px;font-weight:700;color:${color};min-width:24px;text-align:right;"><span class="num">${st.byCat[key]||0}</span></span>
-    </div>`).join('') : '<div style="font-size:12px;color:var(--hint);padding:10px 0;">아직 지명이 없어요.</div>';
-}
-function _buildSociogramSvg(analysis){
-  const W=760,H=500,cx=W/2,cy=H/2,r=Math.min(W,H)/2-70;
-  const list = students.slice().sort((a,b)=>Number(a.num)-Number(b.num));
-  const positions = {};
-  list.forEach((s,i)=>{
-    const angle = (i/list.length)*Math.PI*2 - Math.PI/2;
-    positions[Number(s.num)] = {x:cx+r*Math.cos(angle), y:cy+r*Math.sin(angle)};
-  });
-  const statByNum = new Map(analysis.statsList.map(st=>[st.num,st]));
-  const edges = analysis.edges.slice(0,180).map((e,idx)=>{
-    const a=positions[e.from], b=positions[e.to]; if(!a||!b) return '';
-    const dx=b.x-a.x, dy=b.y-a.y, len=Math.max(1,Math.sqrt(dx*dx+dy*dy));
-    const off = (idx%5-2)*2.5;
-    const ox = -dy/len*off, oy = dx/len*off;
-    return `<line x1="${(a.x+ox).toFixed(1)}" y1="${(a.y+oy).toFixed(1)}" x2="${(b.x+ox).toFixed(1)}" y2="${(b.y+oy).toFixed(1)}" stroke="${e.color}" stroke-width="${e.negative?2.1:1.5}" stroke-opacity="${e.negative ? .72 : .38}" ${e.negative?'stroke-dasharray="5 4"':''}/>`;
-  }).join('');
-  const nodes = list.map(s=>{
-    const st = statByNum.get(Number(s.num)) || {};
-    const p = positions[Number(s.num)];
-    const total = (st.posIn||0)+(st.negIn||0);
-    const nr = 18;
-    const fill = st.submitted?'#eef7f0':'#f8fafc';
-    const stroke = st.submitted?'#609b79':'#cbd5e1';
-    return `<g>
-      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${nr}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
-      <text x="${p.x.toFixed(1)}" y="${(p.y+4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">${escHtml(s.name)}</text>
-      <text x="${p.x.toFixed(1)}" y="${(p.y+nr+13).toFixed(1)}" text-anchor="middle" font-size="9" fill="#64748b">${st.submitted?'응답 완료':'미응답'}</text>
-    </g>`;
-  }).join('');
-  // 교사 관찰 기록: 설문(학생 인식)과 구분해 굵은 선으로 겹쳐 그립니다.
-  const observed = (window.TeskObservations?.pairs()||[]).map(p=>{
-    const a=positions[p.a], b=positions[p.b]; if(!a||!b) return '';
-    const neg = p.negative>0;
-    return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${neg?'#dc2626':'#16a34a'}" stroke-width="${neg?Math.min(7,2.5+p.negative*1.5):3}" stroke-opacity=".85" stroke-linecap="round"><title>교사 관찰 ${p.count}건 (갈등 ${p.negative} · 긍정 ${p.positive}) · 최근 ${p.last}</title></line>`;
-  }).join('');
-  const legend = observed ? `<g font-size="11" fill="#334155"><line x1="16" y1="18" x2="40" y2="18" stroke="#dc2626" stroke-width="4"/><text x="46" y="22">교사 관찰 · 갈등</text><line x1="150" y1="18" x2="174" y2="18" stroke="#16a34a" stroke-width="3"/><text x="180" y="22">교사 관찰 · 긍정</text><text x="290" y="22" fill="#64748b">얇은 선 = 학생 설문 지명</text></g>` : '';
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:520px;background:#fff;border:1px solid var(--border);border-radius:12px;">
-    <rect width="${W}" height="${H}" fill="#ffffff"/>
-    ${edges}
-    ${observed}
-    ${legend}
-    ${nodes}
-  </svg>`;
-}
 function selectFriendRound(roundId){
-  friendRoundView = roundId || 'all';
+  friendRoundView = roundId || 'active';
   renderFriends();
 }
 async function createFriendSurveyRound(){
@@ -13509,192 +13383,9 @@ async function setActiveFriendSurveyRound(roundId){
     showToast('⚠️ 활성 회차 변경 실패: ' + e.message);
   }
 }
-// ── 심층 분석 ①: 학급 관계망 건강 지표 ──
-function _friendNetworkHealthHtml(analysis){
-  const n = students.length || 0;
-  if(!n || n < 2) return '';
-  const posDyads = new Set();
-  analysis.edges.forEach(e=>{ if(!e.negative) posDyads.add(e.from+'>'+e.to); });
-  const density = posDyads.size / (n*(n-1)) * 100;
-  const mutualRate = posDyads.size ? Math.min(100, Math.round(analysis.mutualPairs.length*2 / posDyads.size * 100)) : 0;
-  const responders = analysis.statsList.filter(st=>st.submitted);
-  const avgOut = responders.length ? responders.reduce((t,st)=>t+(st.outPositiveCount||0),0)/responders.length : 0;
-  const isoRate = Math.round(analysis.isolationRisk.length / n * 100);
-  const densityMsg = density>=25 ? '관계망이 촘촘한 편이에요. 다양한 협력 활동을 소화할 수 있어요.'
-    : density>=12 ? '보통 수준의 연결이에요. 모둠 구성을 바꿔가며 접점을 넓혀보세요.'
-    : '연결이 성긴 편이에요. 공동 과제·놀이 활동으로 학생 간 접점을 의도적으로 만들어주세요.';
-  const mutualMsg = mutualRate>=50 ? '지명이 서로 화답되는 안정적인 관계가 많아요.'
-    : mutualRate>=30 ? '상호 관계가 자라는 중이에요. 일방 지명 학생들의 관계 발전을 지켜봐 주세요.'
-    : '일방향 지명 비중이 높아요. 관계가 아직 얕거나 특정 학생에게 지명이 쏠려 있을 수 있어요.';
-  const isoMsg = analysis.isolationRisk.length===0 ? '고립 신호 학생이 없어요.'
-    : isoRate<=10 ? `고립 신호 ${analysis.isolationRisk.length}명 — 소수이니 개별 관찰과 관계 잇기 제안을 활용해 주세요.`
-    : `고립 신호 학생이 ${isoRate}%예요. 학급 차원의 관계 형성 프로그램을 고려해 주세요.`;
-  return `<div class="card" style="margin-bottom:16px;">
-    <div class="card-title">🩺 학급 관계망 건강 지표</div>
-    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin:10px 0 10px;">
-      <div class="stat-card purple"><div class="stat-label">관계망 밀도</div><div class="stat-value">${density.toFixed(1)}%</div></div>
-      <div class="stat-card green"><div class="stat-label">상호성 비율</div><div class="stat-value">${mutualRate}%</div></div>
-      <div class="stat-card gold"><div class="stat-label">1인 평균 긍정 지명</div><div class="stat-value">${avgOut.toFixed(1)}명</div></div>
-      <div class="stat-card coral"><div class="stat-label">고립 신호 비율</div><div class="stat-value">${isoRate}%</div></div>
-    </div>
-    <div style="font-size:11.5px;color:var(--sub);line-height:1.8;">
-      · <b style="color:var(--text);">밀도</b> — 가능한 관계(${n}×${n-1}) 중 실제 긍정 지명이 차지하는 비율. ${densityMsg}<br>
-      · <b style="color:var(--text);">상호성</b> — 긍정 지명 중 서로 주고받은 비율. ${mutualMsg}<br>
-      · <b style="color:var(--text);">고립</b> — ${isoMsg}
-    </div>
-  </div>`;
-}
-
-// ── 심층 분석 ②: 회차 간 변화 추적 ──
+/* 화면은 shared/tesk-friends.js */
 let friendCompareRound = '';
-function selectFriendCompareRound(id){ friendCompareRound = id; renderFriends(); }
-function _friendChangeHtml(analysis){
-  if(friendRoundView === 'all') return '';
-  const others = _friendRoundOptions().filter(r=>r.id !== friendRoundView);
-  if(!others.length) return '';
-  const compareId = others.some(o=>o.id===friendCompareRound) ? friendCompareRound : others[0].id;
-  const select = `<select class="form-input form-select" style="width:auto;font-size:12px;padding:6px 10px;" onchange="selectFriendCompareRound(this.value)">${others.map(o=>`<option value="${escHtml(o.id)}" ${o.id===compareId?'selected':''}>${escHtml(o.label)}</option>`).join('')}</select>`;
-  const header = `<div class="card-header"><div class="card-title">📈 회차 간 변화 추적</div><div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);">비교 기준: ${select}</div></div>`;
-  const prev = analyzeFriends(compareId);
-  if(!prev) return `<div class="card" style="margin-bottom:16px;">${header}<div style="font-size:12px;color:var(--hint);padding:10px 0;">비교 회차에 설문 데이터가 없어요.</div></div>`;
-  const prevMap = new Map(prev.statsList.map(st=>[st.num, st]));
-  const changes = [];
-  analysis.statsList.forEach(st=>{
-    const p = prevMap.get(st.num);
-    if(!p) return;
-    const active = st.submitted || p.submitted || st.posIn || p.posIn || st.negIn || p.negIn;
-    if(!active) return;
-    changes.push({
-      name:st.name, num:st.num,
-      dPos:st.posIn-p.posIn, dNeg:st.negIn-p.negIn,
-      dSp:st.socialPreference-p.socialPreference,
-      from:p.status, to:st.status
-    });
-  });
-  const badStatus = s=>s==='소외'||s==='거부';
-  const worsened = changes.filter(c=>(badStatus(c.to)&&!badStatus(c.from)) || c.dSp<=-1).sort((a,b)=>a.dSp-b.dSp);
-  const improved = changes.filter(c=>(badStatus(c.from)&&!badStatus(c.to)) || c.dSp>=1).sort((a,b)=>b.dSp-a.dSp);
-  const statusChanged = changes.filter(c=>c.from!==c.to);
-  const prevKeys = new Set(prev.mutualPairs.map(p=>p.key));
-  const curKeys = new Set(analysis.mutualPairs.map(p=>p.key));
-  const newPairs = analysis.mutualPairs.filter(p=>!prevKeys.has(p.key));
-  const lostPairs = prev.mutualPairs.filter(p=>!curKeys.has(p.key));
-  const chip = c=>`<div style="padding:6px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;margin-bottom:4px;background:var(--surface);border:1px solid var(--border);">
-    <b>${escHtml(c.name)}</b> <span style="color:var(--sub);">${escHtml(c.from)} → <b style="color:var(--text);">${escHtml(c.to)}</b> · 긍정 ${c.dPos>=0?'+':''}${c.dPos} · 조정 ${c.dNeg>=0?'+':''}${c.dNeg} · 선호도 ${c.dSp>=0?'+':''}${c.dSp.toFixed(1)}</span></div>`;
-  return `<div class="card" style="margin-bottom:16px;">${header}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;">
-      <div>
-        <div style="font-size:12px;font-weight:800;color:var(--coral);margin-bottom:6px;">🚨 살펴봐야 할 변화 (${worsened.length}명)</div>
-        ${worsened.length ? worsened.slice(0,8).map(chip).join('') : '<div style="font-size:11px;color:var(--hint);">나빠진 신호가 없어요.</div>'}
-      </div>
-      <div>
-        <div style="font-size:12px;font-weight:800;color:var(--tesk);margin-bottom:6px;">🌱 좋아진 변화 (${improved.length}명)</div>
-        ${improved.length ? improved.slice(0,8).map(chip).join('') : '<div style="font-size:11px;color:var(--hint);">아직 뚜렷한 개선 신호가 없어요.</div>'}
-      </div>
-    </div>
-    <div style="margin-top:10px;font-size:11.5px;color:var(--sub);line-height:1.7;">
-      ${statusChanged.length ? `<b style="color:var(--text);">지위 변화:</b> ${statusChanged.slice(0,10).map(c=>`${escHtml(c.name)}(${escHtml(c.from)}→${escHtml(c.to)})`).join(', ')}<br>` : ''}
-      ${newPairs.length ? `<b style="color:#0ea5e9;">새로 생긴 상호 관계:</b> ${newPairs.slice(0,8).map(p=>escHtml(p.names)).join(', ')}<br>` : ''}
-      ${lostPairs.length ? `<b style="color:var(--coral);">끊어진 상호 관계:</b> ${lostPairs.slice(0,8).map(p=>escHtml(p.names)).join(', ')}` : ''}
-      ${!statusChanged.length && !newPairs.length && !lostPairs.length ? '두 회차 사이에 뚜렷한 구조 변화는 없어요.' : ''}
-    </div>
-  </div>`;
-}
-
-// ── 심층 분석 ③: 자리·모둠 배치 도우미 ──
-function _friendSeatingHtml(analysis){
-  const nameOf = num=>analysis.statsList.find(st=>st.num===num)?.name || (num+'번');
-  // 함께 배치: 서로 친해지고 싶어하는 쌍 (아직 상호 친밀이 아닌 관계 위주)
-  const togetherPairs = [];
-  const seenT = new Set();
-  const statByNum = new Map(analysis.statsList.map(st=>[st.num, st]));
-  analysis.statsList.forEach(st=>{
-    (st.aspireFrom||new Set()).forEach(fromNum=>{
-      const other = statByNum.get(fromNum);
-      if(!other) return;
-      if((other.aspireFrom||new Set()).has(st.num)){
-        const key=[st.num,fromNum].sort((a,b)=>a-b).join('-');
-        if(seenT.has(key)) return;
-        seenT.add(key);
-        const alreadyMutual = analysis.mutualPairs.some(p=>p.key===key);
-        togetherPairs.push({a:nameOf(Math.min(st.num,fromNum)), b:nameOf(Math.max(st.num,fromNum)), alreadyMutual});
-      }
-    });
-  });
-  // 고립 학생 + 그 학생을 원하는 친구 (일방이어도 배치 단서)
-  const isoHints = (analysis.bridges||[]).filter(b=>!b.mutualAspire.length && (b.wantedBy.length || b.wants.length)).slice(0,6);
-  // 분리 배치: 조정(불편) 지명 쌍 — 상호 지명이면 강력 권장
-  const negMap = new Map();
-  analysis.edges.forEach(e=>{
-    if(!e.negative) return;
-    const key=[e.from,e.to].sort((a,b)=>a-b).join('-');
-    if(!negMap.has(key)) negMap.set(key, new Set());
-    negMap.get(key).add(e.from+'>'+e.to);
-  });
-  const separate = [...negMap.entries()].map(([key,dirs])=>{
-    const [a,b]=key.split('-').map(Number);
-    return {a:nameOf(a), b:nameOf(b), mutual:dirs.size>=2};
-  }).sort((x,y)=>(y.mutual?1:0)-(x.mutual?1:0));
-  if(!togetherPairs.length && !separate.length && !isoHints.length) return '';
-  return `<div class="card" style="margin-bottom:16px;">
-    <div class="card-title">🪑 자리·모둠 배치 도우미</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px;">
-      <div>
-        <div style="font-size:12px;font-weight:800;color:var(--tesk);margin-bottom:6px;">💞 함께 배치하면 좋은 조합</div>
-        ${togetherPairs.length ? togetherPairs.slice(0,10).map(p=>`<div style="padding:6px 10px;background:var(--tesk-xl,#f0fdf4);border-radius:8px;margin-bottom:4px;font-size:11.5px;">
-          <b>${escHtml(p.a)} + ${escHtml(p.b)}</b> <span style="color:var(--sub);">— 서로 친해지고 싶어함${p.alreadyMutual?' (이미 상호 친밀)':''}</span></div>`).join('') : '<div style="font-size:11px;color:var(--hint);">상호 희망 쌍이 아직 없어요.</div>'}
-        ${isoHints.length ? `<div style="margin-top:8px;font-size:11px;color:var(--sub);line-height:1.7;"><b style="color:#0ea5e9;">고립 학생 배치 단서:</b><br>${isoHints.map(b=>`· ${escHtml(b.name)} — ${b.wantedBy.length?('그를 원하는 친구: '+b.wantedBy.slice(0,3).map(escHtml).join(', ')):('희망: '+b.wants.slice(0,3).map(escHtml).join(', '))}`).join('<br>')}</div>` : ''}
-      </div>
-      <div>
-        <div style="font-size:12px;font-weight:800;color:var(--coral);margin-bottom:6px;">⚡ 분리 배치를 권장하는 조합</div>
-        ${separate.length ? separate.slice(0,10).map(p=>`<div style="padding:6px 10px;background:var(--coral-l,#fef2f2);border-radius:8px;margin-bottom:4px;font-size:11.5px;">
-          <b>${escHtml(p.a)} ↔ ${escHtml(p.b)}</b> <span style="color:var(--sub);">${p.mutual?'— 서로 불편함을 표시 (분리 강력 권장)':'— 한쪽이 불편함을 표시'}</span></div>`).join('') : '<div style="font-size:11px;color:var(--hint);">불편 지명 쌍이 없어요. 안정적인 학급이에요.</div>'}
-      </div>
-    </div>
-    <div style="margin-top:10px;font-size:10.5px;color:var(--hint);line-height:1.6;">※ 배치 제안은 설문 응답 기반 참고 자료예요. 실제 배치는 선생님의 관찰과 판단을 우선하세요.</div>
-  </div>`;
-}
-
-// ── 심층 분석 ④: 무리를 잇는 연결자 학생 ──
-function _friendConnectors(analysis){
-  const clusterOf = new Map();
-  (analysis.clusterNums||[]).forEach((g,i)=>g.forEach(n=>clusterOf.set(n,i)));
-  if(clusterOf.size===0) return [];
-  const touch = new Map();
-  analysis.edges.forEach(e=>{
-    if(e.negative) return;
-    [[e.from,e.to],[e.to,e.from]].forEach(([a,b])=>{
-      const cb = clusterOf.get(b);
-      if(cb===undefined) return;
-      if(clusterOf.get(a)===cb) return;
-      if(!touch.has(a)) touch.set(a, new Set());
-      touch.get(a).add(cb);
-    });
-  });
-  return [...touch.entries()]
-    .filter(([n,set])=>set.size>=2)
-    .map(([n,set])=>({num:n, name:analysis.statsList.find(st=>st.num===n)?.name||(n+'번'), count:set.size}))
-    .sort((a,b)=>b.count-a.count);
-}
-
-function renderFriends(){
-  if(friendRoundView==='active')friendRoundView=activePeskSurveyRoundId||'round-1';
-  const el=document.getElementById('friends-content');
-  const analysis=analyzeFriends();
-  const options=_friendRoundOptions();
-  el.innerHTML=`<div class="card peer-analysis"><div class="card-title">친구 관계 분석</div><p>학생들이 서로 고른 영역별 관계와 마음거리 검사로 누가 누구와 어떤 관계인지, 친한 무리와 또래 수용도(반 안에서 표준화한 참고 지표)를 보여 줍니다. 학생을 고르면 교사 관찰·사회성 평정까지 모아 AI 학생 이해 결과지를 만들 수 있어요.</p><div class="peer-rounds"><button class="btn btn-sm btn-primary" onclick="createFriendSurveyRound()">+ 새 회차</button><button class="btn btn-sm btn-secondary" onclick="setActiveFriendSurveyRound(friendRoundView)">현재 회차로 지정</button><button class="btn btn-sm btn-secondary" onclick="openFriendSurvey()">+ 수동 입력</button><button class="btn btn-sm btn-secondary" onclick="importPeskFriendData()">수동 데이터로 백업</button></div><p>학생이 제출하는 회차: <b>${escHtml(_friendRoundLabel(activePeskSurveyRoundId))}</b></p><div class="peer-rounds">${options.map(r=>`<button data-peer-round="${escHtml(r.id)}" class="btn btn-sm ${friendRoundView===r.id?'btn-gold':'btn-secondary'}">${escHtml(r.label)}</button>`).join('')}<button data-peer-round="all" class="btn btn-sm btn-secondary">전체 회차 안내</button></div></div>`;
-  el.querySelectorAll('[data-peer-round]').forEach(b=>b.onclick=()=>selectFriendRound(b.dataset.peerRound));
-  if(friendRoundView==='all'){
-    el.insertAdjacentHTML('beforeend','<div class="card peer-analysis">회차가 다른 지명을 합치면 서로 다른 시점의 선택이 상호 관계처럼 보일 수 있습니다. 위에서 한 회차를 선택해 분석하고, 학생 카드에서 다른 회차와 비교해주세요.</div>');return;
-  }
-  if(!analysis){el.insertAdjacentHTML('beforeend','<div id="peer-class-portfolio" class="card peer-analysis"></div>');window.PeerTeacher?.mountPortfolio({roundId:friendRoundView,roundLabel:_friendRoundLabel(friendRoundView),rows:[]});window.PeerClassUI?.mount({roundId:friendRoundView,roundLabel:_friendRoundLabel(friendRoundView),rows:[]});window.TeskUnderstanding?.mountClass(null);return;}
-  el.insertAdjacentHTML('beforeend',`<div class="card peer-analysis"><b>${escHtml(analysis.roundLabel)} · 참여 ${analysis.uniqueResponders}/${students.length}명 (${analysis.responseRate}%)</b><p>미응답과 선택 없음은 다릅니다. 상대가 응답하지 않은 관계는 상호 선택 여부를 판단하지 않습니다. 설문 답변과 개별 지명은 학생 화면에 표시하지 않습니다.</p>${_friendParticipationHtml(analysis)}</div><div id="peer-class-portfolio" class="card peer-analysis"></div><div id="peer-analysis-card" class="card peer-analysis"></div><details class="card peer-analysis"><summary>학급 관계도 참고 보기</summary><p>선 색은 관계 영역이며 원은 같은 크기입니다. 여러 영역을 합친 선은 친밀도나 학생의 성격을 뜻하지 않습니다.</p>${_buildSociogramSvg(analysis)}</details>`);
-  el.querySelectorAll('[data-peer-chip]').forEach(b=>b.onclick=()=>window.PeerTeacher?.select(Number(b.dataset.peerChip)));
-  window.PeerTeacher?.mount(analysis);
-  window.PeerTeacher?.mountPortfolio(analysis);
-  window.PeerClassUI?.mount(analysis);
-  window.TeskUnderstanding?.mountClass(analysis);
-}
+function renderFriends(){ window.TeskFriends?.render(); }
 
 function importPeskFriendData(){
   const entries = Object.values(peskSurveyAll||{});
@@ -13717,69 +13408,8 @@ function importPeskFriendData(){
   showToast(`👫 ${imported}명 교우관계 데이터를 수동 백업으로 저장했어요.`);
   renderFriends();
 }
-let _friendAiResult = '';
-const _friendAiByRound={};
-function _buildFriendMatrixText(analysis){
-  return analysis.rows.map(row=>{
-    const from = _studentByFriendRef(row.studentNum ?? row.accountUid ?? row.studentName);
-    if(!from) return '';
-    const parts = SOCIOGRAM_CATS.map(cat=>{
-      const names = (row.categories?.[cat.key]||[]).map(n=>_studentByFriendRef(n)?.name).filter(Boolean);
-      return `${cat.short}: ${names.length?names.join(', '):'-'}`;
-    });
-    const aspireNames = (row.categories?.aspire||[]).map(n=>_studentByFriendRef(n)?.name).filter(Boolean);
-    parts.push(`희망: ${aspireNames.length?aspireNames.join(', '):'-'}`);
-    return `${from.num}번 ${from.name} -> ${parts.join(' / ')}`;
-  }).filter(Boolean).join('\n');
-}
-function _buildFriendStudentSummaryText(analysis){
-  return analysis.statsList.map(st=>`${st.num}번 ${st.name}: 상태=${st.status}, 긍정=${st.posIn}, 조정=${st.negIn}, 선호도=${st.socialPreference.toFixed(2)}, 영향력=${st.socialImpact.toFixed(2)}, 상호성=${st.reciprocity!=null?st.reciprocity+'%':'-'}, 학습=${st.byCat.study}, 친밀=${st.byCat.play}, 지지=${st.byCat.support}, 리더=${st.byCat.leader}, 희망지명받음=${st.aspireIn||0}, 조정필요=${st.byCat.discomfort}, 제출=${st.submitted?'Y':'N'}`).join('\n');
-}
-// 무리·관계 잇기 단서를 AI 프롬프트용 텍스트로
-function _buildFriendBridgeText(analysis){
-  const lines = [];
-  if(analysis.clusters?.length) lines.push('친구 무리: ' + analysis.clusters.map((g,i)=>`[무리${i+1}] ${g.join(', ')}`).join(' / '));
-  if(analysis.lonerList?.length) lines.push('어느 무리에도 없는 학생: ' + analysis.lonerList.map(s=>s.name).join(', '));
-  if(analysis.bridges?.length){
-    lines.push('관계 잇기 단서:');
-    analysis.bridges.forEach(b=>{
-      const seg = [];
-      if(b.mutualAspire.length) seg.push(`서로 원함: ${b.mutualAspire.join(', ')}`);
-      if(b.wants.length) seg.push(`원하는 친구: ${b.wants.join(', ')}`);
-      if(b.wantedBy.length) seg.push(`이 학생을 원함: ${b.wantedBy.join(', ')}`);
-      lines.push(`- ${b.name}(${b.status}): ${seg.join(' / ')}`);
-    });
-  }
-  return lines.join('\n');
-}
-function _friendReflectionText(analysis, num){
-  return analysis.rows.filter(r=>num==null||Number(r.studentNum)===Number(num)).map(r=>`${r.studentName} / ${_friendRoundLabel(r.roundId)}\n${PeerSurvey.evidence(r.reflection)}`).join('\n\n');
-}
 function _friendStudentAiKey(num, roundId = friendRoundView){
   return `${roundId || 'all'}:${num}`;
-}
-function _friendRoundParticipation(analysis){
-  const submittedNums = new Set((analysis?.rows||[]).map(r=>Number(r.studentNum)).filter(Number.isFinite));
-  const submitted = students.filter(s=>submittedNums.has(Number(s.num)));
-  const missing = students.filter(s=>!submittedNums.has(Number(s.num)));
-  return { submitted, missing };
-}
-function _friendParticipationHtml(analysis){
-  const p = _friendRoundParticipation(analysis);
-  const chip = (s, ok)=>`<button type="button" class="peer-chip-btn" data-peer-chip="${Number(s.num)}" style="font:inherit;padding:4px 9px;border-radius:99px;font-size:11px;font-weight:700;background:${ok?'var(--tesk-l)':'var(--surface)'};color:${ok?'var(--tesk)':'var(--sub)'};border:1px solid ${ok?'transparent':'var(--border)'};">${s.num}. ${escHtml(s.name)}</button>`;
-  return `<div class="card" style="margin-bottom:16px;">
-    <div class="card-title">설문 참여 현황</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;">
-      <div style="padding:12px;background:var(--tesk-xl);border-radius:10px;">
-        <div style="font-size:12px;font-weight:800;color:var(--tesk);margin-bottom:8px;">실시한 학생 ${p.submitted.length}명</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">${p.submitted.length?p.submitted.map(s=>chip(s,true)).join(''):'<span style="font-size:11px;color:var(--sub);">아직 없음</span>'}</div>
-      </div>
-      <div style="padding:12px;background:#f8fafc;border-radius:10px;">
-        <div style="font-size:12px;font-weight:800;color:#64748b;margin-bottom:8px;">미실시 학생 ${p.missing.length}명</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">${p.missing.length?p.missing.map(s=>chip(s,false)).join(''):'<span style="font-size:11px;color:var(--sub);">모두 참여</span>'}</div>
-      </div>
-    </div>
-  </div>`;
 }
 function _friendStudentRoundDetail(num, roundId = friendRoundView){
   const analysis = analyzeFriends(roundId);
@@ -13843,7 +13473,7 @@ async function analyzeFriendStudentAI(num, roundId = friendRoundView){
     const result=m.unmaskDeep(PeerAI.validate(raw,mp));
     if(signature!==_friendAiSignature(num,roundId)){showToast('생성 중 설문이나 비교 회차가 바뀌었습니다. 최신 자료로 다시 생성해주세요.');return;}
     _friendStudentAiResults[key]=PeerAI.text(result,packet);_friendStudentAiEvidence[key]=signature;
-    renderFriends();document.querySelector('#friend-focus-detail > .peer-ai')?.setAttribute('open','');
+    renderFriends();document.querySelector('#friend-focus-detail .peer-ai')?.setAttribute('open','');
     showToast('근거 연결과 응답 형식을 확인했어요. 해석 내용은 학생과 확인해주세요.');
   }catch(e){showToast('AI 분석 결과를 불러오지 못했어요: '+e.message);}
   finally{_friendStudentAiBusy.delete(key);document.querySelectorAll('[data-peer-ai-btn]').forEach(b=>{b.disabled=false;b.textContent='AI로 친구 관계 살펴보기';});}
@@ -13868,11 +13498,6 @@ function printFriendStudentAI(num, roundId = friendRoundView){
     <pre>${escHtml(text)}</pre></body></html>`);
   w.document.close();
   setTimeout(()=>w.print(), 300);
-}
-async function analyzeFreindsAI(){
-  const num=Number(document.getElementById('friend-focus')?.value);
-  if(!num)return showToast('학생별 분석 카드에서 학생과 단일 회차를 선택해주세요.');
-  return analyzeFriendStudentAI(num,friendRoundView);
 }
 
 function openFriendSurvey(){friendBestPicks=[];friendAvoidPicks=[];openModal('modal-friend-survey');updateFriendSurveyChips();}
@@ -14424,10 +14049,30 @@ function _reportCounselButton(r){
 }
 
 /* 상담과 친구관계는 펴 두고 시험·글쓰기·생활은 접어 둡니다. 자료가 없는 영역은 맨 아래 한 줄로 모읍니다. */
+/* 글쓰기는 한 줄만: 「글쓰기 3편 · 최근 「나의 꿈」 12월 18일」. 펴면 글마다 「이 글 쓰기」가 있고, 글 지도 자체는 글쓰기 지도에서 한다 */
+function _reportWritingLine(r){
+  const list=r.writeList.slice().sort((a,b)=>String(b.dateKey||b.date||'').localeCompare(String(a.dateKey||a.date||''))), last=list[0]||{};
+  const md=w=>{ const m=String(w.dateKey||w.date||'').match(/\d{4}\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); return m?Number(m[1])+'월 '+Number(m[2])+'일':''; };
+  const use=new Map(TeskInsights.writingItems(r.num).map(i=>[i.uid,i])), n=[...use.values()].filter(i=>i.on).length;
+  const row=w=>{ const uid='writing:'+w.id, it=use.get(uid);
+    return `<li><details><summary><b>${escHtml(w.title||'제목 없음')}</b> <small>${md(w)}</small></summary><div class="rw-text">${escHtml(w.content||'')}</div>
+      ${w.feedback?`<div class="rw-text rw-fb">선생님 피드백: ${escHtml(w.feedback)}</div>`:''}${w.rubricStale?'':_renderWritingRubricCompact(w.rubric)}
+      <button class="btn btn-sm btn-purple" onclick="generateReportWritingRubric(${r.num},'${_jsString(w.sourceType)}','${_jsString(w.id)}',this)">${w.rubric?'AI 루브릭 재평가':'AI 루브릭'}</button></details>
+      ${it?`<button type="button" class="btn btn-sm ${it.on?'btn-primary':'btn-secondary'}" aria-pressed="${it.on}" ${it.sensitive?`title="조심할 내용: ${escHtml(it.sensitive)}"`:''} onclick="toggleReportWriting(${r.num},'${_jsString(uid)}')">${it.on?'✓ 쓰는 글':'이 글 쓰기'}</button>`:''}</li>`; };
+  return `<details class="rp-sec rp-fold rw-line ${r.status?.write||''}" id="rp-writing"><summary class="rp-sec-head"><span class="rp-sec-label">✏️ 글쓰기 ${r.writeCount}편</span><span class="rp-sec-value">최근 「${escHtml(String(last.title||'제목 없음').slice(0,18))}」 ${md(last)}${n?` · 쓰는 글 ${n}편`:''} · 보기</span></summary>
+    <p class="rp-note">「이 글 쓰기」를 누른 글만 AI가 읽고 문장에 써요. 누르지 않은 글은 보내지 않아요.</p>
+    <ul class="rw-list">${list.slice(0,8).map(row).join('')}</ul>
+    ${list.length>8?`<p class="rp-note">최근 8편이에요. 모두 보려면 글쓰기 지도로 가세요.</p>`:''}
+    <details class="rw-more"><summary>글 모음 받기 · 누적 루브릭</summary>${_renderWritingRubricMini(r.writeList)}
+      <div class="rw-tools"><button class="btn btn-sm btn-secondary" onclick="downloadStudentReportWritings(${r.num},'excel')">📊 Excel</button><button class="btn btn-sm btn-secondary" onclick="downloadStudentReportWritings(${r.num},'hwpx')">⬇ HWPX</button><button class="btn btn-sm btn-purple" onclick="generateStudentCumulativeWritingRubric(${r.num},this)">AI 누적 루브릭</button></div>
+      ${_renderStudentCumulativeRubric({num:r.num,name:r.name}, r.writeList)}</details></details>`;
+}
+function toggleReportWriting(num, uid){
+  TeskInsights.useWriting(num, uid); renderRecordFacts();
+  const box=document.getElementById('rp-writing'); if(box) box.open=true;
+}
 function renderReportDetail(r, context){
   const st=r.status;
-  const faReport=context?.friend;
-  const fa=faReport?.statsList?.find(x=>Number(x.num)===Number(r.num));
   const sec=(state,label,value,body)=>`
     <div class="rp-sec ${state}">
       <div class="rp-sec-head"><span class="rp-sec-label">${label}</span><span class="rp-sec-value">${value||''}</span></div>
@@ -14450,17 +14095,10 @@ function renderReportDetail(r, context){
     counselList.map(c=>`<div class="rp-line rp-link" role="button" tabindex="0" title="이 상담 기록 열기" onclick="openStudentCounsel(${r.num},'${_jsString(c.id||'')}')"><span>${escHtml(String(c.date||'').slice(5)+' '+(c.type||'')+(c.mood?' '+c.mood:'')+(c.sessionCount?' · 누적 '+c.sessionCount+'회':''))}</span><span>${c.schemaVersion===2 && c.state==='followup'?'<span class="rp-tag warn">확인</span>':''}</span></div>`).join('')
     + `<p class="rp-note">줄을 누르면 그 상담 기록으로 이동해요.</p>`));
 
-  if(st.peer==='none') empties.push('교우관계'); else blocks.push(sec(st.peer,
-    `<span style="color:${st.peer==='warn'?'var(--coral)':st.peer==='watch'?'var(--gold)':'var(--tesk)'};">👫 교우관계</span>`,
-    st.peer==='watch'?'설문 미응답':`선호 ${r.receivedBest} · 조정 ${r.receivedAvoid}`,
-    (fa?`<p class="rp-note">상호성 ${fa.reciprocity!=null?fa.reciprocity+'%':'-'} · 친해지고 싶다고 받은 지명 ${fa.aspireIn||0}</p>`:'')
-    + (()=>{
-        const rounds=(r.friendRoundSummary||[]).filter(fr=>fr.submitted||fr.posIn||fr.negIn);
-        const real=rounds.filter(fr=>fr.id!=='all');
-        return (real.length>1?rounds:real)
-          .map(fr=>line(escHtml(fr.label), `긍정 <b class="num">${fr.posIn}</b> · 조정 <b class="num">${fr.negIn}</b>`)).join('');
-      })()
-    + `<p class="rp-note">고를 수 있는 친구 수가 정해진 설문이에요. 받은 수를 친구 수로 읽지 마세요. <button type="button" class="ev-link" onclick="PeerTeacher.open(${r.num})">친구관계 자세히 보기</button></p>`));
+  if(st.peer==='none') empties.push('친구 관계'); else blocks.push(sec(st.peer,
+    `<span style="color:${st.peer==='warn'?'var(--coral)':st.peer==='watch'?'var(--gold)':'var(--tesk)'};">👫 친구 관계</span>`,
+    st.peer==='watch'?'설문 미응답':'',
+    window.TeskFriends?.brief(r.num) || `<button type="button" class="ev-link" onclick="PeerTeacher.open(${r.num})">친구 관계 자세히 보기</button>`));
 
   if(st.exam==='none') empties.push('시험'); else blocks.push(fold(st.exam,
     `<span style="color:var(--tesk);">📝 시험 ${r.avgExamScore!=null?`평균 <span class="num">${r.avgExamScore}</span>점`:''}</span>`,
@@ -14469,28 +14107,7 @@ function renderReportDetail(r, context){
       escHtml(`${e.subject||''} · ${e.examName||'(이름없음)'} ${String(e.date||'').slice(5)}`),
       e.took===false?'<span class="rp-tag watch">미응시</span>':`<b class="num">${e.score}</b>점${e.wrongs?.length?` · 오답 ${e.wrongs.length}`:''}`)).join('')));
 
-  if(st.write==='none') empties.push('글쓰기'); else blocks.push(fold(st.write,
-    `<span style="color:${st.write==='watch'?'var(--gold)':'var(--tesk)'};">✏️ 글쓰기 ${r.writeCount}편</span>`,
-    '',
-    _renderWritingRubricMini(r.writeList)
-    + `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-        <button class="btn btn-sm btn-secondary"  onclick="downloadStudentReportWritings(${r.num},'excel')">📊 Excel</button>
-        <button class="btn btn-sm btn-secondary"  onclick="downloadStudentReportWritings(${r.num},'hwpx')">⬇ HWPX</button>
-        <button class="btn btn-sm btn-purple"  onclick="generateStudentCumulativeWritingRubric(${r.num},this)">AI 누적 루브릭</button>
-      </div>`
-    + _renderStudentCumulativeRubric({num:r.num,name:r.name}, r.writeList)
-    + r.writeList.slice(0,6).map(w=>`
-        <details style="border:0.5px solid var(--border);border-radius:8px;padding:7px;background:var(--surface);margin-top:5px;">
-          <summary style="cursor:pointer;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px;">
-            <span>${escHtml(String(w.date||'').slice(5))} ${escHtml(w.title||'(제목없음)')}</span>
-            <span style="color:var(--sub);font-weight:600;white-space:nowrap;">${w.score!=null?`<span class="num">${w.score}</span>점 · `:''}${escHtml(w.status||'')}</span>
-          </summary>
-          <button class="btn btn-sm btn-purple" style="margin-top:7px;" onclick="generateReportWritingRubric(${r.num},'${_jsString(w.sourceType)}','${_jsString(w.id)}',this)">${w.rubric?'AI 루브릭 재평가':'AI 루브릭'}</button>
-          <div style="white-space:pre-wrap;font-size:13px;line-height:1.7;margin-top:7px;">${escHtml(w.content||'')}</div>
-          ${w.rubricStale?'<p style="color:var(--sub)">글이 수정되어 이전 평가는 참고용입니다. 새 글을 다시 평가해주세요.</p>':_renderWritingRubricCompact(w.rubric)}
-          ${w.feedback?`<div style="white-space:pre-wrap;font-size:13px;line-height:1.6;margin-top:7px;padding-top:7px;border-top:1px dashed var(--border);color:var(--sub);">피드백: ${escHtml(w.feedback)}</div>`:''}
-        </details>`).join('')
-    + (r.writeList.length>6?`<p class="rp-note">최근 6편만 보여줍니다. 전체는 내려받기로 확인하세요.</p>`:'')));
+  if(st.write==='none') empties.push('글쓰기'); else blocks.push(_reportWritingLine(r));
 
   if(st.life==='none') empties.push('생활 체크리스트'); else blocks.push(fold('ok',
     '<span style="color:var(--tesk);">✅ 생활 체크리스트</span>', `${r.checklistCount}회`,
@@ -14622,7 +14239,7 @@ function buildReportOpinionInput(student, report){
     exams: r.examList.filter(e=>e.took && Number.isFinite(Number(e.score)))
       .map(e=>({date:e.date, subject:e.subject, name:e.examName, score:e.score, wrongs:e.wrongs})),
     examAvg: r.avgExamScore, examCount: r.examCount, examLevel: r.examLevel,
-    writings: r.writeList.map(w=>({
+    writings: pickedWritings(student.num, r.writeList).map(w=>({
       date:w.date, title:w.title, genre:w.genre, source:w.source,
       content:w.content, feedback:w.feedback,
       rubric: w.rubric ? {total:w.rubric.total, level:w.rubric.level, fallback:!!(w.rubricStale||w.rubric.fallback||w.rubric.aiError)} : null
@@ -14968,18 +14585,14 @@ async function callTeachAIVision(prompt, imageDataUrl, mimeType){
   const mt = mimeType || 'image/jpeg';
 
   if(provider.startsWith('gemini')){
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${provider}:generateContent`;
-    const data = await _fetchJsonWithRetry(url, {
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body: JSON.stringify({
-        contents:[{parts:[
-          {text:prompt},
-          {inline_data:{mime_type:mt, data:base64}}
-        ]}],
-        generationConfig:{temperature:0.05, maxOutputTokens:_aiMaxOutputTokens(provider, 8192)}
-      })
-    }, 'Gemini Vision', 2, 150000);
+    const data = await _geminiChain(provider, model=>({
+      url:`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      options:{method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body: JSON.stringify({
+          contents:[{parts:[{text:prompt},{inlineData:{mimeType:mt, data:base64}}]}],
+          generationConfig:AiRequest.geminiConfig(model,{temperature:0.05, maxTokens:_aiMaxOutputTokens(model, 8192)})
+        })}
+    }), 'Gemini Vision', 2, 150000);
     return _readGeminiText(data).text || '';
   }
 
@@ -15274,18 +14887,21 @@ function downloadPmXlsx(){
 
 // 저장된 API 정보 가져오기
 // 서비스가 끝났거나 이름이 바뀐 모델은 저장된 설정을 가까운 모델로 옮깁니다.
-const _RETIRED_MODELS = AiModels.RETIRED;
 function _getApiCreds(){
-  let provider = localStorage.getItem('tesk-api-provider')||AiModels.DEFAULT;
-  if(_RETIRED_MODELS[provider]){
-    provider = _RETIRED_MODELS[provider];
-    try{ localStorage.setItem('tesk-api-provider', provider); }catch(_e){}
-  }
+  const saved = localStorage.getItem('tesk-api-provider')||'', seen = localStorage.getItem('tesk-ai-upgrade')||'';
+  const provider = AiModels.upgrade(saved||AiModels.DEFAULT, seen);
+  try{
+    if(saved && saved!==provider){
+      localStorage.setItem('tesk-api-provider', provider);
+      if(AiModels.UPGRADE.from.includes(saved) && localStorage.getItem('tesk-api-key')) setTimeout(()=>showToast('🌟 AI를 새 버전 '+AiModels.label(provider)+'(으)로 바꿨어요. 설정에서 언제든 되돌릴 수 있어요'),0);
+    }
+    if(seen!==AiModels.UPGRADE.id) localStorage.setItem('tesk-ai-upgrade', AiModels.UPGRADE.id);
+  }catch(_e){}
   return { provider, key: localStorage.getItem('tesk-api-key')||'' };
 }
 // Claude 요청: 브라우저 직접 호출 헤더를 붙이고, 모델 세대별로 허용되는 옵션만 보냅니다.
-// Sonnet 5·Opus 5 계열은 temperature를 받지 않고(400) 기본으로 사고 과정을 쓰므로 effort로 분량을 조절합니다.
-function _isClaudeGen5(model){ return /^claude-(sonnet-5|opus-5|fable)/.test(model); }
+// 현재 세대(Sonnet 5·Opus 5·Haiku 5.5 계열)는 temperature를 받지 않고(400) 기본으로 사고 과정을 쓰므로 effort로 분량을 조절합니다.
+function _isClaudeGen5(model){ return AiRequest.isClaudeGen5(model); }
 function _claudeHeaders(key){
   return {'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'};
 }
@@ -15347,17 +14963,17 @@ async function _fetchJsonWithRetry(url, options, providerLabel, retries=2, timeo
       const payload = await res.json().catch(()=>({}));
       if(!res.ok){
         const msg = _aiErrorMessage(providerLabel, payload, providerLabel+' 오류');
-        if((res.status===429 || res.status>=500) && attempt<retries){
+        if(((res.status===429 && !options.moveOn) || res.status>=500) && attempt<retries){
           await _sleep(800 * Math.pow(2, attempt));
           continue;
         }
-        throw new Error(msg);
+        throw Object.assign(new Error(msg), {status:res.status, payload});
       }
       return payload;
     }catch(e){
       if(timer) clearTimeout(timer);
       lastErr = e;
-      const retryable = e?.name === 'AbortError' || /network|fetch|timeout|temporarily|overload|rate/i.test(String(e?.message||''));
+      const retryable = !e?.status && (e?.name === 'AbortError' || /network|fetch|timeout|temporarily|overload|rate/i.test(String(e?.message||'')));
       if(retryable && attempt<retries){
         await _sleep(800 * Math.pow(2, attempt));
         continue;
@@ -15368,6 +14984,37 @@ async function _fetchJsonWithRetry(url, options, providerLabel, retries=2, timeo
   throw lastErr || new Error(providerLabel+' 호출 실패');
 }
 
+/* ── 무료 한도에 걸리면 다음 무료 모델로 (shared/ai-models.js FREE_ORDER) ──
+   모델마다 하루 횟수를 따로 세므로, 막힌 모델을 이 기기에 적어 두고(tesk-ai-blocked) 풀리는 때까지 건너뛴다. */
+function _aiBlocked(){ try{ const now=Date.now(); return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('tesk-ai-blocked')||'{}')).filter(([,b])=>b&&b.until>now)); }catch(_e){ return {}; } }
+function _aiBlock(model, kind){ const all=_aiBlocked(); all[model]={kind, until:AiModels.blockUntil(kind, Date.now())}; try{ localStorage.setItem('tesk-ai-blocked', JSON.stringify(all)); }catch(_e){} }
+let _aiMovedTo='';
+async function _geminiChain(provider, make, label, retries, timeoutMs){
+  const list=AiModels.chain(provider); let waits=0, last=null;
+  for(;;){
+    const blocked=_aiBlocked();
+    for(const model of list){
+      if(blocked[model]) continue;
+      const req=make(model);
+      try{
+        const data=await _fetchJsonWithRetry(req.url, {...req.options, moveOn:true}, label, retries, timeoutMs);
+        window._aiLastModel=model;
+        if(model!==provider && _aiMovedTo!==model) showToast('🔄 '+AiModels.label(provider)+'의 무료 횟수가 찼거나 잠시 바빠서 '+AiModels.label(model)+'(으)로 이어서 했어요');
+        _aiMovedTo=model===provider?'':model;
+        return data;
+      }catch(e){
+        const kind=AiModels.limitKind(e?.status, e?.payload);
+        if(!kind) throw e;
+        last=e; _aiBlock(model, kind);
+      }
+    }
+    const rest=list.map(m=>_aiBlocked()[m]).filter(Boolean), soon=Math.min(...rest.filter(b=>b.kind==='minute'||b.kind==='busy').map(b=>b.until-Date.now()));
+    if(rest.length===list.length && !Number.isFinite(soon)) throw new Error('오늘 쓸 수 있는 AI 무료 횟수를 모두 썼어요. 날마다 오후 5시쯤(여름에는 4시쯤) 다시 채워져요.');
+    if(waits++>=2) throw new Error('지금 AI가 많이 바빠요. 1~2분 뒤에 다시 눌러 주세요.'+(last?.status?' ('+last.status+')':''));
+    if(Number.isFinite(soon) && soon>0){ showToast('⏳ 무료 AI가 잠시 쉬는 중이에요. '+Math.ceil(soon/1000)+'초 뒤에 이어서 할게요'); await _sleep(soon+300); }
+  }
+}
+
 /* ── 학생 자료를 AI에 보낼 때의 이름 가리기 (shared/ai-privacy.js) ──
    명단의 이름을 '학생 03'(본인은 '이 학생')으로 바꾼 자료로 프롬프트를 만들고, 검증도 가린 자료 기준으로 한 뒤,
    결과의 가명을 이름으로 되돌린다. callTeachAI 에 privacy 로 넘기면 보내기 직전에 남은 이름이 없는지 한 번 더 본다. */
@@ -15376,14 +15023,17 @@ function renderAiModelSelect(){
   const sel=document.getElementById('settings-api-provider');if(!sel)return;
   const cur=_getApiCreds().provider;sel.innerHTML=AiModels.optionsHtml(cur);sel.value=cur;
   const note=document.getElementById('settings-ai-model-note');
-  if(note)note.innerHTML='🔒 학생 이름은 「학생 03」처럼 바꿔서 보내지만, 글·상담 내용은 그대로 보내요. '
+  const full=Object.entries(_aiBlocked()).filter(([,b])=>b.kind==='day').map(([m])=>AiModels.label(m));
+  if(note)note.innerHTML='🌟 <b>Gemini Helium</b>이 무료로 쓸 수 있는 가장 좋은 버전이에요. 하루 무료 횟수가 차면 다음 무료 버전으로 저절로 이어져요.'
+    +(full.length?'<br>⏳ 오늘 무료 횟수를 다 쓴 버전: '+full.join(', ')+' · 오후 5시쯤(여름에는 4시쯤) 다시 채워져요.':'')
+    +'<br>🔒 학생 이름은 「학생 03」처럼 바꿔서 보내지만, 글·상담 내용은 그대로 보내요. '
     +'<b>무료 키</b>(예: Google AI Studio 무료 등급)는 보낸 내용이 서비스 개선에 쓰이고 사람이 검토할 수 있다고 약관에 적혀 있어요. '
     +'학생 자료에는 <b>결제를 연결한 키</b>를 권해요. 키가 없어도 「복사해서 붙여 넣기」로 AI 기능을 쓸 수 있어요.';
 }
 /* AI 결과의 출처: 어떤 프롬프트 버전·모델로 언제 만들었는지 (문제가 생기면 추적용). 키 없이 붙여 넣은 결과는 model:'manual' */
-function aiStamp(promptVersion, manual){ const {provider}=_getApiCreds(); return {promptVersion:promptVersion||'', model:(manual ?? window._aiLastManual)?'manual':provider, at:new Date().toISOString()}; }
+function aiStamp(promptVersion, manual){ const {provider}=_getApiCreds(); return {promptVersion:promptVersion||'', model:(manual ?? window._aiLastManual)?'manual':(provider.startsWith('gemini')&&window._aiLastModel)||provider, at:new Date().toISOString()}; }
 const AI_MODEL_LABELS={manual:'직접 붙여 넣음'};
-function aiStampText(ai){ if(!ai||!ai.at) return ''; const d=new Date(ai.at); return 'AI 초안 · '+(d.getMonth()+1)+'월 '+d.getDate()+'일 · '+(AI_MODEL_LABELS[ai.model]||ai.model||''); }
+function aiStampText(ai){ if(!ai||!ai.at) return ''; const d=new Date(ai.at); return 'AI 초안 · '+(d.getMonth()+1)+'월 '+d.getDate()+'일 · '+(AI_MODEL_LABELS[ai.model]||AiModels.label(ai.model)); }
 function aiMasker(selfNum, extra){ return AiPrivacy.forRoster(students, {selfNum, teacherName:settings?.teacherName, ...(extra||{})}); }
 function maskWriting(w, m){ return AiPrivacy.writing(w, m); }
 function maskCounsel(r, m){ return AiPrivacy.counsel(r, m); }
@@ -15423,12 +15073,15 @@ async function callTeachAI(prompt, opts={}){
     const ref = '\n\n[참고 문서: '+_teachAiDocName+']\n'+_teachAiDocText+'\n[참고 문서 끝]';
     prompt = typeof prompt === 'string' ? prompt + ref : {...prompt, user:String(prompt.user||'') + ref};
   }
-  const maxTokens = _aiMaxOutputTokens(provider, opts.maxTokens);
   const temperature = Number(opts.temperature ?? 0.18);
   const retries = Number(opts.retries ?? 2);
-  const req = AiRequest.build(provider, key, prompt, {maxTokens, temperature, json:opts.json, responseSchema:opts.responseSchema, thinkingBudget:opts.thinkingBudget});
-  const data = await _fetchJsonWithRetry(req.url, {method:'POST', headers:req.headers, body:req.body}, req.label, retries, opts.timeoutMs || req.timeoutMs);
+  const make = model => AiRequest.build(model, key, prompt, {maxTokens:_aiMaxOutputTokens(model, opts.maxTokens), temperature, json:opts.json, responseSchema:opts.responseSchema, thinkingBudget:opts.thinkingBudget, urlContext:opts.urlContext});
+  const req = make(provider), wrap = r => ({url:r.url, options:{method:'POST', headers:r.headers, body:r.body}});
+  const data = provider.startsWith('gemini')
+    ? await _geminiChain(provider, model=>wrap(make(model)), req.label, retries, opts.timeoutMs || req.timeoutMs)
+    : await _fetchJsonWithRetry(req.url, wrap(req).options, req.label, retries, opts.timeoutMs || req.timeoutMs);
   const out = AiRequest.read(provider, data);
+  if(opts.meta) opts.meta.urlState = out.urlState || '';   // 주소를 정말 읽었는지 (신문 읽고 쓰기)
   if(out.refused) throw new Error('AI가 이 요청에는 답하지 않았어요. 내용을 조금 바꿔 다시 시도해 주세요.');
   if(out.truncated && !opts.allowPartial){
     if(opts.continueOnLength !== false) return await _continueTeachAI(AiRequest.textOf(prompt), out.text || '', opts);
@@ -16293,7 +15946,17 @@ function saveApiSettings(){
 .mr-sell{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--hint);cursor:pointer;}
 .mr-sell input{margin:0;cursor:pointer;}
 
+/* ── 학생 기록의 글쓰기 한 줄 ── */
+.rw-line .rp-sec-label{white-space:nowrap;}
+.rw-list{list-style:none;margin:8px 0 0;padding:0;}
+.rw-list>li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border);}
+.rw-list>li>details{flex:1;min-width:0;font-size:14px;}.rw-list summary{cursor:pointer;line-height:1.6;}.rw-list small{color:var(--sub);font-size:13px;}
+.rw-list>li>.btn{flex-shrink:0;}
+.rw-text{white-space:pre-wrap;font-size:14px;line-height:1.75;margin:8px 0;}.rw-fb{color:var(--sub);border-top:1px dashed var(--border);padding-top:8px;}
+.rw-more{margin-top:8px;font-size:13px;}.rw-more>summary{cursor:pointer;color:var(--sub);padding:6px 0;}.rw-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
 /* ── 🎓 문제 설정 칸 (교사용) ── */
+.boss-none{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;padding:13px 16px;border-radius:12px;background:#fff7ed;border:1px solid #f3d3ab;font-size:13px;line-height:1.6;}
+.boss-none b{font-size:15px;}
 .qz-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
 .qz-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--sub);}
 .qz-field small{font-weight:600;color:var(--hint);}
@@ -16322,18 +15985,21 @@ function saveApiSettings(){
 .qz-unit.off:hover{border-color:var(--border);}
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
-<link rel="stylesheet" href="shared/tesk-workspace.css?v=20261229nc2">
-<script src="shared/tesk-workspace.js?v=20261229nc2"></script>
+<link rel="stylesheet" href="shared/tesk-workspace.css?v=20261230wm2">
+<script src="shared/tesk-workspace.js?v=20261230gr1"></script>
 <script src="shared/tesk-hwpx.js?v=20261228ev1"></script>
 <script src="shared/tesk-form-editor.js?v=20261228dc1"></script>
-<script src="shared/tesk-student-insights.js?v=20261229nc2"></script>
-<script src="shared/tesk-peer-portfolio.js?v=20260930find"></script>
-<script src="shared/observation-core.js?v=20261001su1"></script>
+<script src="shared/tesk-student-insights.js?v=20261230st2"></script>
+<script src="shared/observation-core.js?v=20261230st2"></script>
+<script src="shared/note-core.js?v=20261230gr1"></script>
 <script src="shared/mind-distance.js?v=20261001su1"></script>
 <script src="shared/seat-planner.js?v=20261009void1"></script>
-<script src="shared/student-understanding-ai.js?v=20261001su1"></script>
-<script src="shared/tesk-observations.js?v=20261229nc2"></script>
-<script src="shared/tesk-understanding.js?v=20261229nc2"></script>
+<script src="shared/student-understanding-ai.js?v=20261230fr1"></script>
+<script src="shared/tesk-observations.js?v=20261230gr1"></script>
+<script src="shared/tesk-notes.js?v=20261230gr1"></script>
+<script src="shared/growth-core.js?v=20261230gr1"></script>
+<script src="shared/tesk-growth.js?v=20261230gr1"></script>
+<script src="shared/tesk-understanding.js?v=20261230fr1"></script>
 <script src="shared/eval-core.js?v=20261228ev1"></script>
 <script src="shared/eval-plan.js?v=20261228ev1"></script>
 <script src="shared/hwp-read.js?v=20261229fl3"></script>
@@ -16341,29 +16007,31 @@ function saveApiSettings(){
 <script src="shared/tesk-evals.js?v=20261229nc2"></script>
 <script src="shared/work-core.js?v=20261228cl1"></script>
 <script src="shared/sheet-read.js?v=20261228fl1"></script>
-<script src="shared/work-files.js?v=20261229fl5"></script>
+<script src="shared/hwpx-slim.js?v=20261230a1"></script>
+<script src="shared/work-files.js?v=20261230a1"></script>
 <script src="shared/budget-core.js?v=20261228bg1"></script>
-<script src="shared/tesk-work.js?v=20261229nc2"></script>
+<script src="shared/tesk-work.js?v=20261230a1"></script>
 <script src="shared/tesk-budget.js?v=20261229nc2"></script>
 <script src="shared/doc-flow.js?v=20261229fl3"></script>
 <script src="shared/tesk-docs.js?v=20261229nc2"></script>
-<script src="shared/flow-core.js?v=20261229fl5"></script>
+<script src="shared/flow-core.js?v=20261230a1"></script>
 <script src="shared/flow-remind.js?v=20261229fr1"></script>
 <script src="shared/tesk-flow.js?v=20261229nc2"></script>
-<script src="shared/tesk-writing-topic.js?v=20261229wm1"></script>
+<script src="shared/tesk-yearly.js?v=20261230a1"></script>
+<script src="shared/tesk-writing-topic.js?v=20261230wm2"></script>
 <script src="shared/class-core.js?v=20261228cl1"></script>
-<script src="shared/tesk-class.js?v=20261229nc2"></script>
-<script src="shared/tesk-quick.js?v=20261229qk1"></script>
+<script src="shared/tesk-class.js?v=20261230st2"></script>
+<script src="shared/tesk-phrases.js?v=20261230st2"></script>
+<script src="shared/tesk-quick.js?v=20261230st2"></script>
 <script src="shared/tesk-newyear.js?v=20261229ny2"></script>
-<script src="shared/class-tools-core.js?v=20261229ct1"></script>
-<script src="shared/tesk-tools.js?v=20261229ct1"></script>
+<script src="shared/tesk-tools.js?v=20261230fr1"></script>
 <script src="shared/memo-core.js?v=20261229mm1"></script>
 <script src="shared/tesk-memo.js?v=20261229mm1"></script>
 <script src="shared/hero-gold.js?v=20261228hg1"></script>
 <script src="shared/hero-team.js?v=20261228ht1"></script>
-<script src="shared/tesk-peer-relations.js?v=20261001su1"></script>
-<script src="shared/tesk-peer-analysis.js?v=20261229nc2"></script>
-<script src="shared/tesk-peer-class-ai.js?v=20261117b"></script>
+<script src="shared/tesk-peer-relations.js?v=20261230fr1"></script>
+<script src="shared/tesk-peer-analysis.js?v=20261230fr1"></script>
+<script src="shared/tesk-friends.js?v=20261230gr1"></script>
 <script src="shared/tesk-history.js?v=20260914f2"></script>
 <script src="shared/tesk-teaching.js?v=20261229nc2"></script>
 <link rel="stylesheet" href="shared/tesk-writing-review.css?v=20261229nc2">

@@ -20,7 +20,7 @@ const HOSTS=[new URL(BASE).hostname,'fonts.googleapis.com','fonts.gstatic.com','
   assert.equal(await f.locator('.cal-day').count(),await f.evaluate(()=>new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate()));
   assert.equal(await vis('#cal-today'),false);
   // 날짜를 누르면 그날 일정이 보이고, 적고 지울 수 있다
-  await f.locator('.cal-day.today').click();await f.locator('#cal-ev-title').fill('현장체험학습');await f.locator('#modal-cal-event .btn-primary').click();
+  await f.locator('.cal-day.today').click();await f.locator('#cal-ev-title').fill('현장체험학습');await f.locator('#cal-event-save').click();
   assert.match(await f.locator('.cal-day.today').getAttribute('aria-label'),/현장체험학습/);assert.match(await f.locator('#cal-month-sum').innerText(),/일정 \d+개/);
   await f.locator('.cal-day.today').click();assert.match(await f.locator('#cal-day-list').innerText(),/현장체험학습/);await shot('1-day');
   const n0=await f.locator('#cal-day-list li').count();await f.locator('#cal-day-list li',{hasText:'현장체험학습'}).locator('.del').click();assert.equal(await f.locator('#cal-day-list li').count(),n0-1);

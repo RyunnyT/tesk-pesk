@@ -72,7 +72,7 @@ const PORT=process.env.PORT||8765,OUT='output/student-record';fs.mkdirSync(OUT,{
  await ev(()=>{callTeachAIJson=window._json;});ok('AI 초안 규칙');
 
  // 7) 비우기는 세 영역만. 적은 기록과 예전 과목 글, 과목 문장은 남는다
- await f.locator('.sr-more summary').click();await f.locator('.sr-more button',{hasText:'문장'}).last().click();await confirm();await f.waitForFunction(()=>!records[1].fields.comprehensive);
+ await f.locator('.sr-write .sr-more summary').click();await f.locator('.sr-write .sr-more button',{hasText:'문장'}).last().click();await confirm();await f.waitForFunction(()=>!records[1].fields.comprehensive);
  assert.deepEqual(await ev(()=>[records[1].fields.subj_math,records[1].notes.length,TeskEvals.api.sentences(1).length]),['예전 수학 글임.',2,1]);
  await ev(()=>toggleRecordHistory(true));await f.locator('#record-history-panel button').first().click();await confirm();await f.waitForFunction(()=>records[1].fields.comprehensive==='맡은 일을 끝까지 함.');ok('비우기와 되돌리기');
 
@@ -85,6 +85,15 @@ const PORT=process.env.PORT||8765,OUT='output/student-record';fs.mkdirSync(OUT,{
  // 9) 기간 고르기는 「2026. 1. 2.」 모양의 글 날짜도 거른다
  await ev(()=>{writings=[{id:'w9',studentNum:1,studentName:students[0].name,title:'아주 옛 글',content:'옛날 글',date:'2026. 1. 2.'}];openStudentRecord(1);});assert.match(await txt('#report-detail'),/글쓰기 2편/);
  await f.selectOption('#report-period','d28');assert.match(await txt('#report-detail'),/글쓰기 1편/);await f.selectOption('#report-period','all');ok('기간 고르기');
+ // 9-1) 글쓰기는 한 줄, 날짜순 기록에는 없고, 「이 글 쓰기」를 누른 글만 AI가 읽는다
+ const now=await ev(()=>TeskWork.api.today());
+ await ev(d=>{writings.push({id:'w10',studentNum:1,studentName:students[0].name,title:'나의 꿈',content:'나는 수의사가 되어 다친 동물을 돕고 싶다.',date:d});openStudentRecord(1);},now);
+ assert.doesNotMatch(await txt('#cl-timeline'),/글쓰기|나의 꿈/);assert.match(await txt('#rp-writing summary >> nth=0'),/글쓰기 \d편[\s\S]*최근 「/);assert.equal(await f.getByText('✏️ 글쓰기').count(),1);
+ assert.equal(await ev(()=>collectStudentSignals(1).fullCtx.join().includes('수의사')||JSON.stringify(buildReportOpinionInput(students[0])).includes('수의사')||TeskInsights.evidenceOf(1).some(i=>i.kind==='writing'&&i.on)),false);
+ await f.locator('#rp-writing > summary').click();await f.locator('#rp-writing li',{hasText:'나의 꿈'}).getByRole('button',{name:'이 글 쓰기'}).click();
+ assert.equal(await f.locator('#rp-writing li',{hasText:'나의 꿈'}).getByRole('button',{name:'✓ 쓰는 글'}).count(),1);await f.locator('#rp-writing').scrollIntoViewIfNeeded();await shot('6-writing');
+ assert.equal(await ev(()=>collectStudentSignals(1).fullCtx.join().includes('수의사')&&JSON.stringify(buildReportOpinionInput(students[0])).includes('수의사')&&records[1].evidencePicks['writing:w10']),true);
+ await f.locator('#rp-writing li',{hasText:'나의 꿈'}).getByRole('button',{name:'✓ 쓰는 글'}).click();assert.equal(await ev(()=>!!records[1].evidencePicks),false);ok('글쓰기 한 줄과 고른 글');
 
  // 10) 문서 쓰기: 쓰던 글이 다른 탭을 다녀와도 남고, 작은 화면에서 넘치지 않는다
  await ev(()=>{goPage('ai-assist');switchAiTab(0);});await f.fill('#gm-title','쓰던 제목');await ev(()=>TeskWork.show('jobs'));assert.equal(await f.locator('#work-write').isVisible(),false);await ev(()=>TeskWork.write());assert.equal(await val('#gm-title'),'쓰던 제목');await shot('6-write');

@@ -1,4 +1,4 @@
-/* 업무 화면: 사업함 · 한 줄 실적 · 문서 보관함 · 자기실적평가서
+/* 업무 화면: 사업함 · 매년 하는 일(tesk-yearly.js, 그 안에서 자기실적평가서와 학급경영계획이 열린다) · 문서 보관함 · 한 줄 실적
    계산 = work-core.js, 저장 = eval-store.js(users/{선생님}/work), 파일 = work-files.js. 학급이 아니라 선생님 계정에 남아 해가 바뀌어도 이어집니다.
    문서: jobs(사업) budget-<학년도>(예산 장부, tesk-budget.js) logs-<학년도>(한 줄 실적) files-<학년도>(문서 목록, 공문·사업 정보는 tesk-docs.js) memory(알리지 않기) self-<학년도>(자기실적평가서)
    flow-<학년도>·flow-rules(1년 흐름도, tesk-flow.js) */
@@ -8,6 +8,8 @@ const W=root.WorkCore,h=v=>escHtml(String(v??''));
 const OFF=['수업 자료','기타','추천·의견서'];
 const ui={tab:'jobs',year:0,jobId:'',q:'',log:'',editLog:'',open:'',scan:null,selfFrom:null,showDone:false,view:null};
 let host=null,store=null,files=null,who='',silent=false,lastPull=0,texts=new Map(),fileState={state:'idle',pending:0},timer=0;
+const RAW='tesk-work-raw',rawOn=()=>localStorage.getItem(RAW)==='1',OLD_KEEP=650*1024;   // 사진 원본 그대로 보관할지(이 컴퓨터에서 올릴 때), 예전에 글만 올라간 크기
+const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const thisYear=()=>W.schoolYear(today());
 const md=d=>d?Number(d.slice(5,7))+'월 '+Number(d.slice(8,10))+'일':'';
@@ -59,10 +61,10 @@ function open(){
 }
 function render(){
  if(!host)return;const box=host.closest('.content'),top=box?.scrollTop;
- const tabs=[['jobs','📁 사업함'],['write','📄 문서 쓰기'],['files','🗂 문서 보관함'],['budget','💰 예산'],['flow','🗓 흐름도'],['logs','✏️ 한 줄 실적'],['plan','🎯 학급경영계획'],['self','📝 자기실적평가서']],write=document.getElementById('work-write'),fresh=ui.tab==='write'&&write.hidden;
- host.innerHTML=`<div class="file-tabs" role="tablist" aria-label="업무 메뉴">${tabs.map(([k,l])=>`<button type="button" class="file-tab ${ui.tab===k?'active':''}" role="tab" aria-selected="${ui.tab===k}" data-wk-tab="${k}">${l}</button>`).join('')}</div>
- <div class="ev-top">${ui.tab==='files'&&ui.scan||['flow','write','plan'].includes(ui.tab)?'':`<label>학년도 <select data-wk-year>${years().map(y=>`<option ${y===ui.year?'selected':''}>${y}</option>`).join('')}</select></label>`}<span class="ev-status" id="wk-status" role="status"></span></div>
- <div id="wk-body">${{jobs:()=>ui.jobId&&job(ui.jobId)?jobHtml(job(ui.jobId)):jobsHtml(),logs:logsHtml,files:()=>ui.scan?scanHtml():filesHtml(),budget:()=>root.TeskBudget.html(),flow:()=>root.TeskFlow.html(),self:selfHtml,write:()=>'',plan:()=>'<div id="cl-plan" class="ev-host"></div>'}[ui.tab]()}</div>`;
+ const tabs=[['jobs','📁 사업함'],['yearly','📌 매년 하는 일'],['write','📄 문서 쓰기'],['files','🗂 문서 보관함'],['budget','💰 예산'],['flow','🗓 흐름도'],['logs','✏️ 한 줄 실적']],sub={plan:'학급경영계획',self:'자기실적평가서'}[ui.tab]||'',at=sub?'yearly':ui.tab,write=document.getElementById('work-write'),fresh=ui.tab==='write'&&write.hidden;
+ host.innerHTML=`<div class="file-tabs" role="tablist" aria-label="업무 메뉴">${tabs.map(([k,l])=>`<button type="button" class="file-tab ${at===k?'active':''}" role="tab" aria-selected="${at===k}" data-wk-tab="${k}">${l}</button>`).join('')}</div>
+ <div class="ev-top">${sub?`<button type="button" class="btn btn-sm btn-secondary" data-wk-tab="yearly">← 매년 하는 일</button><b class="wk-sub">${sub}</b>`:''}${ui.tab==='files'&&ui.scan||['flow','write','plan'].includes(ui.tab)?'':`<label>학년도 <select data-wk-year>${years().map(y=>`<option ${y===ui.year?'selected':''}>${y}</option>`).join('')}</select></label>`}<span class="ev-status" id="wk-status" role="status"></span></div>
+ <div id="wk-body">${{jobs:()=>ui.jobId&&job(ui.jobId)?jobHtml(job(ui.jobId)):jobsHtml(),logs:logsHtml,files:()=>ui.scan?scanHtml():filesHtml(),budget:()=>root.TeskBudget.html(),flow:()=>root.TeskFlow.html(),yearly:()=>root.TeskYearly.html(),self:selfHtml,write:()=>'',plan:()=>'<div id="cl-plan" class="ev-host"></div>'}[ui.tab]()}</div>`;
  write.hidden=ui.tab!=='write';if(fresh)root.renderAiAssist();if(ui.tab==='plan')root.TeskClass.show('plan');
  bind();drawStatus();if(box&&top!=null)box.scrollTop=top;
 }
@@ -132,13 +134,14 @@ function filesHtml(){
  const list=q?W.search(all,q,{year:thisYear(),textOf:id=>texts.get(id)||'',jobTitle:id=>id?job(id)?.title||'':''}):all.filter(f=>f.year===ui.year).sort((a,b)=>b.date.localeCompare(a.date));
  return `<form class="wk-new" data-wk-form="find"><input name="q" type="search" value="${h(ui.q)}" placeholder="예: 작년 현장체험학습 품의" aria-label="문서 찾기"><button class="btn btn-secondary">찾기</button></form>
  <div class="ev-actions">${pickable?`<button type="button" class="btn btn-primary" data-wk-scan>업무 폴더 살펴보기</button><button type="button" class="ev-link" data-wk-scan="new">다른 폴더 고르기</button>`:''}<label class="btn btn-secondary ev-file">파일 올리기<input type="file" multiple data-wk-up aria-label="문서 올리기"></label></div>
- <p class="wk-dim">한글(HWP·HWPX), PDF, 엑셀, 워드 파일의 글을 읽어 찾을 수 있게 해요. 원본은 옮기거나 고치지 않아요. 글 내용과 650KB 이하 원본은 선생님 계정에 저장되고, 그보다 큰 파일은 그 컴퓨터에서만 열려요.</p>
+ <p class="wk-dim">한글, PDF, 엑셀, 워드 파일을 선생님 계정에 보관해서 어디서나 찾고 받을 수 있어요. 컴퓨터에 있는 원본은 고치지 않아요. HWPX는 큰 사진만 줄여 두고, 8MB가 넘으면 글만 보관해요.</p>
+ <label class="wk-chk"><input type="checkbox" data-wk-raw ${rawOn()?'checked':''}> 사진 원본 그대로 보관하기 (자리를 더 써요)</label>
  ${q?`<p class="ev-note">「${h(q)}」 ${list.length}개 <button type="button" class="ev-link" data-wk-clearq>찾기 끝내기</button></p>`:''}
  ${list.length?list.slice(0,150).map(fileHtml).join('')+(list.length>150?`<p class="wk-dim">${list.length}개 중 150개만 보여요. 찾기를 써 주세요.</p>`:''):q?empty('찾는 문서가 없어요','낱말을 줄이거나 다른 말로 찾아 보세요.'):empty(ui.year+'학년도 문서가 아직 없어요','업무 폴더를 한 번 골라 두면 새로 생긴 파일만 골라서 보여 드려요.')}`;
 }
 function fileHtml(f){
  const openNow=ui.open===f.id;
- return `<div class="ev-item wk-file"><div><b>${h(f.name)}</b><small>${[h(f.type),f.date?h(f.date):'날짜 모름',f.yearly&&'해마다 알림',f.jobId&&job(f.jobId)&&'사업: '+h(job(f.jobId).title)].filter(Boolean).join(' · ')}</small></div><span><button type="button" class="btn btn-sm btn-secondary" data-wk-view="${h(f.id)}">보기</button><button type="button" class="btn btn-sm btn-secondary" data-wk-open="${openNow?'':h(f.id)}" aria-expanded="${openNow}">고치기</button></span>
+ return `<div class="ev-item wk-file"><div><b>${h(f.name)}</b><small>${[h(f.type),f.date?h(f.date):'날짜 모름',f.yearly&&'해마다 알림',f.kept?(f.slim&&f.kept<f.size?kb(f.size)+' → '+kb(f.kept):kb(f.kept)):f.kept===0&&f.size?'글만 보관':'',f.jobId&&job(f.jobId)&&'사업: '+h(job(f.jobId).title)].filter(Boolean).join(' · ')}</small></div><span><button type="button" class="btn btn-sm btn-secondary" data-wk-view="${h(f.id)}">보기</button><button type="button" class="btn btn-sm btn-secondary" data-wk-open="${openNow?'':h(f.id)}" aria-expanded="${openNow}">고치기</button></span>
  ${openNow?`<div class="wk-fedit" data-wk-fedit="${h(f.id)}"><div class="ev-grid"><label>종류<select data-f="type">${options(W.TYPE_NAMES,f.type)}</select></label><label>학년도<input type="number" min="2000" max="2100" data-f="year" value="${f.year}"></label><label>쓴 날<input type="date" data-f="date" value="${h(f.date)}"></label></div><label class="wk-chk"><input type="checkbox" data-f="yearly" ${f.yearly?'checked':''}> 내년 이맘때 다시 알리기</label><button type="button" class="ev-link danger" data-wk-delfile="${h(f.id)}">보관함에서 빼기</button></div>`:''}</div>`;
 }
 function scanHtml(){
@@ -150,9 +153,10 @@ function scanHtml(){
 }
 /* 찾은 파일을 하나씩 읽어 연도와 종류를 나눈다. 이미 넣은 것은 건너뛰고, 고친 것은 같은 자리에 새로 넣는다 */
 async function readAll(found,{jobId='',more=false,quiet=false}={}){
- const have=allFiles(),moved=W.movedFiles(found),seen=new Set(),todo=[];
- found.forEach(x=>{const k=x.name+'|'+x.size;if(seen.has(k))return;seen.add(k);const same=have.find(f=>f.path===x.path)||have.find(f=>f.name===x.name&&f.size===x.size);if(same&&same.size===x.size&&(same.mt===x.mt||same.path!==x.path))return;todo.push({...x,id:same?.id||''});});
- if(!todo.length){ui.scan=null;render();return showToast(found.length?'새로 생기거나 고친 문서가 없어요.':'읽을 수 있는 문서가 없어요.');}
+ const have=allFiles(),moved=W.movedFiles(found),seen=new Set(),todo=[],late=[];
+ found.forEach(x=>{const k=x.name+'|'+x.size;if(seen.has(k))return;seen.add(k);const same=have.find(f=>f.path===x.path)||have.find(f=>f.name===x.name&&f.size===x.size);if(same&&same.size===x.size&&(same.mt===x.mt||same.path!==x.path)){if(same.kept===undefined&&same.size>OLD_KEEP)late.push([same,x]);return;}todo.push({...x,id:same?.id||''});});
+ for(const [f,x] of late){try{const t=texts.get(f.id)??(await WorkFiles.read(x.file)).text;editFile(f.id,await files.keep(f.id,{name:f.name,text:t,file:x.file,raw:rawOn()}));}catch(e){console.warn('큰 문서를 보관하지 못했어요',e);}}   // 예전에는 650KB 가 넘으면 글만 올렸다
+ if(!todo.length){ui.scan=null;render();return showToast(late.length?'새 문서는 없고, 전에 글만 보관했던 큰 문서 '+late.length+'개의 파일도 보관했어요.':found.length?'새로 생기거나 고친 문서가 없어요.':'읽을 수 있는 문서가 없어요.');}
  const run=ui.scan={busy:'읽는 중…',list:[]};
  for(const x of todo){
   if(ui.scan!==run)return;run.busy=`${run.list.length+1}/${todo.length}개 읽는 중…`;if(run.list.length%3===0)render();
@@ -166,9 +170,9 @@ async function readAll(found,{jobId='',more=false,quiet=false}={}){
 }
 async function putScan(){
  const s=ui.scan,list=s.list.filter(x=>x.on);ui.scan={busy:list.length+'개 넣는 중…',list:[]};render();let bad=0;
- for(const x of list){const id=x.id||W.uid('f');
-  try{await files.keep(id,{name:x.name,text:x.text,file:x.file});}catch(e){bad++;console.warn('글을 이 기기에 두지 못했어요',e);}
-  saveFile(id,{name:x.name,path:x.path,size:x.size,mt:x.mt,date:x.date||'',year:Number(x.year)||thisYear(),type:x.type,topic:W.topicOf(x.name,x.type),yearly:!!x.yearly,jobId:x.jobId||'',head:String(x.text||'').replace(/\s+/g,' ').slice(0,120)});
+ for(const x of list){const id=x.id||W.uid('f');let k={};
+  try{k=await files.keep(id,{name:x.name,text:x.text,file:x.file,raw:rawOn()})||{};}catch(e){bad++;console.warn('글을 이 기기에 두지 못했어요',e);}
+  saveFile(id,{name:x.name,path:x.path,size:x.size,mt:x.mt,date:x.date||'',year:Number(x.year)||thisYear(),type:x.type,topic:W.topicOf(x.name,x.type),yearly:!!x.yearly,jobId:x.jobId||'',...k,head:String(x.text||'').replace(/\s+/g,' ').slice(0,120)});
   texts.set(id,x.text||'');}
  ui.scan=null;render();showToast('문서 '+list.length+'개를 넣었어요.'+(bad?' '+bad+'개는 글 내용을 저장하지 못했어요.':''));
 }
@@ -181,11 +185,11 @@ async function view(id){
  const f=file(id);if(!f)return;ui.view=document.activeElement;let t=texts.get(id);
  if(t==null){try{t=await files.text(id)??await files.fetchText(id);}catch(_e){t=null;}if(t!=null)texts.set(id,t);}
  closeView(false);const el=document.createElement('div');el.id='wk-view';
- el.innerHTML=`<div class="ev-dim" data-x></div><div class="ev-sheet wk-sheet" role="dialog" aria-modal="true" aria-label="${h(f.name)}"><header><h3>${h(f.name)}</h3><button type="button" class="ev-nav" data-x aria-label="닫기">✕</button></header><pre tabindex="0">${t?h(t):'이 기기에서 볼 수 있는 글이 없어요. 원본을 받아 확인해 주세요.'}</pre><div class="ev-actions"><button type="button" class="btn btn-primary" data-dl>${f.made?'한글 파일로 받기':'원본 받기'}</button>${t?'<button type="button" class="btn btn-secondary" data-cp>글 복사</button>':''}</div></div>`;
+ el.innerHTML=`<div class="ev-dim" data-x></div><div class="ev-sheet wk-sheet" role="dialog" aria-modal="true" aria-label="${h(f.name)}"><header><h3>${h(f.name)}</h3><button type="button" class="ev-nav" data-x aria-label="닫기">✕</button></header><pre tabindex="0">${t?h(t):'이 기기에서 볼 수 있는 글이 없어요. 원본을 받아 확인해 주세요.'}</pre><div class="ev-actions"><button type="button" class="btn btn-primary" data-dl>${f.made?'한글 파일로 받기':/\.hwpx$/i.test(f.name)?'HWPX로 받기':'원본 받기'}</button>${t?'<button type="button" class="btn btn-secondary" data-cp>글 복사</button>':''}</div></div>`;
  (host||document.body).append(el);el.querySelector('.ev-nav').focus();
  el.onclick=async e=>{e.stopPropagation();const b=e.target.closest('[data-x],[data-dl],[data-cp]');if(!b)return;if('x' in b.dataset)return closeView();if('cp' in b.dataset)return copy(t);
   if(f.made){try{save(await _createPlainHwpxBlob(t||'',f.name),f.name+'.hwpx');}catch(e){showToast('한글 파일을 만들지 못했어요: '+e.message);}return;}
-  b.disabled=true;const o=await files.original(id,f).catch(()=>null);b.disabled=false;b.focus();if(!o)return showToast('원본은 처음 넣은 컴퓨터의 업무 폴더에 있어요: '+f.path);save(o,f.name);};
+  b.disabled=true;const o=await files.original(id,f).catch(()=>null);b.disabled=false;b.focus();if(!o)return showToast('원본은 처음 넣은 컴퓨터의 업무 폴더에 있어요: '+f.path);save(o,f.name);if(o.slim)showToast('사진 '+o.slim+'장의 크기만 줄인 HWPX예요. 글과 표, 모양은 그대로예요.');};
  el.onkeydown=e=>{if(e.key==='Escape')closeView();};
 }
 function closeView(back=true){document.getElementById('wk-view')?.remove();if(back)ui.view?.focus?.();}
@@ -265,14 +269,15 @@ const FORM={
  editlog:d=>{const old=ui.year,l={date:d.date,kind:d.kind,sec:d.sec,hours:Number(d.hours)||0,count:Number(d.count)||0,text:d.text.trim()};if(W.schoolYear(l.date)!==old)put('logs-'+old,'logs',{[ui.editLog]:{del:true}},old);saveLog(ui.editLog,l);ui.editLog='';render();},
  find:d=>{ui.q=d.q;render();}
 };
-const mods=()=>[root.TeskBudget,root.TeskDocs,root.TeskFlow].filter(Boolean);
+const mods=()=>[root.TeskBudget,root.TeskDocs,root.TeskFlow,root.TeskYearly].filter(Boolean);
 function bind(){
  host.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled||!host.contains(b))return;const c=Object.assign({},CLICK,...mods().map(m=>m.CLICK)),k=Object.keys(b.dataset).find(x=>c[x]);if(k){ev.preventDefault();c[k](b.dataset[k]);}};
  host.onsubmit=ev=>{ev.preventDefault();const f=ev.target;Object.assign({},FORM,...mods().map(m=>m.FORM))[f.dataset.wkForm]?.(Object.fromEntries(new FormData(f)),f);};
  host.oninput=ev=>{if('wkLog' in ev.target.dataset){ui.log=ev.target.value;document.getElementById('wk-logp').innerHTML=logPreview();}mods().forEach(m=>m.input(ev.target));};
  host.onchange=ev=>{const x=ev.target,d=x.dataset,v=x.type==='checkbox'?x.checked:x.value;
   if(mods().some(m=>m.change(x)))return;
-  if('wkYear' in d){root.TeskBudget?.reset();ui.year=Number(v);ui.jobId='';ui.editLog='';render();}
+  if('wkRaw' in d){v?localStorage.setItem(RAW,'1'):localStorage.removeItem(RAW);showToast(v?'이제 넣는 문서는 사진을 줄이지 않아요.':'이제 넣는 HWPX는 큰 사진을 줄여 보관해요.');}
+  else if('wkYear' in d){root.TeskBudget?.reset();ui.year=Number(v);ui.jobId='';ui.editLog='';render();}
   else if('wkUp' in d){const l=files.fromInput(x.files);x.value='';if(l.length)readAll(l,{jobId:d.wkUp,quiet:!!d.wkUp});else showToast('한글, PDF, 엑셀, 워드 파일을 올려 주세요.');}
   else if('wkSelfup' in d){const l=[...x.files];x.value='';if(l.length)makeSelf(l);}
   else if('wkAttach' in d){if(v){editFile(v,{jobId:ui.jobId});render();}}
@@ -289,10 +294,10 @@ function show(tab){mods().forEach(m=>m.reset());ui.tab=tab||'jobs';ui.jobId='';u
 /* 「문서 쓰기」 탭. 사업이나 예산에서 이어 쓸 때도 오므로 그쪽 상태를 지우지 않는다 */
 function write(){ui.tab='write';ui.scan=null;root.goPage('work');}
 /* 예산 장부(tesk-budget.js)가 같은 저장 자리를 쓴다 */
-async function addFile({id,name,text,file=null,type,date,jobId='',made=''}){
+async function addFile({id,name,text,file=null,type,date,jobId='',made='',yid=''}){
  const old=id&&allFiles().find(f=>f.id===id),fid=id||W.uid('f'),i=W.fileInfo({name,text,modified:date}),kind=type||i.type;
- try{await files.keep(fid,{name,text,file});}catch(e){console.warn('글을 이 기기에 두지 못했어요',e);}
- saveFile(fid,{...(old?strip(old):{}),name,path:name,size:file?.size||0,mt:file?.lastModified||0,date,year:W.schoolYear(date),type:kind,topic:W.topicOf(name,kind),yearly:W.yearly(kind),jobId,made,head:String(text||'').replace(/\s+/g,' ').slice(0,120)});
+ let k={};try{const r=await files.keep(fid,{name,text,file,raw:rawOn()});if(file)k=r||{};}catch(e){console.warn('글을 이 기기에 두지 못했어요',e);}
+ saveFile(fid,{...(old?strip(old):{}),name,path:name,size:file?.size||0,mt:file?.lastModified||0,date,year:W.schoolYear(date),type:kind,topic:W.topicOf(name,kind),yearly:W.yearly(kind),jobId,made,...k,...(yid?{yid}:{}),head:String(text||'').replace(/\s+/g,' ').slice(0,120)});
  texts.set(fid,text||'');return fid;
 }
 function openJob(id){const j=job(id);if(!j)return show('jobs');mods().forEach(m=>m.reset());ui.tab='jobs';ui.scan=null;ui.jobId=id;ui.year=jobYear(j);root.goPage('work');}
@@ -302,6 +307,6 @@ function calendar(){
  try{jobs().filter(j=>!j.doneAt).forEach(j=>{const l=(j.tasks||[]).filter(t=>!t.done&&t.due);l.forEach(t=>add(t.due,j.title+' · '+t.t,j.id));if(j.due&&!l.some(t=>t.due===j.due))add(j.due,j.title+' · 마감',j.id);});}catch(_e){}
  return out;
 }
-const api={ui,rows,put,render,jobs,today,saveJob,editJob,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db(),years:()=>db().list('flow').map(d=>d.year)};
+const api={ui,rows,put,render,jobs,today,saveJob,editJob,saveLog,logs,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db(),years:()=>db().list('flow').map(d=>d.year)};
 root.TeskWork={api,openJob,calendar,open,show,write,render,homeRows,store:db,files:()=>{db();return files;}};
 })(window);

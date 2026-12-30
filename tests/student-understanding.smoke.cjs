@@ -1,5 +1,5 @@
 // 교사 화면: 관찰 기록 탭(엑셀 불러오기 → 누가기록 연동) · 마음거리 · AI 학생 이해 결과지 · 학급 결과지 · 자리배치
-const {chromium}=require('playwright');const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright');const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),PORT=process.env.PORT||8765;
 const JSZip=require('jszip');
 async function xlsx(rows){
  const zip=new JSZip(),strings=[];
@@ -16,7 +16,7 @@ async function xlsx(rows){
  try{
   const page=await browser.newPage({viewport:{width:1365,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-  await page.goto('http://127.0.0.1:8765/_teacher_ui_preview.html');const f=await page.locator('iframe').elementHandle().then(x=>x.contentFrame());
+  await page.goto('http://127.0.0.1:'+PORT+'/_teacher_ui_preview.html');const f=await page.locator('iframe').elementHandle().then(x=>x.contentFrame());
   await f.waitForFunction(()=>window.TeskUnderstanding&&window.TeskObservations&&window.PeerTeacher);
   await f.evaluate(()=>{
    students=[{num:1,name:'김하늘'},{num:2,name:'박다온'},{num:3,name:'이서준'},{num:4,name:'정수아'},{num:5,name:'최지우'},{num:6,name:'한도윤'}];
@@ -72,7 +72,7 @@ async function xlsx(rows){
   await f.locator('#obs-form input[name=action]').fill('두 학생과 각각 대화함');await f.locator('#obs-form [type=submit]').click();
   await f.waitForFunction(()=>records[1].notes.some(n=>n.obsId&&n.text.includes('조치: 두 학생과 각각 대화함')));
   // 4. 친구 관계 분석 탭: 관계 지도에 관찰 열, 마음거리 섹션, 학부모 결과지 없음
-  await f.evaluate(()=>{goPage('friends');PeerTeacher.select(1);});
+  await f.evaluate(()=>{goPage('friends');PeerTeacher.select(1);});await f.locator('.tf-more>summary').click();
   await f.locator('#friend-focus-detail .su-dist').waitFor();
   const detail=await f.locator('#friend-focus-detail').innerText();
   assert.match(detail,/교사 관찰/);assert.match(detail,/마음거리 검사/);assert.doesNotMatch(detail,/학부모 상담 결과지/);
@@ -94,7 +94,7 @@ async function xlsx(rows){
   assert.doesNotMatch(printed,/이서준|박다온|친구 B/,'학부모용에는 다른 학생 이름 없음');assert.match(printed,/한 친구와 다툼/);
   await f.evaluate(()=>TeskUnderstanding.closeReport());
   // 6. 학급 결과지
-  await f.locator('#su-class [data-su-class-gen]').click();await f.locator('#su-class .su-summary').waitFor();
+  await f.evaluate(()=>TeskFriends.go(0,'ai'));await f.locator('#su-class [data-su-class-gen]').click();await f.locator('#su-class .su-summary').waitFor();
   assert.match(await f.locator('#su-class').innerText(),/김하늘과 이서준 사이 갈등/);
   await f.locator('#su-class').screenshot({path:path.join(out,'5-class.png')});
   // 7. 자리배치: 갈등 쌍은 짝이 아님

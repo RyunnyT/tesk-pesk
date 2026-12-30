@@ -46,7 +46,7 @@
   await root.PeerRelationsUI?.loadRatings?.();
   const roundId=currentRound(),analysis=analyzeFriends(roundId);
   let survey=null,reflection=null,surveyMeta=null;
-  if(analysis){
+  if(analysis&&analysis.responseCount!==0&&analysis.rows?.length){
    const res=root.PeerRelationsUI.result(analysis),s=res.students.get(num);
    if(s){
     survey={roundLabel:analysis.roundLabel,respondents:res.reporters,classSize:res.classSize,submitted:s.submitted,
@@ -56,13 +56,15 @@
     surveyMeta={roundLabel:analysis.roundLabel,respondents:res.reporters,classSize:res.classSize,status:s.status};
    }
    const row=analysis.rows.find(r=>Number(r.studentNum)===num);
-   if(row&&PeerSurvey.hasReflection(row.reflection)){
+   if(row&&(PeerSurvey.hasReflection(row.reflection)||Object.keys(row.why||{}).length||Object.keys(row.trouble||{}).length)){
     const r=PeerSurvey.reflection(row.reflection),items=[];
     PeerSurvey.scales.filter(q=>!q.legacy||r[q.key]!=null).forEach(q=>items.push({label:q.label,value:r.notApplicable.includes(q.key)?'그런 상황이 없었어요':r[q.key]==null?'미응답':PeerSurvey.frequency[r[q.key]-1]}));
-    items.push({label:'혼자 있었던 이유',value:r.solitude||'미응답'},{label:'도움이 필요한 상황',value:r.contexts.join(', ')||'미응답'});
+    if(r.solitude)items.push({label:'혼자 있었던 이유',value:r.solitude});if(r.contexts.length)items.push({label:'도움이 필요한 상황',value:r.contexts.join(', ')});
     PeerSurvey.texts.forEach(q=>items.push({label:q.label,value:r[q.key]||'미응답'}));
     items.push({label:'원하는 도움',value:r.request||'미응답'});
-    reflection={items,raw:r};
+    Object.entries(row.why||{}).forEach(([k,t])=>items.push({label:R().LABEL[k]+' 친구를 고른 까닭',value:t}));
+    Object.entries(row.trouble||{}).forEach(([n,t])=>items.push({label:'불편한 일이 있었던 친구 · '+nameOf(n),value:PeerSurvey.troubleText(t)}));
+    reflection={items,raw:r,notes:Object.values(row.trouble||{}).map(t=>t.note).join(' ')};
    }
   }
   const dres=distanceFor(roundId),dst=dres.students.get(num);
@@ -73,7 +75,7 @@
   const observations=root.TeskObservations.summary(num);
   // 안전 신호: 관찰 기록과 학생 본인 서술 모두에서 찾습니다
   const flags=[...root.TeskObservations.flagsFor(num)];
-  if(reflection)OC().FLAGS.forEach(f=>{if(!flags.some(x=>x.key===f.key)&&PeerSurvey.texts.some(q=>f.re.test(reflection.raw[q.key]||'')))flags.push({...f,label:f.label+' (학생 서술)'});});
+  if(reflection)OC().FLAGS.forEach(f=>{if(!flags.some(x=>x.key===f.key)&&(PeerSurvey.texts.some(q=>f.re.test(reflection.raw[q.key]||''))||f.re.test(reflection.notes)))flags.push({...f,label:f.label+' (학생 서술)'});});
   const grade=typeof RecordCheck!=='undefined'?RecordCheck.gradeFromClassName(root.settings?.className):null;
   return {student,roundId,surveyMeta,input:{student:{num,name:student.name},roster:roster(),grade:grade?grade+'학년':null,survey,reflection,distance,rating,observations,flags}};
  }
@@ -203,7 +205,7 @@
  function gatherClass(analysis){
   const roundId=analysis?.roundId||currentRound();
   let survey=null;
-  if(analysis){
+  if(analysis&&analysis.responseCount!==0&&analysis.rows?.length){
    const res=root.PeerRelationsUI.result(analysis),list=[...res.students.values()];
    const watch=list.filter(s=>['neglected','rejected'].includes(s.status)||s.isolated).map(s=>({num:s.num,why:s.isolated?'서로 친한 친구·받은 긍정 지명 없음':stripType(R().STATUS[s.status].teacher)}));
    survey={roundLabel:analysis.roundLabel,respondents:res.reporters,classSize:res.classSize,groups:res.groups,watch};
@@ -215,7 +217,8 @@
   const repeatStudents=roster().filter(s=>root.TeskObservations.summary(s.num).repeated).map(s=>Number(s.num));
   const observations=all.length?{count:all.length,byType,pairs:root.TeskObservations.pairs(),repeatStudents}:null;
   const flags=[];roster().forEach(s=>root.TeskObservations.flagsFor(s.num).forEach(f=>flags.push({num:Number(s.num),label:f.label,action:f.action})));
-  return {roundId,input:{roster:roster(),survey,distance,observations,flags}};
+  const answers=root.PeerAnswers.collect(getFriendSurveyRows(roundId),students);
+  return {roundId,input:{roster:roster(),survey,distance,observations,answers,flags}};
  }
  function classOverview(g){
   const i=g.input,parts=[];
@@ -236,6 +239,7 @@
   const ul=(rows,k)=>'<ul>'+rows.map(x=>'<li>'+E(x[k])+'</li>').join('')+'</ul>';
   return (r.summary?'<section class="su-sec su-summary"><h4>우리 반은 지금</h4><p>'+E(r.summary.text)+'</p></section>':'')
    +(r.patterns.length?'<section class="su-sec"><h4>관계의 흐름</h4>'+ul(r.patterns,'text')+'</section>':'')
+   +(r.voices.length?'<section class="su-sec"><h4>아이들이 쓴 글에서</h4>'+ul(r.voices,'text')+'</section>':'')
    +(r.students.length?'<section class="su-sec"><h4>관심이 필요한 학생</h4>'+r.students.map(x=>'<div class="su-talk"><b>'+E(x.student)+'</b><p>'+E(x.text)+'</p></div>').join('')+'</section>':'')
    +(r.classroom.length?'<section class="su-sec"><h4>학급 운영 제안</h4>'+ul(r.classroom,'action')+'</section>':'')
    +(r.watch.length?'<section class="su-sec"><h4>다음에 확인할 것</h4>'+ul(r.watch,'text')+'</section>':'');
@@ -250,19 +254,15 @@
    +'<p class="su-disclaimer">교실 설문·교사 관찰을 바탕으로 한 학급 운영 참고 자료이며 진단이 아닙니다.</p></section>';
  }
  function mountClass(analysis){
-  const host=document.getElementById('friends-content');if(!host||(analysis&&analysis.roundId==='all'))return;
-  let box=document.getElementById('su-class');
-  if(!box){box=document.createElement('section');box.id='su-class';box.className='card peer-analysis su-class';
-   const anchor=document.getElementById('peer-class-ai')||document.getElementById('peer-class-portfolio');if(anchor)anchor.before(box);else host.append(box);}
+  const box=document.getElementById('su-class');if(!box)return;
   const g=gatherClass(analysis),packet=SU().buildClass(g.input),sig=JSON.stringify(SU().classPrompt(packet)),saved=classResults.get(g.roundId);
   const state=saved&&saved.sig===sig?saved:null,hasData=!!(g.input.survey||g.input.distance||g.input.observations);
-  box.innerHTML='<div class="card-title">✨ AI 학급 결과지 · 우리 반 관계 한눈에</div><p>또래 설문·마음거리·교사 관찰을 모아 우리 반 관계의 흐름과 운영 방법을 정리해요. 학생 이름은 가린 채 AI에 보내요.</p>'
-   +classOverview(g)
-   +'<div class="su-toolbar"><button type="button" class="btn btn-gold" data-su-class-gen '+(classBusy||!hasData?'disabled':'')+'>'+(classBusy?'우리 반을 읽는 중…':state?'✨ 다시 만들기':'✨ AI 학급 결과지 만들기')+'</button>'
+  box.innerHTML='<h4>우리 반 분석</h4><p>조사에서 고른 친구와 직접 쓴 글, 마음거리, 선생님 관찰 기록을 AI가 함께 읽고 우리 반의 흐름, 먼저 살필 아이, 해 볼 일을 정리해요. 아이 이름은 가리고 보내요.</p>'
+   +'<div class="su-toolbar"><button type="button" class="btn btn-gold" data-su-class-gen '+(classBusy||!hasData?'disabled':'')+'>'+(classBusy?'우리 반을 읽는 중…':state?'다시 분석하기':'분석하기')+'</button>'
    +(state?'<button type="button" class="btn btn-secondary" data-su-class-print>🖨️ 인쇄</button>':'')+'</div>'
-   +(state?'<div class="su-paper">'+classAiHtml(state.result)+classSources(state.packet,g)+'</div>':'');
+   +(saved&&!state?'<p class="peer-muted">그 뒤로 답이나 기록이 바뀌었어요. 다시 분석해 주세요.</p>':'')+(state?'<div class="su-paper">'+classAiHtml(state.result)+classSources(state.packet,g)+'</div>':'');
   box.querySelector('[data-su-class-gen]').onclick=()=>generateClass(analysis);
-  box.querySelector('[data-su-class-print]')?.addEventListener('click',()=>printHtml((root.settings?.className||'우리 반')+' 학급 결과지','<header class="su-head"><div><small>학급 결과지 · 교사용</small><h3>'+E(root.settings?.className||'우리 반')+'</h3></div><span>'+E(new Date().toLocaleDateString('ko-KR'))+'</span></header>'+classOverview(g)+classAiHtml(state.result)+classSources(state.packet,g)));
+  box.querySelector('[data-su-class-print]')?.addEventListener('click',()=>printHtml((root.settings?.className||'우리 반')+' 친구 관계 분석','<header class="su-head"><div><small>친구 관계 분석 · 교사용</small><h3>'+E(root.settings?.className||'우리 반')+'</h3></div><span>'+E(new Date().toLocaleDateString('ko-KR'))+'</span></header>'+classOverview(g)+classAiHtml(state.result)+classSources(state.packet,g)));
  }
  async function generateClass(analysis){
   if(classBusy)return;classBusy=true;mountClass(analysis);
@@ -271,9 +271,9 @@
    const m=aiMasker(null),{_aliases:al,...rest}=packet,mp={...m.maskDeep(rest),...(al?{_aliases:al}:{})};
    const raw=await callTeachAI(SU().classPrompt(mp),{temperature:0.25,maxTokens:8000,allowPartial:false,continueOnLength:false,privacy:m});
    const r=m.unmaskDeep(SU().restoreClass(SU().validateClass(raw,mp),packet,roster()));
-   classResults.set(g.roundId,{sig,packet,result:r});showToast('학급 결과지를 만들었어요.');
-  }catch(err){showToast('학급 결과지를 만들지 못했어요: '+err.message);}
-  finally{classBusy=false;if(document.getElementById('su-class'))mountClass(analysisNow());}
+   classResults.set(g.roundId,{sig,packet,result:r});showToast('우리 반 분석을 만들었어요.');
+  }catch(err){showToast('우리 반 분석을 만들지 못했어요: '+err.message);}
+  finally{classBusy=false;mountClass(analysisNow());}
  }
  const analysisNow=()=>{try{return analyzeFriends();}catch(_){return null;}};
 

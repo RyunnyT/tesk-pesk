@@ -1,13 +1,13 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),PORT=process.env.PORT||8765;
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1365,height:1000},reducedMotion:'reduce'}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-  await page.goto('http://127.0.0.1:8765/_teacher_ui_preview.html');
+  await page.goto('http://127.0.0.1:'+PORT+'/_teacher_ui_preview.html');
   const f=await page.locator('iframe').elementHandle().then(x=>x.contentFrame());
-  await f.waitForFunction(()=>window.TeskWritingReview&&window.PeerClassUI&&peskWritingsAll.length>=5);
+  await f.waitForFunction(()=>window.TeskWritingReview&&window.TeskFriends&&peskWritingsAll.length>=5);
   await f.evaluate(()=>{
    peskWritingsAll=[{...peskWritingsAll[0],readAt:'2026-09-01',feedback:'지난 피드백',revision:2,needsRevisionReview:true}];
    writingStore=()=>({update:async(id,fn)=>fn({...peskWritingsAll.find(w=>w.id===id)}),history:async()=>[]});
@@ -32,40 +32,27 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    const row=(n,play)=>({studentNum:n,roundId:'r2',schemaVersion:3,timeframe:'최근 2주',nominationLimits:{play:3},play,study:[],support:[],reflection:{belonging:2,request:'선생님과 따로 이야기하고 싶어요',hardMoment:'<img src=x onerror=alert(1)>'}});
    peskSurveyAll={a:row(1,[2]),b:row(2,[1])};
    _fsDoc=(_, ...parts)=>parts.join('/');_fsCollection=_fsDoc;_fsGetDocs=async()=>({docs:[]});
-   window.reply={version:1,overview:[{evidenceIds:['domain.play'],interpretation:'함께 노는 관계에서 편안한 순간을 확인해요.',question:'언제 편안하게 참여할 수 있나요?'}],strengths:[],priorities:[],plan:[{evidenceIds:['needs.request'],action:'이번 주 담임이 개별 대화를 제안하고 학생이 선택하게 해요.',purpose:'학생이 원하는 도움을 확인해요.',followUp:'다음 주 같은 장면의 경험을 다시 물어 조정해요.'}],limitations:[{evidenceIds:['meta.conditions'],reason:'관찰 자료가 포함되지 않았어요.'}]};
-   window.originalAI=callTeachAI;window.calls=0;
-   callTeachAI=async(prompt,opts)=>{calls++;window.opts=opts;return new Promise(resolve=>window.finish=()=>resolve(JSON.stringify(reply)));};
+   window.reply={summary:{text:'서로 고른 친구가 있어요.',evidenceIds:['self.belonging']},patterns:[],voices:[{text:'어려운 때를 글로 알려 주었어요.',evidenceIds:['voice.0']}],students:[],classroom:[{action:'원하는 아이와 따로 이야기해요.',evidenceIds:['class.request']}],watch:[]};
+   window.calls=0;callTeachAI=async()=>{calls++;return new Promise(resolve=>window.finish=()=>resolve(JSON.stringify(reply)));};
    goPage('friends');
   });
-  assert.equal(await f.locator('#peer-class-ai img').count(),0);
-  await f.locator('[data-class-generate]').click();assert.equal(await f.locator('[data-class-generate]').isDisabled(),true);
-  await f.evaluate(async()=>{await PeerClassUI.generate();finish();});
-  await f.locator('[data-class-result]').waitFor();assert.equal(await f.evaluate(()=>calls),1);
-  assert.equal(await f.evaluate(()=>opts.thinkingBudget),4096);assert.equal(await f.evaluate(()=>opts.maxTokens),16384);
-  // Exercise the real Gemini adapter with a fake network response, never real student data or credentials.
-  const config=await f.evaluate(async()=>{
-   settings.aiNotice={version:1,at:'2026-11-17'};   // 처음 한 번 뜨는 AI 안내는 이미 본 것으로
-   _getApiCreds=()=>({provider:'gemini-2.5-flash',key:'fictional-test-key'});
-   _fetchJsonWithRetry=async(url,options)=>{window.requestBody=JSON.parse(options.body);return {candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'not output'},{text:JSON.stringify(reply)}]}}]};};
-   const raw=await originalAI('가상 학급',opts);if(raw.includes('not output'))throw Error('thought leaked');
-   return requestBody.generationConfig;
-  });
-  assert.equal(config.responseMimeType,'application/json');assert.equal(config.thinkingConfig.thinkingBudget,4096);assert.ok(config.responseSchema.properties.plan);
-  await f.evaluate(()=>{window.printed='';window.open=()=>({document:{write:s=>printed=s,close(){}}});PeerClassUI.print();});
-  assert.match(await f.evaluate(()=>printed),/학급 전체 친구 관계 분석/);
-  await f.evaluate(()=>{peskSurveyAll.a.reflection.belonging=4;renderFriends();});
-  assert.equal(await f.locator('[data-class-result]').count(),0);assert.equal(await f.locator('[data-class-print]').isDisabled(),true);
-  await f.locator('[data-class-generate]').click();
-  await f.evaluate(()=>{peskSurveyAll.b.reflection.belonging=4;finish();});
-  await f.waitForFunction(()=>!document.querySelector('[data-class-generate]').disabled);
-  assert.equal(await f.locator('[data-class-result]').count(),0);assert.match(await f.locator('[data-class-status]').innerText(),/바뀌었어요/);
-  await f.evaluate(()=>{callTeachAI=async()=>'{"bad":true}';});await f.locator('[data-class-generate]').click();
-  await f.waitForFunction(()=>!document.querySelector('[data-class-generate]').disabled);assert.match(await f.locator('[data-class-status]').innerText(),/형식/);
-  await f.evaluate(()=>{callTeachAI=async()=>JSON.stringify(reply);});await f.locator('[data-class-generate]').click();await f.locator('[data-class-result]').waitFor();
-  fs.mkdirSync('output/peer-class',{recursive:true});await f.locator('#peer-class-ai').scrollIntoViewIfNeeded();await page.screenshot({path:'output/peer-class/desktop.png'});
+  // 우리 반 분석은 한 곳. 옛 분석 칸은 남아 있지 않다
+  assert.equal(await f.locator('#peer-class-ai,#peer-class-portfolio').count(),0);assert.equal(await f.locator('#friends-content img').count(),0);
+  await f.locator('[data-tf-panel=ai]').click();const gen=f.locator('[data-su-class-gen]'),paper=f.locator('#su-class .su-paper');assert.equal(await f.evaluate(()=>calls),0);
+  await gen.click();assert.equal(await gen.isDisabled(),true);
+  await f.evaluate(async()=>{await TeskUnderstanding.generateClass(analyzeFriends());finish();});await paper.waitFor();assert.equal(await f.evaluate(()=>calls),1);
+  assert.match(await paper.innerText(),/아이들이 쓴 글에서/);assert.equal(await f.locator('#su-class img').count(),0);
+  await f.evaluate(()=>{window.printed='';window.open=()=>({document:{write:s=>printed=s,close(){}}});document.querySelector('[data-su-class-print]').click();});assert.match(await f.evaluate(()=>printed),/친구 관계 분석/);
+  // 답이 바뀌면 옛 결과를 숨기고 알린다. 만드는 사이에 바뀐 것도 같다
+  await f.evaluate(()=>{peskSurveyAll.a.reflection.belonging=4;renderFriends();});assert.equal(await paper.count(),0);assert.match(await f.locator('#su-class').innerText(),/바뀌었어요/);
+  await gen.click();await f.evaluate(()=>{peskSurveyAll.b.reflection.belonging=4;finish();});await f.waitForFunction(()=>!document.querySelector('[data-su-class-gen]').disabled);
+  assert.equal(await paper.count(),0);assert.match(await f.locator('#su-class').innerText(),/바뀌었어요/);
+  // 잘못된 답은 받지 않고, 다시 하면 된다
+  await f.evaluate(()=>{callTeachAI=async()=>'{"bad":true}';});await gen.click();await f.waitForFunction(()=>!document.querySelector('[data-su-class-gen]').disabled);assert.match(await f.locator('#toast').innerText(),/만들지 못했어요/);assert.equal(await paper.count(),0);
+  await f.evaluate(()=>{callTeachAI=async()=>JSON.stringify(reply);});await gen.click();await paper.waitFor();
+  fs.mkdirSync('output/peer-class',{recursive:true});await page.screenshot({path:'output/peer-class/desktop.png'});
   await page.setViewportSize({width:390,height:844});assert.ok(await f.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:'output/peer-class/mobile.png'});
-  await f.evaluate(()=>selectFriendRound('all'));assert.equal(await f.locator('#peer-class-ai').count(),0);
-  await f.evaluate(()=>selectFriendRound('empty'));assert.equal(await f.locator('[data-class-generate]').isDisabled(),true);
-  assert.deepEqual(errors,[]);console.log('PASS: revision confirmation, unseen edit guard, class AI contract, Gemini adapter, duplicate guard, stale results/requests, failure/retry, print, mobile, empty round');
+  await f.evaluate(()=>selectFriendRound('empty'));assert.equal(await gen.isDisabled(),true);
+  assert.deepEqual(errors,[]);console.log('PASS: revision confirmation, unseen edit guard, one class analysis, duplicate guard, stale results/requests, failure/retry, print, mobile, empty round');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

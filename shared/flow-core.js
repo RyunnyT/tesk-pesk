@@ -41,6 +41,7 @@ const GROUP_NAMES={grade:'우리 학년이 하는 일',...Object.fromEntries(GRO
 const YEARLY=[
  {id:'self',name:'자기실적평가서',g:'all',re:/자기실적/,ask:true},
  {id:'point',name:'학교폭력 예방 기여교원 가산점',g:'all',re:/가산점/,ask:false},
+ {id:'award',name:'유공교원 표창',g:'all',re:/^(?!.*(학생|어린이|학부모)).*(공적(조서|요약서)|유공교원|모범교원|교원표창|표창.{0,4}(추천|상신))/,ask:false},
  {id:'violence',name:'학교폭력 예방교육',g:'all',re:/학교폭력.{0,6}(예방|근절)|학폭예방/,edu:true,ask:true},
  {id:'child',name:'아동학대 예방·신고의무자 교육',g:'all',re:/아동학대/,edu:true,ask:true},
  {id:'four',name:'성희롱 등 폭력 예방교육',g:'all',re:/^(?!.*(조회|동의)).*(성희롱|성폭력|성매매|가정폭력|4대폭력|성인지|폭력예방통합)/,edu:true,ask:true},
@@ -372,6 +373,25 @@ function missing({works=[],home,grade=0,names=[],answers={},off={}}){
  return [...mine,...YEARLY.filter(y=>y.ask&&!have.has(y.id)&&!off[y.id]&&(y.g!=='home'||home)).map(y=>({id:y.id,name:y.name,g:y.g,a:answers[y.id]||''}))];
 }
 
+/* ── 매년 하는 일(업무 화면) ── 한 자리에서 올해 했는지, 작년에 언제 했는지 본다 */
+const YEAR_GROUPS=[['work','실적과 평가',['self','point','award','rate','open']],['edu','꼭 듣는 교육',YEARLY.filter(y=>y.edu).map(y=>y.id)],['home','담임이 하는 일',['klass','parent','record','curri','room']]];
+/* files·jobs·logs = 업무 화면의 기록, flow = 흐름도의 일정 [{yid,name,g,date,year}], answers = {id:'done'|'na'}, off = 목록에서 뺀 것, own = 직접 더한 일 [{id,name}], draft = 초안이 있는 id
+   state: done(했음) · doing(쓰는 중) · seen(올해 문서가 있음) · na(해당 없음) · todo */
+function yearlyList({year,files=[],jobs=[],logs=[],flow=[],answers={},off={},own=[],draft={}}){
+ const ev={},key=s=>flat(s).replace(/[·・.]/g,''),mine=n=>own.filter(o=>{const a=key(n),b=key(o.name);return a.includes(b)||W.sameWork(W.topicOf(n),W.topicOf(o.name));}).map(o=>o.id);
+ const put=(id,e)=>{if(id&&e.year)(ev[id]||=[]).push(e);},ids=n=>{const y=yearlyOf(n,'');return [...(y?[y.id]:[]),...mine(n)];};
+ files.forEach(f=>(f.yid?[f.yid]:ids(f.name)).forEach(id=>{const y=YEARLY.find(x=>x.id===id),n=key(f.name),got=OWN.test(n);if(y?.edu&&!f.yid&&!got&&(TEAM.test(n)||SUM.test(n)))return;put(id,{kind:'file',id:f.id,name:f.name,date:f.date||'',year:+f.year,sure:id==='self'||!!f.yid||!!y?.edu&&got&&!TEAM.test(n)&&!SUM.test(n)});}));
+ logs.forEach(l=>ids(l.text).forEach(id=>put(id,{kind:'log',name:l.text,date:l.date,year:schoolYear(l.date),sure:true})));
+ logs.filter(l=>l.kind==='수업공개'&&!ids(l.text).includes('open')).forEach(l=>put('open',{kind:'log',name:l.text,date:l.date,year:schoolYear(l.date),sure:true}));
+ jobs.forEach(j=>ids(j.title).forEach(id=>{const d=j.doneAt||j.due||j.created;if(d&&!YEARLY.find(x=>x.id===id)?.edu)put(id,{kind:'job',id:j.id,name:j.title,date:d,year:schoolYear(d),sure:!!j.doneAt});}));
+ flow.filter(x=>x.g!=='duty').forEach(x=>[...(x.yid?[x.yid]:[]),...mine(x.name)].forEach(id=>put(id,{kind:'flow',name:x.name,date:x.date,year:+x.year,sure:!!YEARLY.find(y=>y.id===id)?.edu})));
+ const row=(id,name,edu)=>{
+  const all=ev[id]||[],now=all.filter(e=>e.year===year),past=all.filter(e=>e.year<year),ly=Math.max(0,...past.map(e=>e.year)),old=past.filter(e=>e.year===ly),day=l=>l.map(e=>e.date).filter(Boolean).sort().pop()||'',a=answers[id]||'',sure=now.filter(e=>e.sure);
+  return {id,name,edu:!!edu,a,state:a==='na'?'na':a==='done'||sure.length?'done':draft[id]?'doing':now.length?'seen':'todo',date:day(sure.length?sure:now),now:now.filter(e=>e.kind==='file'),last:old.length?{year:ly,date:day(old),files:old.filter(e=>e.kind==='file')}:null};
+ };
+ return [...YEAR_GROUPS.map(([g,label,list])=>({g,label,rows:list.filter(id=>!off[id]).map(id=>{const y=YEARLY.find(x=>x.id===id);return row(id,id==='klass'?'학급경영계획':y.name,y.edu);})})),{g:'own',label:'내가 더한 일',rows:own.map(o=>row(o.id,o.name))}].map(g=>({...g,done:g.rows.filter(r=>r.state==='done').length,all:g.rows.filter(r=>r.state!=='na').length}));
+}
+
 /* ── 학사일정표 ── */
 const S_NAMES={open:'개학',vac:'방학',off:'쉬는 날',exam:'시험',holiday:'공휴일',event:'행사'};
 const HOLI=/^(대체휴일|신정|설날?|설연휴|삼일절|3[·.]?1절|어린이날|부처님오신날|석가탄신일|현충일|제헌절|광복절|추석|추석연휴|개천절|한글날|성탄절|기독탄신일|노동절|근로자의날|대체공휴일|임시공휴일|(전국동시)?지방선거일?|국회의원선거일?|대통령선거일?)/;
@@ -610,5 +630,5 @@ function maskNames(text){
   .replace(new RegExp('((?:학년|반|학급)\\s?담임\\s*[:：(]?\\s*|(?:담당자?|작성자|인솔\\s?교사|담임\\s?교사)\\s*[:：(]\\s*|회장\\s*[:：(]\\s*)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)&&!/^선생/.test(n)?a+'○○○':m)
   .replace(new RegExp('(\\d\\s?학년\\s?\\d{1,2}\\s?반\\s?(?:\\d{1,2}\\s?번\\s?)?|\\d{1,2}\\s?번\\s)('+FULL+')'+no,'g'),(m,a,n)=>yes(n)?a+'○○○':m);
 }
-return {DUTIES,GRADE_WORK,gradesOf,gradeWork,taskOf,dutiesOf,recommend,cleanName,selfNames,embedded,calendarNamed,maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
+return {DUTIES,GRADE_WORK,gradesOf,gradeWork,taskOf,dutiesOf,recommend,cleanName,selfNames,embedded,calendarNamed,maskNames,HOLIDAYS,SOON,GROUPS,GROUP_NAMES,YEARLY,YEAR_GROUPS,yearlyList,KIND_NAMES,S_NAMES,MARKS,OFF_TYPES,holiday,holidaysOf,groupOf,isPrivate,ruleFor,topicKey,readDoc,lastOnly,groupDocs,itemsOf,itemKey,missing,isCalendar,calendarYear,readCalendar,kindOf,marksOf,vacations,calendar,check,sameWeek,move,plan,months,day,md,mdw,coreOf,nameOf,cleanTitle};
 });

@@ -9,7 +9,7 @@ const now=new Date(),day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart
  await page.route('**/*',r=>/^(http:\/\/127|data|blob|about)/.test(r.request().url())?r.continue():r.abort());
  await page.goto(`http://127.0.0.1:${PORT}/_teacher_ui_preview.html`);
  const f=await (await page.waitForSelector('iframe')).contentFrame();await f.waitForFunction(()=>window.TeskWork&&window.TeskUI&&typeof goPage==='function',null,{timeout:30000});
- page.setDefaultTimeout(8000);const shot=n=>page.screenshot({path:`${OUT}/${n}.png`}),toast=t=>f.waitForFunction(x=>document.body.innerText.includes(x),t,{timeout:8000}),go=t=>f.click(`[data-wk-tab=${t}]`);
+ page.setDefaultTimeout(8000);const shot=n=>page.screenshot({path:`${OUT}/${n}.png`}),toast=t=>f.waitForFunction(x=>document.body.innerText.includes(x),t,{timeout:8000}),go=async t=>{if(t==='self'){await f.click('[data-wk-tab=yearly][role=tab]');return f.click('[data-yr-go=self]');}return f.click(`[data-wk-tab=${t}][role=tab]`);};
  await f.evaluate(()=>goPage('work'));assert.match(await f.locator('#wk-body').innerText(),/사업이 아직 없어요/);
  // 1) 업무 폴더: 브라우저 안의 진짜 폴더 손잡이로 흉내 낸다
  const T=[['평가요소','평가 내용','세부 기준','배점','실적내용','평정점'],['학습지도','1) 주당 수업시간','24시간 이상','10','20시간','9'],['학습지도','1) 주당 수업시간','18이상 23시간 이하','9','20시간','9'],['업무','업무 곤란도','그 외 업무','19','체육','19'],['업무','업무 곤란도','교무','25','체육','19']].flatMap((r,i)=>r.map((c,j)=>[i,j,c]));

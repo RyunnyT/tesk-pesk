@@ -88,5 +88,7 @@ function click(e){
  if('ctCopy' in d)return navigator.clipboard.writeText(groupText()).then(()=>showToast('모둠을 복사했어요.')).catch(()=>showToast('클립보드 접근을 허용해 주세요.'));
 }
 document.addEventListener('fullscreenchange',()=>{if(box)draw();});
-root.TeskTools={open,close};
+/* 친구 관계에서 짠 모둠을 받아 보여 준다. 까닭은 받지 않는다 */
+function setGroups(l){read();V.groups=l;keep();if(box)close();open('group');}
+root.TeskTools={open,close,setGroups};
 })(window);
