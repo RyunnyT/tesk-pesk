@@ -26,8 +26,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     assert.equal(await f.evaluate(i=>!!shopItems[i].requireGoal,old),false);
     // 보스 화면
     const boss=async hero=>{await f.evaluate(h=>{saveLocal('pesk-features',{heroBeta:h});goPage('adventure');showFileTab('adv','boss');renderBoss();},hero);await page.waitForTimeout(300);return f.locator('#boss-panel').innerText();};
-    assert.match(await boss(false),/지금은 학생이 보스에 도전할 수 없어요/);await shot('boss-off');
-    assert.doesNotMatch(await boss(true),/지금은 학생이 보스에 도전할 수 없어요/);await shot('boss-on');
+    assert.match(await boss(false),/안 보여요/);await shot('boss-off');
+    assert.doesNotMatch(await boss(true),/안 보여요/);await shot('boss-on');
     const seen=await f.locator('#boss-panel').innerText();assert.doesNotMatch(seen,/모험|공격권/);
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(200);
     assert.equal(await f.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'휴대폰 가로 넘침');await shot('boss-mobile');

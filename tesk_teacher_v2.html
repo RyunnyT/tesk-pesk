@@ -53,8 +53,9 @@
 <script src="rpg-monsters.js?v=20261009fail1"></script>
 <script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
 <script src="shared/pesk-boss-quest.js?v=20261228late1"></script>
-<script src="shared/tesk-class-quest-ui.js?v=20261228noadv"></script>
-<link rel="stylesheet" href="shared/pesk-teacher-adventure.css?v=20260910rpg2">
+<script src="shared/tesk-class-quest-ui.js?v=20270101b1"></script>
+<script src="shared/tesk-boss.js?v=20270101b1"></script>
+<link rel="stylesheet" href="shared/pesk-teacher-adventure.css?v=20270101b1">
 <!-- 학습 퀘스트 문제 생성기 (초등 3~6학년 교육과정) -->
 <script src="quiz-bank.js?v=20261004grow1"></script>
 <script src="math-types.js?v=20261223twin1"></script>
@@ -1101,6 +1102,7 @@ window.addEventListener('error', function(e){
         </div>
         </div>
         <div class="file-panel" data-fpanel="life:challenge" hidden>
+        <div data-pesk-strip="challenge"></div>
         <div class="card">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
@@ -1117,20 +1119,14 @@ window.addEventListener('error', function(e){
         <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="units" onclick="showFileTab('adv','units')">⚔️ 학년 · 단원</button>
         <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="boss" onclick="showFileTab('adv','boss')">🗿 우리 반 보스</button>
       </div>
-      <div class="file-panel" data-fpanel="adv:hero"><div class="card" style="padding:14px 16px;"><div id="adv-hero-host"><div style="padding:14px;color:var(--hint);font-size:13px;">불러오는 중…</div></div></div></div>
-      <div class="file-panel" data-fpanel="adv:units" hidden><div id="hero-units-t"></div><div id="hero-teams-t"></div></div>
-      <div id="econ-panel-quiz" class="file-panel" data-fpanel="adv:boss" hidden>
-        <div class="card">
-          <div class="card-header"><div class="card-title">🗿 우리 반 보스</div>
-            <div id="boss-status" style="font-size:12px;font-weight:800;color:var(--hint);"></div></div>
-          <div id="boss-panel" style="padding:12px;"></div>
-          <div id="class-quest-inventory" style="padding:0 12px 12px;"></div>
-        </div>
+      <div class="file-panel" data-fpanel="adv:hero"><div data-pesk-strip="hero"></div><div class="card" style="padding:14px 16px;"><div id="adv-hero-host"><div style="padding:14px;color:var(--hint);font-size:13px;">불러오는 중…</div></div></div></div>
+      <div class="file-panel" data-fpanel="adv:units" hidden><div data-pesk-strip="hero"></div><div id="hero-units-t"></div><div id="hero-teams-t"></div></div>
+      <div id="econ-panel-quiz" class="file-panel" data-fpanel="adv:boss" hidden><div id="boss-panel"></div>
       </div></section>
 <section class="page" id="page-workspace" aria-label="설정 · 연동">
   <div class="page-header"><div class="page-title">설정 · 연동</div><div class="page-desc">학급 기본 정보, 데이터 보관과 외부 연결을 관리하세요.</div></div>
-  <div class="workspace-grid"><div class="card"><div class="card-header"><div class="card-title">학급 기본 설정</div><span data-icon="settings" aria-hidden="true"></span></div><p class="workspace-description">학급 이름과 교사 정보, AI 설정을 변경할 수 있어요.</p><button class="btn btn-primary" onclick="openSettings()">학급 설정 열기</button></div>
-  <div class="card"><div class="card-header"><div class="card-title">📱 학생 Pesk 메뉴 켜기 · 끄기</div></div><p class="workspace-description">끈 메뉴는 학생 화면에서 사라지고 열 수 없어요. 기록은 지워지지 않아서 다시 켜면 그대로 이어서 써요. 🏠 오늘·✍️ 글쓰기는 항상 켜져 있어요.</p><div id="pesk-features-panel"></div></div>
+  <div class="workspace-grid" style="grid-auto-flow:dense"><div class="card"><div class="card-header"><div class="card-title">학급 기본 설정</div><span data-icon="settings" aria-hidden="true"></span></div><p class="workspace-description">학급 이름과 교사 정보, AI 설정을 변경할 수 있어요.</p><button class="btn btn-primary" onclick="openSettings()">학급 설정 열기</button></div>
+  <div class="card" style="grid-column:1/-1"><div class="card-header"><div class="card-title">📱 학생 Pesk 메뉴 켜기 · 끄기</div></div><p class="workspace-description">끈 메뉴는 학생 화면에서 사라지고 열 수 없어요. 기록은 지워지지 않아서 다시 켜면 그대로 이어서 써요. 🏠 오늘·✍️ 글쓰기는 항상 켜져 있어요.</p><div id="pesk-features-panel"></div></div>
   <div class="card"><div class="card-header"><div class="card-title">연결 및 계정</div></div><p class="workspace-description">서버에서 학급 데이터를 다시 불러와요.</p><div class="workspace-actions">    <button onclick="forceRefreshFromFirebase()" title="Firebase에서 새로고침"
       style="background:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;
       font-size:11px;color:var(--sub);cursor:pointer;font-family:inherit;">🔄 새로고침</button>
@@ -1198,6 +1194,7 @@ window.addEventListener('error', function(e){
         <div class="page-title">오늘의 지문</div>
         <div class="page-desc">비문학 지문을 읽고 구조도 빈칸을 채우는 문해력 학습이에요. 주제를 정하고, AI가 만든 지문을 검토해 승인하면 정한 요일에 학생에게 열려요.</div>
       </div></div>
+      <div data-pesk-strip="adventure"></div>
       <div id="literacy-content"></div>
     </div>
     <div class="page" id="page-exam">
@@ -1220,6 +1217,7 @@ window.addEventListener('error', function(e){
     <!-- ── 상담 기록 ── -->
     <div class="page" id="page-counsel">
       <div class="page-header"><div class="page-title">상담 기록</div><div class="page-desc">학생별 상담 내용을 기록하고 정서 상태를 추적해요.</div></div>
+      <div data-pesk-strip="counsel"></div>
       <div id="counsel-content"></div>
     </div>
 
@@ -1368,6 +1366,7 @@ window.addEventListener('error', function(e){
 
       <!-- 상점 -->
       <div id="econ-panel-shop" style="display:none;">
+        <div data-pesk-strip="shop"></div>
         <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">학급 상점</div><button class="btn btn-sm btn-primary" onclick="openModal('modal-add-shop');renderEmojiPicker();fillShopGoalSelect('shop','');onShopGoalToggle('shop');">+ 상품 추가</button></div><div class="shop-grid" id="shop-grid"></div></div>
         <div class="card"><div class="card-header"><div class="card-title">🧾 학생 구매·사용 승인</div><button class="btn btn-sm btn-secondary" onclick="loadPeskPurchases()">🔄 새로고침</button></div><div id="purchase-log" style="font-size:12px;color:var(--sub);padding:10px;">로드하려면 새로고침 버튼을 누르세요.</div></div>
         <details class="card pb-more" id="econ-panel-myroom" ontoggle="if(this.open)loadMyRoom()"><summary>🧍 마이룸 아이템 가격과 펫 심부름</summary>
@@ -4672,6 +4671,7 @@ function goPage(id){
   document.getElementById('topbar-title').textContent=PAGE_TITLES[id]||id;
   renderPage(id);
   if(typeof syncEconLogFeed==='function') syncEconLogFeed();
+  renderPeskStripsT();
   window.TeskUI?.onNavigate(id);
   window.TeskHistory?.afterNavigate();
 }
@@ -5291,21 +5291,15 @@ const PESK_FEATURES_T = [
 function renderPeskFeaturesT(){
   const box = document.getElementById('pesk-features-panel');
   if(!box) return;
-  const cur = load('pesk-features', {}) || {};
-  box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;">'
-    + PESK_FEATURES_T.map(([id, name, desc]) => '<label class="qz-switch" style="justify-content:flex-start;align-items:flex-start;padding:9px 11px;">'
-      + '<input type="checkbox" data-feat="' + id + '"' + (cur[id] === false ? '' : ' checked') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-      + '<span><span style="font-size:12.5px;color:var(--text);">' + name + '</span><br><small style="font-weight:600;color:var(--hint);">' + desc + '</small></span></label>').join('')
-    + '</div>'
-    + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:var(--tesk);">'
-    + '<input type="checkbox" data-feat-write-first' + (cur.writeFirst === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">✍️ 글쓰기 먼저</span><br><small style="font-weight:600;color:var(--hint);">글쓰기 요일에는 오늘 글을 내야 다른 메뉴가 열려요. 글쓰기 요일은 「학생 할 일 요일표」를 따르고, 글쓰기 의무에서 뺀 학생은 잠기지 않아요.</small></span></label>'
+  const cur = peskFlagsT(), hero = cur.heroBeta === true;
+  const row = (attr, on, name, desc, plain) => '<label class="pk-row' + (on || plain ? '' : ' off') + '"><span><b>' + name + '</b><small>' + desc + '</small></span><input type="checkbox" ' + attr + (on ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)"><em aria-hidden="true">' + (on ? '켜짐' : '꺼짐') + '</em></label>';
+  const off = PESK_FEATURES_T.filter(x => cur[x[0]] === false).map(x => x[1]).concat(hero ? [] : ['🗡️ 내가 용사일까?']);
+  box.innerHTML = '<p class="pk-sum' + (off.length ? ' off' : '') + '" role="status">' + (off.length ? '<b>지금 꺼진 메뉴 ' + off.length + '개:</b> ' + off.join(', ') : '<b>모든 메뉴가 켜져 있어요.</b>') + '</p>'
+    + '<div class="pk-list">' + PESK_FEATURES_T.map(([id, name, desc]) => row('data-feat="' + id + '"', cur[id] !== false, name, id === 'boss' && !hero ? '「내가 용사일까?」도 켜야 보여요' : desc)).join('') + '</div>'
+    + row('data-feat-write-first', cur.writeFirst === true, '✍️ 글쓰기 먼저', '글쓰기 요일에는 오늘 글을 내야 다른 메뉴가 열려요. 글쓰기 의무에서 뺀 학생은 잠기지 않아요.', true)
     // 🧪 아르카 체험판 스위치는 2026-12-10 정리 때 뺐다(게임은 「내가 용사일까?」로 모음). arcaRecordsT·arcaEraseT 함수는 남겨 둠.
     // 🗡️ 내가 용사일까? 체험판 — 아르카 체험판과 같은 방식의 베타(5~6학년판, 옆 폴더 hero-hunt). 처음엔 꺼져 있다.
-    + '<label class="qz-switch" style="display:flex;justify-content:flex-start;align-items:flex-start;padding:10px 12px;margin-top:10px;border-color:#c9a24a;">'
-    + '<input type="checkbox" data-feat-hero' + (cur.heroBeta === true ? ' checked' : '') + ' onchange="savePeskFeaturesT(this)" style="margin-top:2px;">'
-    + '<span><span style="font-size:12.5px;color:var(--text);">🗡️ 내가 용사일까? (베타 체험판)</span><br><small style="font-weight:600;color:var(--hint);">5~6학년 이야기 RPG 체험판이에요(1~12부 이야기 · 사냥터·대장간 · 부마다 중간 보스 · 엔딩 5개 · 2회차). 켜면 🗿 우리 반 보스를 용사에서 함께 잡아요. 코인에는 영향이 없어요. 학년은 「용사 학습 → 학년 · 단원」에서 정하고, 진행·학습 기록은 학생마다 Pesk 서버에 저장돼서 어느 기기에서든 이어 하고, 학습 기록은 1년 보관해요. '
-    + '<a href="hero.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a></small></span></label>'
+    + row('data-feat-hero', hero, '🗡️ 내가 용사일까? (베타 체험판)', '5~6학년 이야기 게임이에요. 학년과 단원은 「용사 학습 → 학년 · 단원」에서 정해요. <a href="hero.html?p=teacher" target="_blank" rel="noopener">선생님이 먼저 해 보기</a>')
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">'
     // 📖 열린 부(2026-12-16 1년 설계): 선생님이 직접 연다. 학생은 이 부까지만 넘어갈 수 있다(레벨 문은 따로). 0 = 제한 없음
     + '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;">📖 열린 부 '
@@ -5342,7 +5336,6 @@ async function renderHeroUnitsT(){
     + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="font-size:13px;">⚔️ 사냥터 수학 단원 <small style="color:var(--hint);">' + g + '학년</small></b>'
     + '<span id="hero-units-now" role="status" style="font-size:12px;font-weight:700;color:var(--tesk);">' + (now ? '우리 반 단원 ' + now + '개' : '이야기 진도대로') + '</span>'
     + (now ? '<button type="button" class="btn btn-sm" onclick="saveHeroUnitsT(true)">이야기 진도로 되돌리기</button>' : '') + '</div>'
-    + ((load('pesk-features', {}) || {}).heroBeta === true ? '' : '<p class="insight-help" style="margin:4px 0 0;">🔒 아직 「내가 용사일까?」가 꺼져 있어요. 설정 · 연동의 「학생 Pesk 메뉴」에서 켜면 고른 단원이 쓰여요.</p>')
     + '<p class="insight-help" style="margin:4px 0 8px;">지금 배우는 단원을 고르면 <b>반 전체 사냥터에 그 단원만</b> 열려요. 우리 반 보스의 수학 문제도 이 단원과 바로 앞 두 단원에서 나와요. 고르지 않으면 학생마다 이야기 진도의 단원이 열려요.</p>'
     + window.QUIZ.curriculum().filter(s => s.grade === g).map(s => '<div style="font-size:12px;font-weight:800;color:var(--sub);margin:8px 0 6px;">' + s.term + '학기</div><div class="qz-units">'
       + s.units.map(u => u.supported
@@ -5531,23 +5524,17 @@ async function heroGoldListT(){
       : '<p class="insight-help" style="margin:8px 0 0;">아직 바꾼 학생이 없어요.</p>';
   } catch(e){ box.innerHTML = '<p class="insight-help" style="margin:8px 0 0;">읽지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.</p>'; }
 }
+/* 누른 것만 바꿔 저장한다. 화면에 오래 떠 있던 다른 스위치가 지금 설정을 덮어쓰지 않는다 */
 function savePeskFeaturesT(input){
-  const box = document.getElementById('pesk-features-panel');
-  if(!box) return;
-  const next = {};
-  box.querySelectorAll('[data-feat]').forEach(b => { if(!b.checked) next[b.dataset.feat] = false; });
-  if(box.querySelector('[data-feat-write-first]')?.checked) next.writeFirst = true;
-  if(box.querySelector('[data-feat-arca]')?.checked) next.arcaBeta = true;
-  if(box.querySelector('[data-feat-hero]')?.checked) next.heroBeta = true;
-  const heroGoldEl = box.querySelector('[data-feat-hero-gold]');
-  if(heroGoldEl && !heroGoldEl.checked) next.heroGold = false;
-  const heroPart = Number(box.querySelector('[data-feat-hero-part]')?.value) || 0;
-  if(heroPart >= 1 && heroPart <= 12) next.heroPart = heroPart;
-  const units = (load('pesk-features', {}) || {}).heroUnits;   // 단원은 saveHeroUnitsT 가 따로 저장
-  if(Array.isArray(units) && units.length) next.heroUnits = units;
-  const teams = (load('pesk-features', {}) || {}).heroTeams;   // 모둠은 saveHeroTeamsT 가 따로 저장
-  if(Array.isArray(teams) && teams.length) next.heroTeams = teams;
-  save('pesk-features', next);
+  if(!input) return;
+  const next = Object.assign({}, peskFlagsT()), on = input.checked, d = input.dataset, heroPart = Number(input.value) || 0;
+  const put = (k, v, keep) => { if(keep) next[k] = v; else delete next[k]; };
+  if('featHero' in d) put('heroBeta', true, on);
+  else if('featWriteFirst' in d) put('writeFirst', true, on);
+  else if('featHeroGold' in d) put('heroGold', false, !on);
+  else if('featHeroPart' in d) put('heroPart', heroPart, heroPart >= 1 && heroPart <= 12);
+  else if(d.feat) put(d.feat, false, !on);
+  savePeskFlagsT(next);
   if(input && input.hasAttribute('data-feat-hero-part')){
     showToast(heroPart ? '📖 「내가 용사일까?」 ' + heroPart + '부까지 열었어요 — 레벨이 되는 학생은 넘어갈 수 있어요' : '📖 「내가 용사일까?」 부 제한을 없앴어요');
     addActivity('📱 내가 용사일까? 열린 부 ' + (heroPart ? heroPart + '부까지' : '제한 없음'));
@@ -5561,11 +5548,6 @@ function savePeskFeaturesT(input){
   if(input && input.hasAttribute('data-feat-hero')){
     showToast(input.checked ? '🗡️ 「내가 용사일까?」(베타)를 켰어요 — 학생 메뉴 더보기에 「용사」가 생겨요' : '🗡️ 「내가 용사일까?」(베타)를 껐어요');
     addActivity('📱 Pesk 내가 용사일까?(베타) ' + (input.checked ? '켜기' : '끄기'));
-    return;
-  }
-  if(input && input.hasAttribute('data-feat-arca')){
-    showToast(input.checked ? '🧪 아르카(베타)를 켰어요 — 학생 메뉴에 「아르카」가 생겨요' : '🧪 아르카(베타)를 껐어요');
-    addActivity('📱 Pesk 아르카(베타) ' + (input.checked ? '켜기' : '끄기'));
     return;
   }
   if(input && input.hasAttribute('data-feat-write-first')){
@@ -5801,7 +5783,7 @@ function renderHome(){
 
   const unreadWritings=(peskWritingsAll||[]).filter(w=>(!w.feedback && !w.readAt) || w.needsRevisionReview===true).length;
   const pendingCounsels=(counselRequests||[]).filter(r=>r.status==='pending').length;
-  window.TeskUI?.renderAttention({rows:[...buildDataHealthRows(), ...buildHomeTodoRows({unreadWritings,pendingCounsels})],studentCount:students.length});
+  window.TeskUI?.renderAttention({rows:[...buildDataHealthRows(), ...buildBossRowsT(), ...buildHomeTodoRows({unreadWritings,pendingCounsels})],studentCount:students.length});
 
   window.TeskClass?.renderDay();
 
@@ -9155,187 +9137,7 @@ function qzNormalize(raw){
   return c;
 }
 
-/* ══════════════════════════════════════
-   🗿 우리 반 보스 (교사용)
-
-   · 설정은 pesk-class-boss 문서에 교사만 쓴다. 학생은 읽기만 하므로
-     보안 규칙을 새로 열 필요가 없다.
-   · 체력은 어디에도 저장하지 않는다. 학생들이 각자 자기 칸에 적은
-     데미지를 합산해서 구한다 → 30명이 동시에 때려도 쓰기 충돌이 없다.
-   · 새 보스를 내면 roundId 가 바뀌고 그때 데미지가 0부터 다시 쌓인다.
-     못 깬 보스는 사라지지 않고 그대로 남는다.
-   ══════════════════════════════════════ */
-function bossCfgT(){
-  return window.RPG ? window.RPG.normalizeBoss(load('pesk-class-boss', null))
-                    : {enabled:false, roundId:''};
-}
-function bossStateT(){
-  return window.RPG ? window.RPG.bossState(bossCfgT(), qzProgress, students) : null;
-}
-function bossCharacterGrid(selected){return '<div class="boss-character-grid">'+window.PeskBosses.PICK.map(c=>'<button type="button" class="boss-character'+(c.id===selected?' selected':'')+'" aria-pressed="'+(c.id===selected)+'" data-boss="'+c.id+'" onclick="chooseBossCharacter(\''+c.id+'\')"><img src="'+window.PeskBosses.url(c.id)+'" alt="" style="image-rendering:pixelated"><span>'+c.name+'</span></button>').join('')+'</div>';}
-function chooseBossCharacter(id){const c=window.PeskBosses.find(id);document.getElementById('boss-character').value=c.id;document.getElementById('boss-icon').value=c.icon;document.getElementById('boss-name').value=c.name;document.querySelectorAll('[data-boss]').forEach(el=>{const selected=el.dataset.boss===id;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));});}
-/* 용사를 켠 반은 보스를 용사에서 잡는다 (shared/pesk-hero-boss.js) */
-function heroBossOnT(){ return (load('pesk-features', {}) || {}).heroBeta === true; }
-/* 추천 체력: 용사 학습 기록 요약의 레벨 평균으로 계산해 칸에 넣는다(저장은 선생님이) */
-async function suggestBossHpT(btn){
-  const el = document.getElementById('boss-hp');
-  if(!el || !window.PeskHeroBoss) return;
-  if(btn) btn.disabled = true;
-  let lv = 1, known = 0;
-  try {
-    const all = Object.values(await window.PeskHeroStore.loadClass(window, TESK_ROOM)).map(x => Number(x.lv) || 0).filter(x => x > 0);
-    known = all.length;
-    if(known) lv = all.reduce((a, b) => a + b, 0) / known;
-  } catch(e){ console.warn('용사 레벨을 읽지 못함', e); }
-  const hp = window.PeskHeroBoss.suggestHp(students.length, lv, 5);
-  el.value = hp;
-  if(btn) btn.disabled = false;
-  showToast('체력 ' + hp.toLocaleString() + ' — ' + students.length + '명 · ' + (known ? '용사 평균 레벨 ' + lv.toFixed(1) : '아직 용사 기록이 없어 레벨 1') + ' 기준이에요. 저장을 눌러야 적용돼요');
-}
-function renderBoss(){
-  const box = document.getElementById('boss-panel');
-  if(!box) return;
-  if(!window.RPG){ box.innerHTML = '<div style="color:var(--coral);font-size:12px;">rpg-monsters.js 를 불러오지 못했어요.</div>'; return; }
-  const c = bossCfgT();
-  const st = bossStateT();
-  const badge = document.getElementById('boss-status');
-  if(badge) badge.textContent = (st && st.on)
-    ? (st.cleared ? '🎉 쓰러뜨렸어요' : st.failed ? '⏰ 기간 종료 · 실패 (체력 ' + st.pct + '%)' : '진행 중 · 체력 ' + st.pct + '%' + (st.daysLeft != null ? ' · ' + (st.daysLeft ? 'D-' + st.daysLeft : '오늘 마감') : ''))
-    : '보스 없음';
-
-  const live = (st && st.on) ? '<div class="card" style="background:var(--surface);margin-bottom:12px;">'
-      + '<div style="display:flex;justify-content:space-between;align-items:baseline;">'
-      + '<b style="font-size:14px;">' + escHtml(c.icon) + ' ' + escHtml(c.name) + '</b>'
-      + '<b style="font-size:14px;color:' + (st.cleared ? 'var(--tesk-m)' : 'var(--gold)') + ';">'
-      + st.remainText + ' / ' + st.maxHp.toLocaleString() + '</b></div>'
-      + '<div style="margin-top:7px;height:12px;border-radius:99px;background:var(--bg);overflow:hidden;">'
-      + '<div style="height:100%;width:' + (100 - st.pct) + '%;border-radius:99px;background:'
-      + (st.cleared ? 'linear-gradient(90deg,#34d399,#059669)' : 'linear-gradient(90deg,#a78bfa,#7c5cd6)')
-      + ';"></div></div>'
-      + '<div style="margin-top:6px;font-size:11.5px;color:var(--sub);">'
-      + (st.cleared ? '🎉 반 전체가 물리쳤어요! 아래에서 새 보스를 낼 수 있어요.'
-         : st.failed ? '⏰ 목표 날짜(' + escHtml(c.deadline) + ')까지 쓰러뜨리지 못해 실패했어요. 학생은 더 도전할 수 없고 보상도 없어요. 아래에서 새 보스를 내면 다시 시작해요.'
-                    : '👥 ' + st.joined + ' / ' + students.length + '명 참여 · 누적 ' + st.total.toLocaleString() + ' 데미지')
-      + '</div>'
-      + (st.contributors.length
-          ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">'
-            + st.contributors.map(function(x){ return '<span style="font-size:11px;font-weight:700;background:var(--card);'
-              + 'border:1px solid var(--border);border-radius:99px;padding:3px 9px;">'
-              + escHtml(x.name) + ' ' + x.dmg.toLocaleString() + '</span>'; }).join('')
-            + '</div><div style="margin-top:5px;font-size:10.5px;color:var(--hint);">'
-            + '번호순 · 누적 데미지예요. 학생 화면에는 아래 부문별 상위 5명만 보여요.</div>'
-          : '')
-      + bossRankingT(c)
-      + '</div>' : '';
-
-  const locked = heroBossOnT() ? '' : '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:#fff7ed;">'
-    + '🔒 <b>지금은 학생이 보스에 도전할 수 없어요.</b> 보스는 🗡️ 용사의 「우리 반 보스」 단추에서 잡아요. 설정 · 연동의 「학생 Pesk 메뉴」에서 「내가 용사일까?」를 켜면 학생에게 보스가 열려요.</p>';
-  const none = heroBossOnT() && !(st && st.on) ? '<div class="boss-none" role="status"><b>🗿 지금은 낸 보스가 없어요.</b><span>학생 화면에는 「아직 보스가 없어요. 선생님이 곧 보내요.」라고 보여요. 아래에서 그림과 체력을 고르고 「새 보스 내기」를 누르면 바로 나와요.</span></div>' : '';
-  box.innerHTML = locked+none+live+bossPersonalRewardFormT(c)+classBossRewardSummaryT()+'<h3 style="margin:0;font-size:17px">우리 반을 기다리는 보스</h3><p style="font-size:12px;color:var(--sub);margin-top:6px">그림을 고르면 바로 사용할 수 있어요. 이름과 체력은 아래에서 바꿀 수 있어요.</p>'+bossCharacterGrid(c.character)
-    + (heroBossOnT() ? '<p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:10px;">'
-    + '학생은 <b>🗡️ 용사</b> 화면 아래 <b>「🗿 우리 반 보스」 단추</b>나 Pesk 첫 화면의 보스 카드로 들어가요. 그날 의뢰를 하나 끝내면 <b>하루 한 번</b> 도전하고, 수학·영어·지문 문제로 여섯 번 공격해요.<br>'
-    + '맞히면 기본 피해 12, 틀려도 4예요. 레벨이 하나 오를 때마다 5%씩 커지고, 날마다 바뀌는 약점·어려운 문제·스킬로 3배까지 세져요.<br>'
-    + '못 깨면 보스는 사라지지 않고 그대로 남습니다. 새 보스를 내야 체력이 초기화돼요.</p>'
-    : '')
-    + '<div class="qz-row">'
-    + '<label class="qz-field"><span>보스 이름</span>'
-    +   '<input class="form-input" id="boss-name" maxlength="20" value="' + escHtml(c.name) + '" placeholder="예: 돌골렘"></label>'
-    + '<input type="hidden" id="boss-icon" value="'+escHtml(c.icon)+'"><input type="hidden" id="boss-character" value="'+c.character+'">'
-    + '<label class="qz-field"><span>체력</span>'
-    +   '<input class="form-input" type="number" min="100" step="100" id="boss-hp" value="' + c.maxHp + '">'
-    +   (heroBossOnT() ? '<button type="button" class="btn btn-sm btn-secondary" style="margin-top:5px;" onclick="suggestBossHpT(this)">일주일쯤 걸리는 체력 넣기</button>' : '') + '</label>'
-    + '<label class="qz-field" style="display:none"><span>도전 조건 (오늘 푼 문제)</span>'
-    +   '<input class="form-input" type="number" min="0" max="50" id="boss-entry" value="' + c.entryNeed + '"></label>'
-    + '<label class="qz-field" style="display:none"><span>하루 공격 횟수 (보스전 1회)</span>'
-    +   '<input class="form-input" type="number" min="1" max="30" id="boss-ammo" value="' + c.dailyAmmo + '"></label>'
-    + '<label class="qz-field"><span>목표 날짜 (선택 · 이날까지 못 잡으면 실패)</span>'
-    +   '<input class="form-input" type="date" id="boss-deadline" value="' + escHtml(c.deadline) + '"></label>'
-    + '<label class="qz-field"><span>참여자에게 줄 칭호</span>'
-    +   '<input class="form-input" id="boss-title" maxlength="20" value="' + escHtml(c.rewardTitle) + '" placeholder="예: 골렘을 넘은 반"></label>'
-    + '</div>'
-    + '<label class="qz-field" style="margin-top:10px;"><span>학생에게 보여줄 한마디</span>'
-    +   '<input class="form-input" id="boss-note" maxlength="60" value="' + escHtml(c.note) + '" placeholder="예: 금요일까지 다 같이 잡아봐요!"></label>'
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">'
-    + '<button class="btn btn-sm btn-primary" onclick="saveBoss(true)">'
-    +   ((st && st.on && !st.cleared) ? '설정 저장' : '🗿 새 보스 내기') + '</button>'
-    + ((st && st.on) ? '<button class="btn btn-sm btn-secondary" onclick="saveBoss(false)">내리기</button>' : '')
-    + ((st && st.on && !st.cleared) ? '<button class="btn btn-sm" style="color:var(--coral);border-color:var(--coral);" onclick="resetBoss()">체력 초기화 (새 판)</button>' : '')
-    + '</div>'
-    + '<p style="font-size:11px;color:var(--hint);margin-top:8px;line-height:1.6;">'
-    + '보스 처치 순간의 설정으로 <b>참여 학생 개인 보상</b>과 <b>학급 전체 활동</b>을 지급해요. 이미 지급한 판에는 설정 변경이 소급 적용되지 않아요. 공동 활동 후 아래에서 제공 완료로 표시하세요.</p>';
-  renderClassQuestInventoryT();
-}
-/* 🏆 교사용 순위 — 학생 화면(상위 5명)과 달리 전원과 미참여 학생까지 보여 준다 */
-function bossRankingT(c){
-  if(!window.RPG || !window.RPG.bossRanking) return '';
-  const r = window.RPG.bossRanking(c, qzProgress, students, 999);
-  const tierName = ['미참여','칭호','기본 보상','추가 보상'];
-  const col = (title, list, fmt) => '<div style="flex:1;min-width:180px;"><div style="font-size:12px;font-weight:800;margin-bottom:4px;">' + title + '</div>'
-    + (list.length ? '<ol style="margin:0;padding-left:20px;font-size:11.5px;line-height:1.7;">' + list.map(x => '<li' + (x.rank <= 5 ? ' style="font-weight:800;"' : '') + '>' + escHtml(x.name) + ' · ' + fmt(x.value) + '</li>').join('') + '</ol>'
-      : '<div style="font-size:11px;color:var(--hint);">아직 없어요</div>') + '</div>';
-  const tiers = c.tiered ? '<div style="margin-top:8px;font-size:11.5px;color:var(--sub);">보상 단계 · ' + [3,2,1].map(t => tierName[t] + ' ' + r.rows.filter(x => x.tier === t).length + '명').join(' · ') + '</div>' : '';
-  return '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">'
-    + '<div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">🏆 이번 판 순위 <span style="font-weight:600;color:var(--hint);font-size:11px;">굵게 = 학생에게 공개되는 상위 5명</span></div>'
-    + '<div style="display:flex;gap:12px;flex-wrap:wrap;">'
-    + col('🔥 꾸준상 (참여일)', r.steady, v => v + '일')
-    + (heroBossOnT() ? '' : col('🎯 정확상 (참여한 날 정답률, 10문제 이상)', r.accurate, v => v + '%'))
-    + col('📈 성장상 (지난 판보다)', r.growth, v => '+' + v + '일')
-    + '</div>' + tiers
-    + (r.absent.length ? '<div style="margin-top:8px;font-size:11.5px;color:var(--coral);">아직 참여하지 않은 학생 ' + r.absent.length + '명: ' + r.absent.map(x => escHtml(x.name)).join(', ') + '</div>' : '')
-    + '</div>';
-}
-function _bossForm(){
-  const el = function(id){ return document.getElementById(id); };
-  const c = bossCfgT();
-  const num = function(id, d){ const n = parseInt(el(id) ? el(id).value : '', 10); return Number.isFinite(n) ? n : d; };
-  const txt = function(id, d){ const v = el(id) ? el(id).value : ''; return String(v == null ? '' : v).trim() || d; };
-  return {
-    name: txt('boss-name', '우리 반 보스').slice(0, 20),
-    icon: txt('boss-icon', '🗿').slice(0, 4),
-    character:txt('boss-character','golem'),
-    maxHp: Math.max(100, num('boss-hp', c.maxHp)),
-    entryNeed: Math.max(0, Math.min(50, num('boss-entry', c.entryNeed))),
-    dailyAmmo: Math.max(1, Math.min(30, num('boss-ammo', c.dailyAmmo))),
-    deadline: txt('boss-deadline', ''),
-    rewardTitle: txt('boss-title', '').slice(0, 20),
-    rewardXp: Math.max(0,Math.min(100000,num('boss-reward-xp',c.rewardXp))),
-    rewardItemId: txt('boss-reward-item',''),
-    rewardItemQty: Math.max(1,Math.min(20,num('boss-reward-qty',c.rewardItemQty))),
-    tiered: el('boss-tiered') ? !!el('boss-tiered').checked : c.tiered,
-    tierMid: Math.max(1, Math.min(30, num('boss-tier-mid', c.tierMid))),
-    tierTop: Math.max(Math.max(1, Math.min(30, num('boss-tier-mid', c.tierMid))) + 1, Math.min(31, num('boss-tier-top', c.tierTop))),
-    rewardXpBonus: Math.max(0, Math.min(100000, num('boss-reward-xp-bonus', c.rewardXpBonus))),
-    note: txt('boss-note', '').slice(0, 60)
-  };
-}
-async function saveBoss(enable){
-  try{await settleClassBossT();}catch(e){showToast('공동 보상 저장을 확인하지 못했어요. 연결 후 다시 시도해주세요.');return;}
-  const c = bossCfgT();
-  const st = bossStateT();
-  const f = _bossForm();
-  // 새로 내는 경우(꺼져 있었거나 이미 깼음)에만 roundId 를 갱신해 데미지를 0부터 시작한다
-  const fresh = !c.roundId || !c.enabled || (st && st.cleared);
-  const roundId = (enable && fresh) ? ('b' + Date.now().toString(36)) : c.roundId;
-  save('pesk-class-boss', Object.assign({}, c, f, {
-    enabled: !!enable, roundId: roundId, updatedAt: new Date().toISOString()
-  }));
-  showToast(enable ? (fresh ? '🗿 새 보스를 냈어요!' : '보스 설정을 저장했어요') : '보스를 내렸어요');
-  if(enable) addActivity('🗿 우리 반 보스: ' + f.name + ' (체력 ' + f.maxHp.toLocaleString() + ')');
-  renderBoss();
-}
-async function resetBoss(){
-  const msg = '지금까지 쌓인 데미지를 모두 지우고 처음부터 다시 시작할까요?' + String.fromCharCode(10)
-            + '학생들의 기여 기록도 사라져요.';
-  if(!await openAppConfirmModal({title:'체력 초기화', message: msg, submitText:'초기화', danger:true})) return;
-  try{await settleClassBossT();}catch(e){showToast('공동 보상을 저장하지 못했어요. 다시 시도해주세요.');return;}
-  const c = bossCfgT();
-  save('pesk-class-boss', Object.assign({}, c, _bossForm(), {
-    enabled: true, roundId: 'b' + Date.now().toString(36), updatedAt: new Date().toISOString()
-  }));
-  showToast('체력을 초기화했어요');
-  renderBoss();
-}
-
+/* 🗿 우리 반 보스 화면과 학생 메뉴 켜기·끄기는 shared/tesk-boss.js */
 /* ── 공동 목표 ──
    기간은 주(월~일) / 달(1일~말일) / 학기(3~8월, 9~2월) 중에서 고른다.
    학생앱 qzPeriodInfo() 와 계산 규칙이 같아야 하므로 함께 고칠 것. */
@@ -15915,8 +15717,6 @@ function saveApiSettings(){
 .rw-text{white-space:pre-wrap;font-size:14px;line-height:1.75;margin:8px 0;}.rw-fb{color:var(--sub);border-top:1px dashed var(--border);padding-top:8px;}
 .rw-more{margin-top:8px;font-size:13px;}.rw-more>summary{cursor:pointer;color:var(--sub);padding:6px 0;}.rw-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
 /* ── 🎓 문제 설정 칸 (교사용) ── */
-.boss-none{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;padding:13px 16px;border-radius:12px;background:#fff7ed;border:1px solid #f3d3ab;font-size:13px;line-height:1.6;}
-.boss-none b{font-size:15px;}
 .qz-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
 .qz-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--sub);}
 .qz-field small{font-weight:600;color:var(--hint);}

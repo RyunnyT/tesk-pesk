@@ -59,6 +59,8 @@ const DIST=path.join(__dirname,'..','..','hero-hunt','dist','hero-game.html'),ou
   await quiet();
   await btn.click();await g.getByText('아직 보스가 없어요. 선생님이 곧 보내요.').waitFor();await p.screenshot({path:out+'/none.png'});
   await g.evaluate(()=>{hClose();store();});
+  /* 아직 직업을 안 고른 아이: 단추가 보이고, 무엇을 먼저 해야 하는지 알려 준다 */
+  await boss(cfg1);await g.evaluate(()=>{save.job=null;return cbInfo(true);});assert.equal(await btn.isVisible(),true);await btn.click();await g.getByText('먼저 직업을 골라야 싸울 수 있어요.').waitFor();await p.screenshot({path:out+'/nojob.png'});await g.evaluate(()=>{hClose();save.job='warrior';});
   /* 선생님이 보스 메뉴를 끄면 단추도 없다 */
   await p.evaluate(()=>_applyFeatures({heroBeta:true,boss:false}));await g.evaluate(()=>cbInfo(true));assert.equal(await btn.isVisible(),false);
   await p.evaluate(()=>_applyFeatures({heroBeta:true}));

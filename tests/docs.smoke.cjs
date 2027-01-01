@@ -19,7 +19,7 @@ const LAST=`${Y-1}학년도 현장체험학습 운영 계획\n1. 추진 근거\n
  await f.fill('[data-dc-l=title]','현장체험학습');await f.locator('[data-dc-r=on]').nth(1).uncheck();await f.click('[data-dc-apply]');await toast('할 일 1개를 넣었어요');
  assert.equal(await val("[data-dc-i=rel]"),`제주시교육지원청 초등교육과-5678(${K(W.add(day,-2)).replace(/\(.\)$/,'')})`);assert.equal(await val('[data-j=due]'),D1);assert.match(await body(),/공문\.hwp/);
  // 첫 화면과 달력
- await f.evaluate(()=>goPage('home'));assert.match(await txt('#home-day'),/업무 마감[\s\S]*현장체험학습 · 제출 마감/);if(D1.slice(0,7)===day.slice(0,7)){assert.match(await txt('#cal-events'),/현장체험학습 · 제출 마감/);assert.equal(await f.evaluate(()=>JSON.stringify(calEvents).includes('제출 마감')),false,'학급 달력 자료에는 복사하지 않는다');await f.locator('#cal-events button',{hasText:'열기'}).first().click();}else await f.evaluate(()=>TeskWork.openJob(TeskWork.api.jobs()[0].id));
+ await f.evaluate(()=>goPage('home'));assert.match(await txt('#home-day'),/업무 마감[\s\S]*현장체험학습 · 제출 마감/);if(D1.slice(0,7)===day.slice(0,7)){await f.evaluate(()=>{const d=document.getElementById('cal-events').closest('details');if(d)d.open=true;});assert.match(await txt('#cal-events'),/현장체험학습 · 제출 마감/);assert.equal(await f.evaluate(()=>JSON.stringify(calEvents).includes('제출 마감')),false,'학급 달력 자료에는 복사하지 않는다');await f.locator('#cal-events button',{hasText:'열기'}).first().click();}else await f.evaluate(()=>TeskWork.openJob(TeskWork.api.jobs()[0].id));
  // 2) 사업 정보 → 계획서. 작년 계획서가 틀로 골라져 있다
  const info=async(k,v)=>{await f.fill(`[data-dc-i=${k}]`,v);await f.locator(`[data-dc-i=${k}]`).blur();};
  await info('when',K(TRIP).replace(/\(.\)$/,'')+' 09:00~15:00');assert.equal(await val('[data-dc-i=when]'),K(TRIP)+' 09:00~15:00');await info('n','24명');assert.equal(await val('[data-dc-i=n]'),'24');await shot('2-job');

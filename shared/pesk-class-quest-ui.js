@@ -8,7 +8,7 @@ function classBossSettled(){
   return round && allQuizProgress.__classBossQuest?.rounds?.[round];
 }
 function openClassBossQuest(){
-  openHero();
+  openHero('boss');
 }
 function openClassBossRewards(){
   shopPanelTab = 'classrewards'; showTab('shop');

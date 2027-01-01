@@ -60,7 +60,7 @@
 <script src="shared/economy-ownership.js?v=20260930bank1"></script>
 <script src="shared/pesk-boss-catalog.js?v=20261223pix1"></script>
 <script src="shared/pesk-boss-quest.js?v=20261228late1"></script>
-<script src="shared/pesk-class-quest-ui.js?v=20261228noadv"></script>
+<script src="shared/pesk-class-quest-ui.js?v=20270101b1"></script>
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -175,6 +175,15 @@ html,body{min-height:100vh;font-family:'Pretendard','Geist',sans-serif;
 
 /* ── 메인 레이아웃 ── */
 .main{max-width:480px;margin:0 auto;padding:20px 16px 96px;}
+
+/* 휴대폰: 프로필 다음에 바로 오늘 할 일(보스·글쓰기)이 오고, 알림과 퀘스트는 그 아래로 */
+@media (max-width:759px){
+  .main{display:flex;flex-direction:column;}
+  .main-side{display:contents;}
+  .main-side>*{order:3;}
+  .main-side>.profile-card{order:1;}
+  .main-content{order:2;min-width:0;margin-bottom:16px;}
+}
 
 /* ── 가로모드/태블릿(넓은 화면) 2단 레이아웃 ── */
 @media (min-width:760px){
