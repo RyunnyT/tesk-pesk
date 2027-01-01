@@ -20,7 +20,7 @@ const observed=()=>root.TeskObservations?.all()||[],negative=()=>observed().filt
 const conflicts=()=>negative().flatMap(e=>e.students.filter(s=>s.role!=='mentioned').map(s=>({id:e.id,num:s.num,date:e.date})));
 function notes(){
  const out=observed().flatMap(e=>e.students.map(s=>({num:s.num,date:e.date})));
- roster().forEach(s=>{(records[s.num]?.notes||[]).forEach(n=>out.push({num:s.num,date:n.date}));(counselRecords||[]).filter(c=>mineIs(c,s)).forEach(c=>out.push({num:s.num,date:c.date}));});return out;
+ roster().forEach(s=>{Object.keys(root.TeskWatch?.daysOf(s.num)||{}).forEach(d=>out.push({num:s.num,date:d}));(records[s.num]?.notes||[]).forEach(n=>out.push({num:s.num,date:n.date}));(counselRecords||[]).filter(c=>mineIs(c,s)).forEach(c=>out.push({num:s.num,date:c.date}));});return out;
 }
 const evalData=()=>{const x=root.TeskEvals?.api;return {items:x?x.items():[],rounds:x?x.rounds():[]};};
 function survey(){
@@ -28,7 +28,11 @@ function survey(){
  try{const a=read('active');return a.length?a:read('all');}catch(e){console.warn('설문 자료 읽기',e);return [];}
 }
 const values=()=>C.measure({roster:roster(),today:today(),days:checklistHistory(),writings:writes(),conflicts:conflicts(),survey:survey()});
-const review=()=>C.weekReview({roster:roster(),today:today(),notes:notes(),conflicts:conflicts(),writings:writes(),days:checklistHistory()});
+/* 학생 기록의 「이번 주 챙길 아이」는 선생님이 본 것만 견준다(생활 체크와 글쓰기는 첫 화면에서만) */
+const review=(seen=false)=>{
+ const r=C.weekReview({roster:roster(),today:today(),notes:notes(),conflicts:conflicts(),writings:seen?[]:writes(),days:seen?{}:checklistHistory()});
+ if(seen&&root.TeskWatch?.ready())roster().forEach(s=>root.WatchCore.drops(root.TeskWatch.daysOf(s.num),r.from,r.to).forEach(x=>r.changed.push({num:s.num,dir:'down',text:x.text})));return r;
+};
 /* 마지막 글쓰기 요일(마감이 지난 날)에 안 낸 학생. 반의 셋에 하나도 안 낸 날은 쉬는 날로 본다 */
 function missedWriting(){
  const cfg=root.writingDutyCfg(),s=root.todoSchedule(),t=today(),r=roster().filter(x=>!cfg.exempt.includes(x.num)),all=writes();
@@ -74,7 +78,7 @@ function renderDay(){
 }
 
 /* ── 학생 한 명: 날짜순 기록 ── */
-const KINDS={observe:'관찰',note:'메모',counsel:'상담',eval:'과정평가',exam:'시험',check:'생활 체크'};
+const KINDS={observe:'관찰',note:'메모',counsel:'상담',eval:'과정평가',exam:'시험',watch:'관찰 항목'};
 function events(num){
  const s=roster().find(x=>x.num===num),out=[],cut=t=>{const v=String(t||'').replace(/\s+/g,' ').trim();return v.length>140?v.slice(0,140)+'…':v;};if(!s)return out;
  observed().filter(e=>e.students.some(x=>x.num===num)).forEach(e=>out.push({date:e.date,kind:'observe',title:e.types.map(k=>root.ObservationCore.typeLabel(k)).join(', '),text:cut(e.text)+(e.action?' / 조치: '+cut(e.action):''),go:'observe:'+e.id}));
@@ -84,7 +88,7 @@ function events(num){
  const {items,rounds}=evalData(),by=new Map(items.map(i=>[i.id,i]));
  rounds.forEach(r=>{const i=by.get(r.itemId),m=r.marks?.[num];if(!i||E.isBlank(m)||!E.sameChild(m,s))return;const l=m.l===E.ABSENT?'결석':i.levels.find(x=>x.k===m.l)?.label||'',p=(m.p||[]).map(id=>i.phrases.find(x=>x.id===id)?.btn).filter(Boolean);out.push({date:r.date,kind:'eval',title:i.subj+' · '+E.itemTitle(i),text:[l,...p].filter(Boolean).join(' · '),go:'eval:'+i.id});});
  (examResults||[]).forEach(e=>(e.results||[]).filter(r=>r.num!=null?Number(r.num)===num:r.name===s.name).forEach(r=>out.push({date:e.date,kind:'exam',title:[e.subject,e.name].filter(Boolean).join(' · '),text:r.took===false?'미응시':r.score!=null&&r.score!==''?r.score+'점':''})));
- C.checkWeeks(checklistHistory(),roster(),num).forEach(x=>out.push({date:x.date,kind:'check',title:'한 주 생활 체크',text:`${x.all}번 가운데 ${x.done}번`}));
+ if(root.TeskWatch)root.WatchCore.events(root.TeskWatch.daysOf(num)).forEach(x=>out.push({date:x.date,kind:'watch',title:x.title,text:x.text,go:'watch:'+x.area+':'+x.date}));
  return out;
 }
 function lineHtml(num){
@@ -96,16 +100,16 @@ const timelineHtml=num=>`<div class="rp-sec cl-tl" id="cl-timeline" data-num="${
 function drawLine(){const b=$('cl-timeline');if(b)b.innerHTML=lineHtml(Number(b.dataset.num));}
 function go(v){
  const i=v.indexOf(':'),k=v.slice(0,i),id=v.slice(i+1),num=Number($('cl-timeline')?.dataset.num);
- if(k==='observe')root.TeskObservations.openEntry(id);else if(k==='note')root.editNote(id);else if(k==='counsel')root.openStudentCounsel(num,id);else if(k==='eval')root.TeskEvals.api.go('check',id);
+ if(k==='observe')root.TeskObservations.openEntry(id);else if(k==='note')root.editNote(id);else if(k==='counsel')root.openStudentCounsel(num,id);else if(k==='eval')root.TeskEvals.api.go('check',id);else if(k==='watch'){const [a,d]=id.split(':');root.TeskWatch.show(num,a,d);}
 }
 
 /* ── 학생 기록의 다른 탭과 업무의 학급경영계획 ── */
-function show(tab){const box=$('cl-'+tab);if(!box)return;box.innerHTML={week:weekHtml,finish:finishHtml,plan:planHtml}[tab]();bind(box,()=>show(tab));if(tab==='finish'||tab==='week')root.TeskEvals?.pull(600000);}
+function show(tab){const box=$('cl-'+tab);if(!box)return;box.innerHTML={week:weekHtml,finish:finishHtml,plan:planHtml}[tab]();bind(box,()=>show(tab));if(tab==='finish'||tab==='week')root.TeskEvals?.pull(600000);if(tab==='week'&&root.TeskWatch&&!root.TeskWatch.ready())root.TeskWatch.load().then(()=>{if(root.TeskWatch.ready()&&root.repTabOpen('week')&&!box.contains(document.activeElement))show('week');});}
 function weekHtml(){
- const r=review(),line=x=>`<li>${chips([x.num])} <small>${h(x.text)}</small></li>`,down=r.changed.filter(x=>x.dir==='down'),up=r.changed.filter(x=>x.dir==='up');
+ const r=review(true),line=x=>`<li>${chips([x.num])} <small>${h(x.text)}</small></li>`,down=r.changed.filter(x=>x.dir==='down'),up=r.changed.filter(x=>x.dir==='up');
  return `<div class="cl-two"><section class="ev-edit"><h3>7일 동안 기록이 없는 학생 ${r.quiet.length}명</h3><p class="wk-dim">${mdw(r.from)}부터 ${mdw(r.to)}까지 관찰, 적은 기록, 상담이 없는 학생이에요. 오래 비어 있던 학생부터 보여요.</p>
  ${r.quiet.length?`<ul class="cl-quiet">${r.quiet.map(x=>`<li><div>${chips([x.num])}<small>${x.last?'마지막 기록 '+md(x.last):'아직 기록 없음'}</small>${ui.note===x.num?'':`<button type="button" class="ev-link" data-cl-note="${x.num}">한 줄 적기</button>`}</div>${ui.note===x.num?`<form data-cl-form="note" data-num="${x.num}"><input name="t" maxlength="300" required placeholder="예: 모둠에서 친구의 의견을 끝까지 듣고 정리함" aria-label="${h(nameOf(x.num))} 한 줄 기록" autocomplete="off"><button class="btn btn-sm btn-primary">적기</button></form>`:''}</li>`).join('')}</ul>`:'<p>모든 학생에게 기록이 있어요.</p>'}</section>
- <section class="ev-edit"><h3>지난 4주와 달라진 학생</h3><p class="wk-dim">생활 체크, 글쓰기 제출, 갈등 관찰의 횟수만 견준 것이에요. 까닭은 알 수 없으니 직접 살펴봐 주세요.</p>
+ <section class="ev-edit"><h3>지난 4주와 달라진 학생</h3><p class="wk-dim">갈등 관찰 횟수와 관찰 항목에서 내려간 모습만 견준 것이에요. 까닭은 직접 살펴봐 주세요.</p>
  ${down.length?`<h4>살펴볼 학생</h4><ul class="cl-list">${down.map(line).join('')}</ul>`:''}${up.length?`<h4>좋아진 학생</h4><ul class="cl-list">${up.map(line).join('')}</ul>`:''}${r.changed.length?'':'<p>크게 달라진 학생이 없거나 견줄 기록이 아직 적어요.</p>'}</section></div>`;
 }
 function semester(){const sem=ui.sem||E.semOf(today()),x=root.TeskEvals?.api,items=(x?x.items():[]).filter(i=>i.year===year()&&i.sem===sem);return {sem,items,rounds:x?x.rounds():[],texts:x?x.texts(year(),sem):[]};}
@@ -120,19 +124,29 @@ function finishHtml(){
  <div class="cl-legend"><label><input type="checkbox" data-cl-open ${ui.open?'checked':''}> 다 못 쓴 학생만</label><span><i class="ro-done">✓</i> 다 씀</span><span><i class="ro-empty">·</i> 아직</span><span><i class="ro-draft">◐</i> AI 초안 확인하기</span><span><i class="ro-warn">⚠</i> 확인 필요</span><span><i class="ro-error">⛔</i> 쓸 수 없는 내용</span></div>
  <div class="cl-scroll"><table class="cl-table"><thead><tr><th>학생</th><th>과목 문장</th>${areas.map(f=>`<th>${h(f.group==='overall'?'행동특성':f.short)}</th>`).join('')}<th>적은 기록</th><th>학부모 상담</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${chips([r.num])}</td><td>${cell(r.written,r.subjects)}${r.noMark.length?`<small>평가 기록 없음: ${h(r.noMark.join(', '))}</small>`:''}</td>${at.map((i,n)=>{const c=r.rec.cells[i];return `<td><button type="button" class="cl-cell ro-${c.cls}" data-cl-rec="${r.num}:${areas[n].key}" title="${h(c.tip)}" aria-label="${h(r.name+' '+areas[n].label+' '+c.tip)}">${c.sym}</button></td>`;}).join('')}<td title="${h(r.rec.gap)}">${r.rec.notes}개</td><td><button type="button" class="ev-link" data-cl-meet="${r.num}">상담 자료</button></td></tr>`).join('')||`<tr><td colspan="${areas.length+4}">모든 학생의 문장을 다 썼어요.</td></tr>`}</tbody></table></div></section>`;
 }
-/* 학부모 상담 자료: 화면에서 고쳐 쓰고 복사하거나 한글 파일로 받는다. 저장하지 않는다 */
-function meeting(num){
- const s=roster().find(x=>x.num===num),{items,rounds,texts}=semester(),from=year()+'-03-01',mineObs=observed().filter(e=>e.date>=from&&e.students.some(x=>x.num===num&&x.role!=='mentioned')).sort((a,b)=>b.date.localeCompare(a.date)),neg=new Set(negative().map(e=>e.id));
- const subs=[...new Set(items.map(i=>i.subj))],evals=subs.map(subj=>{const t=texts.find(x=>x.subj===subj)?.entries?.[num];return {subj,text:t&&!t.del&&(!t.nm||t.nm===s.name)&&t.text||C&&E.compose(items.filter(i=>i.subj===subj),rounds,s,{max:3}).text};}).filter(x=>x.text);
- const good=[...mineObs.filter(e=>e.types.includes('positive')&&!neg.has(e.id)),...(records[num]?.notes||[]).filter(n=>!n.obsId&&String(n.date)>=from)].sort((a,b)=>String(b.date).localeCompare(String(a.date))),wk=C.checkWeeks(checklistHistory(),roster(),num).filter(x=>x.date>=from);
- const text=C.meetingText({student:s,roster:roster(),today:today(),evals,good,talk:mineObs.filter(e=>neg.has(e.id)),writes:root.getStudentWritingRows(s).filter(w=>(w.dateKey||w.date)>=from).length,checks:{done:wk.reduce((n,x)=>n+x.done,0),all:wk.reduce((n,x)=>n+x.all,0)},
-  exams:(examResults||[]).filter(e=>String(e.date)>=from).flatMap(e=>(e.results||[]).filter(r=>r.took!==false&&r.score!=null&&r.score!==''&&(r.num!=null?Number(r.num)===num:r.name===s.name)).map(r=>({name:[e.subject,e.name].filter(Boolean).join(' '),score:r.score})))});
+/* 학부모 상담 자료: 칸마다 고치고 넣고 뺀다. 복사하거나 한글 파일로 받고, 저장하지 않는다 */
+async function meeting(num){
+ const s=roster().find(x=>x.num===num);if(!s)return;await root.TeskWatch.load();
+ const {items,rounds,texts}=semester(),from=year()+'-03-01',hide=t=>C.hideOthers(String(t||'').replace(/\s+/g,' ').trim(),roster(),num),neg=new Set(negative().map(e=>e.id)),late=(a,b)=>String(b.date).localeCompare(String(a.date)),dated=x=>`${root.WatchCore.md(x.date)}: ${hide(x.text)}`;
+ const obs=observed().filter(e=>e.date>=from&&e.students.some(x=>x.num===num&&x.role!=='mentioned')),own=(records[num]?.notes||[]).filter(n=>!n.obsId&&C.day(n.date)>=from),bad=n=>root.NoteCore.trouble(n.text);
+ const good=[...obs.filter(e=>e.types.includes('positive')&&!neg.has(e.id)),...own.filter(n=>!bad(n))].sort(late).slice(0,5),talk=[...obs.filter(e=>neg.has(e.id)),...own.filter(bad)].sort(late).slice(0,4);
+ const evals=[...new Set(items.map(i=>i.subj))].map(subj=>{const t=texts.find(x=>x.subj===subj)?.entries?.[num];return {subj,text:t&&!t.del&&(!t.nm||t.nm===s.name)&&t.text||E.compose(items.filter(i=>i.subj===subj),rounds,s,{max:3}).text};}).filter(x=>x.text);
+ const exams=(examResults||[]).filter(e=>String(e.date)>=from).flatMap(e=>(e.results||[]).filter(r=>r.took!==false&&r.score!=null&&r.score!==''&&(r.num!=null?Number(r.num)===num:r.name===s.name)).map(r=>`${[e.subject,e.name].filter(Boolean).join(' ')} ${r.score}점`)).slice(-5);
+ const {parts,teacher}=root.WatchCore.parent(root.TeskWatch.daysOf(num),{from,notes:good.map(dated),talk:talk.map(dated),study:[...evals.map(x=>`${x.subj}: ${hide(x.text)}`),...(exams.length?['시험: '+exams.join(', ')]:[])]});
+ const blank=p=>!p.lines.some(l=>!l.startsWith('[확인 필요')&&!l.startsWith('이 무렵에는')),mine=teacher.map(x=>`<li><b>${h(x.text)}</b>${h(x.why)}</li>`).join('');
  const el=document.createElement('div'),back=document.activeElement;el.className='ev-host';
- el.innerHTML=`<div class="ev-dim" data-x></div><div class="ev-sheet wk-sheet" role="dialog" aria-modal="true" aria-label="${h(s.name)} 학부모 상담 자료"><header><h3>${h(s.name)} 학부모 상담 자료</h3><button type="button" class="ev-nav" data-x aria-label="닫기">✕</button></header><p class="wk-dim">다른 학생의 이름은 「친구」로 바꿨어요. 학생이 상담에서 한 말은 넣지 않았어요. 보여 드리기 전에 한 번 읽어 주세요.</p><textarea rows="16" aria-label="상담 자료">${h(text)}</textarea><div class="ev-actions"><button type="button" class="btn btn-primary" data-dl>한글 파일로 받기</button><button type="button" class="btn btn-secondary" data-cp>글 복사</button></div></div>`;
- const close=()=>{el.remove();document.removeEventListener('keydown',key);back?.focus?.();},key=e=>{if(e.key==='Escape')close();},ta=el.querySelector('textarea');document.addEventListener('keydown',key);document.body.append(el);ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0;
- el.onclick=async e=>{const b=e.target.closest('[data-x],[data-dl],[data-cp]');if(!b)return;if('x' in b.dataset)return close();
-  if('cp' in b.dataset)return navigator.clipboard.writeText(ta.value).then(()=>showToast('상담 자료를 복사했어요.')).catch(()=>showToast('클립보드 접근을 허용해 주세요.'));
-  try{const blob=await _createPlainHwpxBlob(ta.value,'학부모 상담 자료'),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${s.num}번_${s.name}_학부모상담자료.hwpx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}catch(err){showToast('한글 파일을 만들지 못했어요: '+err.message);}};
+ el.innerHTML=`<div class="ev-dim" data-x></div><div class="ev-sheet wk-sheet pm-sheet" role="dialog" aria-modal="true" aria-label="${h(s.name)} 학부모 상담 자료"><header><h3>${h(s.name)} 학부모 상담 자료</h3><button type="button" class="ev-nav" data-x aria-label="닫기">✕</button></header><p class="wk-dim">체크한 칸만 자료에 들어가요. 다른 학생의 이름은 「친구」로 바꿨고, 학생이 상담에서 한 말과 친구 조사 답은 넣지 않았어요. 보여 드리기 전에 한 번 읽어 주세요.</p>
+ ${mine?`<div class="pm-mine"><b>선생님만 보세요</b><ul>${mine}</ul></div>`:''}
+ <div>${parts.map(p=>{const off=blank(p);return `<section class="pm-part${off?' off':''}" data-part="${p.k}"><label><input type="checkbox" ${off?'':'checked'}>${h(p.title)}${off?'<small>아직 적은 것이 없어요</small>':''}</label><textarea rows="${Math.min(9,Math.max(2,p.lines.reduce((n,l)=>n+Math.ceil(l.length/48),0)))}" aria-label="${h(p.title)}">${h(p.lines.join('\n'))}</textarea></section>`;}).join('')}</div>
+ <div class="ev-actions"><button type="button" class="btn btn-primary" data-dl>한글 파일로 받기</button><button type="button" class="btn btn-secondary" data-cp>글 복사</button><button type="button" class="btn btn-secondary" data-log>상담 기록에 적기</button></div></div>`;
+ const close=()=>{el.remove();document.removeEventListener('keydown',key);back?.focus?.();},key=e=>{if(e.key==='Escape')close();};document.addEventListener('keydown',key);document.body.append(el);el.querySelector('header button').focus();
+ const text=()=>root.WatchCore.join(`${s.num}번 ${s.name} 학부모 상담 자료 (${today()})`,[...el.querySelectorAll('.pm-part')].filter(x=>x.querySelector('input').checked).map(x=>({title:parts.find(p=>p.k===x.dataset.part).title,text:x.querySelector('textarea').value})));
+ el.onchange=e=>{if(e.target.type==='checkbox')e.target.closest('.pm-part').classList.toggle('off',!e.target.checked);};
+ el.onclick=async e=>{const b=e.target.closest('[data-x],[data-dl],[data-cp],[data-log]');if(!b)return;if('x' in b.dataset)return close();
+  if('log' in b.dataset){close();return root.openCounselModal({studentNum:num,type:'학부모 상담',content:'부모님 말씀:\n\n집에서 보이는 모습:\n\n',plan:'학교에서 할 일:\n\n집에서 할 일:\n'});}
+  if(!el.querySelector('.pm-part input:checked'))return showToast('자료에 넣을 칸을 하나 이상 골라 주세요.');
+  if('cp' in b.dataset)return navigator.clipboard.writeText(text()).then(()=>showToast('상담 자료를 복사했어요.')).catch(()=>showToast('클립보드 접근을 허용해 주세요.'));
+  try{const blob=await _createPlainHwpxBlob(text(),'학부모 상담 자료'),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${s.num}번_${s.name}_학부모상담자료.hwpx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}catch(err){showToast('한글 파일을 만들지 못했어요: '+err.message);}};
 }
 
 /* ── 학급경영계획 ── */
@@ -190,5 +204,5 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('#cl-timeline b
 function removeStudent(num){A().ready();root.TeskWork.store().list('class').forEach(d=>Object.entries(d.entries).forEach(([id,v])=>{if(v&&!v.del&&v.kind==='meet'&&Number(v.num)===Number(num))A().put(d.id,'class',{[id]:{del:true}},d.year);}));}
 /* 서버 자료가 첫 화면보다 늦게 오면 다시 그린다 */
 let wait=0;const refresh=()=>{clearTimeout(wait);wait=setTimeout(()=>{if($('page-home')?.classList.contains('active'))renderDay();},400);};
-root.TeskClass={renderDay,refresh,timelineHtml,redrawLine:drawLine,show,removeStudent,addMeet};
+root.TeskClass={renderDay,refresh,timelineHtml,redrawLine:drawLine,show,removeStudent,addMeet,meeting};
 })(window);

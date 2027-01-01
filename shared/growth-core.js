@@ -6,7 +6,7 @@
  else root.GrowthCore=factory(root.NoteCore,root.RecordPhrases,root.ObservationCore);
 })(typeof window!=='undefined'?window:globalThis,function(N,P,O){
 'use strict';
-const RANK={help:0,watch:1,good:2},NAME={help:'도움 필요',watch:'살펴봄',good:'잘 지냄'},MIN_DAYS=28;
+const RANK={help:0,watch:1,fine:2,good:3,great:4},NAME={help:'도움 필요',watch:'살펴봄',fine:'보통',good:'잘 지냄',great:'아주 잘 지냄'},MIN_DAYS=28;
 const days=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5),md=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8,10))+'일';
 /* 관찰 기록은 선생님이 고른 유형으로, 한 줄 기록은 글로 본다 */
 const BAD=new Set(O.TYPES.filter(t=>t.negative).map(t=>t.key)),isTrouble=e=>e.kind==='obs'?(e.types||[]).some(t=>BAD.has(t)):N.trouble(e.text);

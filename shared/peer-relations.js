@@ -143,8 +143,8 @@
   }
   function normalizeRating(raw,at=new Date().toISOString()){
     const scores={};SKILLS.forEach(d=>d.items.forEach((_,i)=>{const v=Number(raw?.scores?.[d.key+'.'+i]);if(v>=1&&v<=4)scores[d.key+'.'+i]=v;}));
-    /* quick = 한 번 눌러 적는 모습(잘 지냄·살펴봄·도움 필요), quickLog = 표시한 날짜. 학기 말에 견준다 */
-    const ok=v=>['good','watch','help'].includes(v),log=(Array.isArray(raw?.quickLog)?raw.quickLog:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&(ok(x.v)||x.v==='')).map(x=>({d:x.d,v:x.v})).slice(-12);
+    /* quick = 한 번 눌러 적는 모습(아주 잘 지냄·잘 지냄·보통·살펴봄·도움 필요), quickLog = 표시한 날짜. 학기 말에 견준다 */
+    const ok=v=>['great','good','fine','watch','help'].includes(v),log=(Array.isArray(raw?.quickLog)?raw.quickLog:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&(ok(x.v)||x.v==='')).map(x=>({d:x.d,v:x.v})).slice(-12);
     return {studentNum:Number(raw?.studentNum),scores,note:String(raw?.note||'').trim().slice(0,1000),...(ok(raw?.quick)?{quick:raw.quick}:{}),...(log.length?{quickLog:log}:{}),updatedAt:at};
   }
 

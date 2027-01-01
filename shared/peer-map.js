@@ -8,7 +8,7 @@
 'use strict';
 /* 또래 지위는 성격이 아니라 이번 조사에서 본 모습으로만 적는다 */
 const NOW={popular:'함께하고 싶어 하는 친구가 많아요',average:'친구들과 고르게 지내고 있어요',neglected:'이 아이를 고른 친구가 적어요. 눈에 잘 띄지 않을 수 있어요',rejected:'불편한 일이 있었다고 답한 친구가 많은 때예요',controversial:'좋아하는 친구도, 불편했던 친구도 많아요',insufficient:'답한 친구가 적어서 아직 알 수 없어요'};
-const QUICK=[['good','잘 지냄'],['watch','살펴봄'],['help','도움 필요']];
+const QUICK=[['great','아주 잘 지냄'],['good','잘 지냄'],['fine','보통'],['watch','살펴봄'],['help','도움 필요']];
 /* 불편한 일을 짧게 */
 const SHORT=['놀림·나쁜 말','빼놓음','때리거나 밂','물건','놀이 규칙·약속','온라인','서먹함'];
 const shortWhat=t=>(t?.what||[]).map(w=>SHORT[S.TROUBLE.indexOf(w)]).filter(Boolean);

@@ -32,12 +32,12 @@ const PORT=process.env.PORT||8798,OUT='output/class';fs.mkdirSync(OUT,{recursive
  assert.equal(await f.evaluate(()=>JSON.stringify(calEvents).includes('15:30')),false,'학생이 읽는 달력에는 적지 않는다');await f.click('[data-cl-done]');await f.waitForFunction(()=>!/15:30/.test(document.getElementById('home-day').innerText));
  await f.locator('#home-day [data-cl-eval]').first().click();await f.waitForSelector('#page-evals.active');assert.match(await txt('#evals-host'),/분수의 덧셈/);
  // 2) 학생 한 명: 날짜순 기록
- await f.evaluate(()=>openStudentFromSearch(1));await f.waitForSelector('#cl-timeline');const L=await txt('#cl-timeline');assert.match(L,/수학 · 분수의 덧셈[\s\S]*잘함 · 설명함[\s\S]*도움·긍정[\s\S]*학용품/);assert.match(L,/한 주 생활 체크/);await f.locator('#cl-timeline').scrollIntoViewIfNeeded();await shot('2-line');
+ await f.evaluate(()=>openStudentFromSearch(1));await f.waitForSelector('#cl-timeline');const L=await txt('#cl-timeline');assert.match(L,/수학 · 분수의 덧셈[\s\S]*잘함 · 설명함[\s\S]*도움·긍정[\s\S]*학용품/);assert.doesNotMatch(L,/생활 체크/);await f.locator('#cl-timeline').scrollIntoViewIfNeeded();await shot('2-line');
  await f.click('[data-cl-kind=observe]');assert.equal(await f.locator('.cl-line li').count(),2);await f.click('[data-cl-kind=""]');
  // 3) 한 주 돌아보기: 바로 한 줄 적기
- await f.click('[data-ftab=all]');await f.click('[data-rep-sub=week]');const W=await txt('#cl-week');assert.match(W,/기록이 없는 학생 22명/);assert.match(W,/살펴볼 학생/);await shot('3-week');await f.locator('[data-cl-note]').first().click();await f.fill('[data-cl-form=note] input','모둠 의견을 정리함');await page.keyboard.press('Enter');await toast('기록에 적었어요');assert.match(await txt('#cl-week'),/기록이 없는 학생 21명/);
+ await f.click('[data-ftab=all]');await f.click('[data-rep-sub=week]');const W=await txt('#cl-week');assert.match(W,/기록이 없는 학생 22명/);assert.doesNotMatch(W,/생활 체크|글쓰기/);await shot('3-week');await f.locator('[data-cl-note]').first().click();await f.fill('[data-cl-form=note] input','모둠 의견을 정리함');await page.keyboard.press('Enter');await toast('기록에 적었어요');assert.match(await txt('#cl-week'),/기록이 없는 학생 21명/);
  // 4) 학기말 정리와 상담 자료: 다른 학생 이름은 가린다
- await f.click('[data-ftab=finish]');assert.match(await txt('.cl-sum'),/1\/24명\s*과목 문장 끝/);await shot('4-finish');await f.locator('[data-cl-meet="1"]').click();const M=await val('.wk-sheet textarea');console.log(M);
+ await f.click('[data-ftab=finish]');assert.match(await txt('.cl-sum'),/1\/24명\s*과목 문장 끝/);await shot('4-finish');await f.locator('[data-cl-meet="1"]').click();await f.waitForSelector('.pm-sheet');const M=await f.evaluate(()=>[...document.querySelectorAll('.pm-sheet textarea')].map(t=>t.value).join('\n'));console.log(M);
  assert.match(M,/친구에게 학용품/);assert.match(M,/분수의 덧셈을 정확히 계산함/);assert.match(M,/친구와 말다툼/);for(const n of await f.evaluate(()=>students.filter(s=>s.num!==1).map(s=>s.name)))assert.ok(!M.includes(n),n);
  await shot('5-meet');const [dl]=await Promise.all([page.waitForEvent('download'),f.click('.wk-sheet [data-dl]')]);assert.match(dl.suggestedFilename(),/학부모상담자료\.hwpx$/);await page.keyboard.press('Escape');assert.equal(await f.locator('.wk-sheet').count(),0);
  // 5) 학급경영계획: 목표 권하기 → 견주기 → 초안

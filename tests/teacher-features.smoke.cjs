@@ -195,7 +195,7 @@ const JSZip=require('jszip');
       await frame.evaluate(()=>{
         const store=window._memStore=new Map();window._failKeys=new Set();window._txnDelay=0;
         const key=r=>r.path;
-        window._fsDoc=(db,...parts)=>({path:parts.join('/'),id:parts.at(-1)});
+        window._fsDoc=(db,...parts)=>({path:[db?.path,...parts].filter(Boolean).join('/'),id:parts.at(-1)});window._fsDeleteDoc=async r=>{store.delete(key(r));};[1,2].forEach(n=>store.set(window._fsDoc(window._fsCollection(window._db,'classrooms',TESK_ROOM,'peer-support','watch','entries'),String(n)).path,{studentNum:n,days:{}}));
         const snap=r=>{const v=store.get(key(r));return {id:r.id,exists:()=>v!==undefined,data:()=>v};};
         window._fsGetDoc=async r=>{if(window._failKeys.has(r.id))throw new Error('read fail '+r.id);return snap(r);};
         window._fsSetDoc=async(r,d)=>{if(window._failKeys.has(r.id))throw new Error('write fail '+r.id);store.set(key(r),JSON.parse(JSON.stringify(d)));};
@@ -221,10 +221,10 @@ const JSZip=require('jszip');
       const after=await frame.evaluate(()=>{const g=k=>window._memStore.get('classrooms/'+TESK_ROOM+'/data/'+k)?.value;
         const ex=examResults.find(e=>e.id==='exdel');
         return {roster:g('tesk-students').map(s=>s.num),check:Object.keys(g('pesk-checklists')['2026-09-01'].c1),quiz:Object.keys(g('pesk-quiz-progress')),quizDocs:[1,2].filter(n=>g('pesk-quiz-progress/students/'+n)),quizSummary:Object.keys(g('pesk-quiz-summary')),practice:[1,2].filter(n=>g('pesk-quiz-progress/students/practice-'+n)),sent:Object.keys(g('pesk-practice').sheets[0].kids),log:g('pesk-purchase-log').length,dep:Object.keys(g('pesk-deposits')),
-          rec:!!records[1],exNums:ex.results.map(r=>r.num),avg:ex.avgScore,aw:Object.keys(challengeAwards).filter(k=>k.startsWith('manual:ch1')),local:students.some(s=>Number(s.num)===1)};});
+          watch:[...window._memStore.keys()].filter(k=>k.includes('/peer-support/watch/')).map(k=>k.split('/').at(-1)),rec:!!records[1],exNums:ex.results.map(r=>r.num),avg:ex.avgScore,aw:Object.keys(challengeAwards).filter(k=>k.startsWith('manual:ch1')),local:students.some(s=>Number(s.num)===1)};});
       assert.ok(!after.roster.includes(1));assert.ok(after.roster.includes(30));assert.ok(!after.local);
       assert.deepEqual(after.check,['2']);assert.deepEqual(after.quiz,['2']);assert.deepEqual(after.quizDocs,[2]);assert.deepEqual(after.quizSummary,['2']);assert.deepEqual(after.practice,[2]);assert.deepEqual(after.sent,['2']);assert.equal(after.log,1);assert.deepEqual(after.dep,['2']);
-      assert.equal(after.rec,false);assert.deepEqual(after.exNums,[2]);assert.equal(after.avg,100);assert.deepEqual(after.aw,['manual:ch1:11']);
+      assert.deepEqual(after.watch,['2']);assert.equal(after.rec,false);assert.deepEqual(after.exNums,[2]);assert.equal(after.avg,100);assert.deepEqual(after.aw,['manual:ch1:11']);
       // 2) 한 단계라도 실패하면 학생을 명단에서 빼지 않습니다.
       await frame.evaluate(()=>window._failKeys.add('pesk-deposits'));
       const del2=frame.evaluate(()=>deleteStudent(2));await confirmNext();await del2;

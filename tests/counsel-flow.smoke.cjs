@@ -56,7 +56,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await frame.evaluate(()=>{peskSurveyAll={};friendData=[];records={};});
  const openReport=async name=>{await frame.evaluate(()=>{_setFileTab('rep','all');goPage('report');});await frame.locator('[data-report-row]').filter({hasText:name}).first().click();await frame.locator('#sr-head .rp-detail-name').filter({hasText:name}).waitFor();};
  await openReport('권수아');
- const none=frame.locator('#sr-head button',{hasText:'상담'});
+ const none=frame.locator('#sr-head button',{hasText:'상담 기록'});
  assert.equal(await none.innerText(),'상담 기록 없음');assert.equal(await none.isDisabled(),true);
  await openReport('다온');   // 신청만 있고 기록 없음(읽음 처리)
  await frame.locator('#sr-head [data-report-action="counsel"]').click();

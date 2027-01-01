@@ -5,7 +5,7 @@
    흐름도(tesk-flow.js)로 넣은 문서는 keep 이 아니라 keepHere 로 둔다: 이 기기에만 있고 서버로 보내지 않는다. */
 (function(root){
 'use strict';
-const DOCS=/\.(hwpx?|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,PIECE=650*1024,MAX_KEEP=8*1024*1024,MAX_TEXT=200000,MAX_HERE=10*1024*1024;
+const DOCS=/\.(hwpx?|hwtx|pdf|docx?|xlsx?|cell|pptx?|show|txt)$/i,MAX_READ=30*1024*1024,PIECE=650*1024,MAX_KEEP=8*1024*1024,MAX_TEXT=200000,MAX_HERE=10*1024*1024;
 const localDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 function openDb(){return new Promise((ok,no)=>{const r=indexedDB.open('tesk-work',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
 const b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s);};
@@ -24,7 +24,7 @@ async function savedOn(file){
  try{
   if(file.size>MAX_READ)return '';
   if(/\.(hwp|xls|doc|ppt)$/.test(n)){const d=HwpRead.saved(await file.arrayBuffer());return d?day(d):'';}
-  if(/\.(hwpx|docx|xlsx|pptx)$/.test(n)){await TeskForm.ensureZip();const z=await JSZip.loadAsync(await file.arrayBuffer()),f=z.file(n.endsWith('.hwpx')?'Contents/content.hpf':'docProps/core.xml'),x=f?await f.async('string'):'',m=x.match(/name="ModifiedDate"[^>]*>\s*(\d{4}-[\dT:.\-+Z]+)/)||x.match(/<dcterms:modified[^>]*>\s*(\d{4}-[\dT:.\-+Z]+)/);return m?day(m[1]):'';}
+  if(/\.(hwpx|hwtx|docx|xlsx|pptx)$/.test(n)){await TeskForm.ensureZip();const z=await JSZip.loadAsync(await file.arrayBuffer()),f=z.file(/\.hw[pt]x$/.test(n)?'Contents/content.hpf':'docProps/core.xml'),x=f?await f.async('string'):'',m=x.match(/name="ModifiedDate"[^>]*>\s*(\d{4}-[\dT:.\-+Z]+)/)||x.match(/<dcterms:modified[^>]*>\s*(\d{4}-[\dT:.\-+Z]+)/);return m?day(m[1]):'';}
   if(n.endsWith('.pdf')){const t=new TextDecoder('latin1').decode(await file.arrayBuffer()),m=[...t.matchAll(/\/(?:ModDate|CreationDate)\s*\(D:(\d{4})(\d\d)(\d\d)/g)].map(x=>x.slice(1,4).join('-')).filter(d=>day(d)).sort().pop();return m||'';}
  }catch(e){console.warn('저장한 날을 읽지 못했어요',e);}
  return '';
@@ -33,7 +33,7 @@ async function savedOn(file){
 async function read(file,{lines=false}={}){
  const n=file.name.toLowerCase();if(file.size>MAX_READ)return {text:'',why:'파일이 커서 이름만 넣어요'};
  if(n.endsWith('.hwp')){const r=await HwpRead.read(await file.arrayBuffer());return {text:r.text,tables:r.tables};}
- if(n.endsWith('.hwpx')){await TeskForm.ensureZip();const r=await TeskHwpx.readText(file);return {text:r.text,tables:await TeskHwpx.readTables(file)};}
+ if(/\.hw[pt]x$/.test(n)){await TeskForm.ensureZip();const r=await TeskHwpx.readText(file);return {text:r.text,tables:await TeskHwpx.readTables(file)};}
  if(n.endsWith('.pdf'))return {text:lines?await TeskForm.pdfText(file):await _extractPdfText(file)};
  if(n.endsWith('.txt'))return {text:await file.text()};
  if(n.endsWith('.docx'))return {text:await zipText(file,/^word\/document\.xml$/),tables:await sheetTables(file,'docx')};

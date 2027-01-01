@@ -13,7 +13,7 @@ const ui={year:0,layer:'both',work:'',group:'',month:'',open:'',panel:'',imp:nul
 let docs=new Map(),docsFor='',view=null,ready=Promise.resolve();
 const thisYear=()=>W.schoolYear(A().today());
 /* 처음 열 때: 11월부터는 새 학년도를 준비하는 때라 다음 학년도를 보여 준다. 올해 흐름도가 이미 있으면 올해 */
-const year=()=>ui.year||=(+A().today().slice(5,7)>=11||+A().today().slice(5,7)<3)&&!A().rows('flow-'+thisYear()).length?thisYear()+1:thisYear();
+const year=()=>ui.year||=(+A().today().slice(5,7)>=11||+A().today().slice(5,7)<3)&&!A().rows('flow-'+thisYear()).some(r=>r.k==='i')?thisYear()+1:thisYear();
 const doc=(y=year())=>'flow-'+y,all=(k,y)=>A().rows(doc(y)).filter(r=>r.k===k),rules=()=>A().rows(RULES).map(r=>({...r,topic:r.id})).filter(r=>r.k==='g');
 const lean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>k!=='id'&&k!=='u'&&v!==''&&v!==undefined&&v!==null&&v!==false));
 const put=(e,y=year())=>A().put(doc(y),'flow',Object.fromEntries(Object.entries(e).map(([k,v])=>[k,lean(v)])),y),putRule=e=>A().put(RULES,'flowrule',e,0);
@@ -349,7 +349,7 @@ async function commit(){
  }
  // 맡은 일을 바꾼 뒤 고르지 않은 업무가 지도에 있으면 숨긴다(지우지 않는다. 「업무 목록」에서 다시 켠다)
  let hidden=0;if(run.recheck){const on=new Set(works.map(w=>hide(w.name).slice(0,40)));every.filter(w=>!works.some(x=>x.docs[0].id===w.docs[0].id||x.name===w.name)).forEach(w=>{const n=hide(w.name).slice(0,40),x=!on.has(n)&&have.find(x=>x.name===n&&!x.off);if(x){x.off=1;e[x.id]=x;hidden++;}});}
- for(const c of run.cals.filter(c=>c.on))added+=putCalendar(c,e,hide);
+ for(const c of run.cals.filter(c=>c.on))added+=putCalendar(c,e,hide,y);
  run.rules.forEach(r=>{const t=topicOf(r.topic);if(t)run.learn={...(run.learn||{}),[t]:lean({k:'g',g:r.g,name:hide(r.name)})};});
  let bad=0;for(const [x,name] of keep){const old=docs.get(x.id),meta={...(old||{name:x.name,size:x.size,mt:x.mt,type:x.type}),w:name,in:[...new Set([...(old?.in||[]),y])]};try{const f=root.TeskWork.files();if(x.src&&(!old||x.off))await f.keepHere(x.id,{meta,text:x.src.text,file:x.src.file});else await f.metaHere(x.id,meta);docs.set(x.id,meta);}catch(err){bad++;console.warn('이 기기에 두지 못했어요',err);}}
  put(e);if(run.learn)learn(run.learn);sync(y);const moved=Object.values(e).filter(v=>v.k==='c').reduce((s,v)=>s+v.list.length,0);
@@ -359,12 +359,12 @@ async function commit(){
 /* 묶음 '' 은 "모른다"로 저장해 두어야 하므로 lean 을 거치지 않는다 */
 function learn(more){const old=Object.fromEntries(rules().map(r=>[r.id,r]));putRule(Object.fromEntries(Object.entries(more).map(([t,v])=>{const {id,u,topic,...o}=old[t]||{};return [t,{k:'g',...o,...v}];})));}
 /* 새 학사일정·월중·주간 행사계획: 그 표가 맡은 날에서 바뀐 것만 고치고, 무엇이 바뀌었는지 적어 둔다. 직접 적었거나 메모가 있는 줄은 지우지 않는다 */
-function putCalendar(c,e,hide){
- const S=all('s').filter(s=>s.year===c.year),D=R.calDiff(S,c.items.map(i=>({...i,what:hide(i.what).slice(0,40)})),{name:c.name}),now=x=>e[x.id]||S.find(s=>s.id===x.id);
+function putCalendar(c,e,hide,y){
+ const S=all('s',y).filter(s=>s.year===c.year),D=R.calDiff(S,c.items.map(i=>({...i,what:hide(i.what).slice(0,40)})),{name:c.name}),now=x=>e[x.id]||S.find(s=>s.id===x.id);
  D.add.forEach(i=>{e[W.uid('s')]={k:'s',cal:1,year:c.year,date:i.date,to:i.to||'',what:i.what,kind:i.kind};});
  D.moved.forEach(i=>{e[i.id]={...now(i),date:i.date,to:i.to,cal:1,...(i.keep?{}:{what:i.what,kind:i.kind})};});D.del.forEach(i=>{e[i.id]={del:true};});
  if(!D.first&&!c.inside){const l=R.diffLines(D);if(l.length)e[W.uid('c')]={k:'c',name:hide(c.name).slice(0,60),at:A().today(),list:l.slice(0,60)};}
- const old=row('m'+c.year)||{},own=old.own||'',m={k:'m',y:c.year,...old};Object.entries(c.marks).forEach(([k,v])=>{if(!own.split(' ').includes(k))m[k]=v;});if(Object.keys(c.marks).length)e['m'+c.year]=m;
+ const old=rowIn(y,'m'+c.year)||{},own=old.own||'',m={k:'m',y:c.year,...old};Object.entries(c.marks).forEach(([k,v])=>{if(!own.split(' ').includes(k))m[k]=v;});if(Object.keys(c.marks).length)e['m'+c.year]=m;
  return D.add.length+D.moved.length;
 }
 async function folder(){
@@ -463,5 +463,15 @@ function change(x){
  if('flRg' in d){relearn(run,d.flRg,{g:v});redraw();return true;}
  return false;
 }
-root.TeskFlow={html,CLICK,FORM,change,input:()=>{},reset:()=>{ui.imp=null;ui.panel='';ui.open='';},ui,data,take,print,notice,homeGroups,NOTICE,covers,jobBox};
+/* ── 교육과정(tesk-curriculum.js)과 함께 쓰는 학사일정 ── 한 학년도의 개학·방학, 쉬는 날, 학교 일정.
+   그 학년도의 자리에 없으면 이듬해 흐름도에 넣어 둔 「작년 학사일정」을 쓴다. 고치면 그 학년도의 자리에 적힌다 */
+const school={
+ get(y){const own=A().rows(doc(y)),next=A().rows(doc(y+1)),pure=({k,y,own,id,u,...m}={})=>m,mine=own.some(r=>r.k==='s'&&r.year===y&&r.cal),S=[...own,...(mine?[]:next)].filter(r=>r.k==='s'&&r.year===y&&!r.hid);
+  return {marks:{...pure(next.find(r=>r.id==='m'+y)),...pure(own.find(r=>r.id==='m'+y))},days:[...S.filter(s=>s.kind==='off'||s.kind==='holiday'&&!C.holiday(s.date)).map(s=>({date:s.date,to:s.to||'',name:s.what})),...own.filter(r=>r.k==='r').map(r=>({date:r.date,to:r.to||'',name:r.name,id:r.id}))].sort((a,b)=>a.date.localeCompare(b.date)),
+   items:S.filter(s=>s.kind==='event'||s.kind==='exam').map(s=>({id:s.id,date:s.date,to:s.to||'',what:s.what})).sort((a,b)=>a.date.localeCompare(b.date))};},
+ mark(y,k,v){const m=rowIn(y,'m'+y)||{};put({['m'+y]:{...school.get(y).marks,k:'m',y,[k]:v,own:[...new Set([...(m.own||'').split(' '),k].filter(Boolean))].join(' ')}},y);},
+ rest(y,v){put({[W.uid('r')]:{k:'r',...v}},y);},unrest(y,id){put({[id]:{del:true}},y);},
+ file(y,c){const e={},n=putCalendar(c,e,hider(),y);put(e,y);return n;}
+};
+root.TeskFlow={school,html,CLICK,FORM,change,input:()=>{},reset:()=>{ui.imp=null;ui.panel='';ui.open='';},ui,data,take,print,notice,homeGroups,NOTICE,covers,jobBox};
 })(window);

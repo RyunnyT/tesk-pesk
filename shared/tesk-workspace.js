@@ -8,6 +8,7 @@
     coin:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9M12 6v12',
     bank:'m3 9 9-6 9 6H3M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18',
     room:'m3 10 9-7 9 7M5 10v11h14V10M9 21v-7h6v7',
+    calendar:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h6',
     compass:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-6-3-2 5-5 2 2-5 5-2',
     pen:'m16 3 5 5-12 12-6 1 1-6L16 3m-3 3 5 5',
     file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6v6h6M8 13h8M8 17h5',
@@ -44,7 +45,7 @@
   menus.push({id:'memo',label:'알림장',group:'학생에게 보내기',icon:'file',run:()=>window.TeskMemo.open()});
   menus.push({id:'tools',label:'수업 도구',group:'큰 화면에 띄우기',icon:'clock',run:()=>window.TeskTools.open()});
   menus.push({id:'newyear',label:'새 학년 시작',group:'설정 · 연동',icon:'settings',run:()=>window.TeskNewYear.open()});
-  const keywords={newyear:'새 반 학년 넘기기 진급 명단 지난 반',tools:'발표 뽑기 추첨 타이머 시계 모둠 나누기 짝',quick:'관찰 칭찬 포인트 상담 약속 메모',memo:'숙제 준비물 안 챙긴 학생 알릴 말',work:'매년 하는 일 의무 교육 이수 표창 공적조서 가산점 예산 장부 정산표 학급운영비 배정액 남은 돈 살 물건 사업 업무 기억 실적 자기실적평가서 문서 보관함 작년 파일 연수 공문 계획서 품의 기한 결과보고서 회의록 현장체험학습 학급경영계획 학급 운영 목표 급훈',report:'종합 보고서 학생 한 명 날짜순 기록 관찰 기록 한 주 돌아보기 기록 없는 학생 학기말 정리 학부모 상담 자료',friends:'교우 관계 설문 회차 마음거리 관계도',records:'행동특성 자율 동아리 진로 누가 기록 세특 과목 문장 초안',evals:'평가 평가계획서 수행평가 통지표 생활통지표 성취기준 체크 문장 성적',adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지',students:'명단 계정 아이디 비밀번호 로그인 성별 자리 자리배치 짝',myroom:'아바타 펫 꾸미기 마이룸 관리 심부름',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'교사 도우미 공문 문서 계획서 품의 가정통신문 결과보고서 정산서 회의록 AI'};
+  const keywords={curriculum:'시수 학사일정 수업일수 기초시간표 시간표 연간 편제 단축수업 재량휴업일 이수 진도 스쿨마스터',newyear:'새 반 학년 넘기기 진급 명단 지난 반',tools:'발표 뽑기 추첨 타이머 시계 모둠 나누기 짝',quick:'관찰 칭찬 포인트 상담 약속 메모',memo:'숙제 준비물 안 챙긴 학생 알릴 말',work:'매년 하는 일 의무 교육 이수 표창 공적조서 가산점 예산 장부 정산표 학급운영비 배정액 남은 돈 살 물건 사업 업무 기억 실적 자기실적평가서 문서 보관함 작년 파일 연수 공문 계획서 품의 기한 결과보고서 회의록 현장체험학습 학급경영계획 학급 운영 목표 급훈',report:'종합 보고서 학생 한 명 날짜순 기록 관찰 기록 한 주 돌아보기 기록 없는 학생 학기말 정리 학부모 상담 자료',friends:'교우 관계 설문 회차 마음거리 관계도',records:'행동특성 자율 동아리 진로 누가 기록 세특 과목 문장 초안',evals:'평가 평가계획서 수행평가 통지표 생활통지표 성취기준 체크 문장 성적',adventure:'퀴즈 문제 출제 범위 보스 사냥 퀘스트',economy:'포인트 지급 차감 메소 보상 화폐 설정 상점 구매 승인 직업 월급 은행 예금 주식 세금 국세청 거래 자산 경제 리포트',checklist:'출석 생활 습관 체크 챌린지',students:'명단 계정 아이디 비밀번호 로그인 성별 자리 자리배치 짝',myroom:'아바타 펫 꾸미기 마이룸 관리 심부름',workspace:'백업 복원 설정 동기화 자료 계정 학급 코드',points:'메소 지급 보상 차감', 'ai-assist':'교사 도우미 공문 문서 계획서 품의 가정통신문 결과보고서 정산서 회의록 AI'};
   let dialog, searchInput, searchReturnFocus;
   function toggleSidebar(force){
     const open=typeof force==='boolean'?force:!document.body.classList.contains('sidebar-open');

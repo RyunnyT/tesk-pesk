@@ -10,10 +10,9 @@ const slice=(from,to)=>{
 // 루브릭 규칙은 shared/writing-rubric.js 로 옮겼고, 교사 화면에는 그것을 부르는 얇은 함수만 남아 있다.
 const ctx={WritingRubric:require('../shared/writing-rubric.js'),RecordCheck:require('../shared/record-check.js'),settings:{className:'4학년 2반'},writingTopicCfg:()=>({history:[]})};vm.createContext(ctx);
 [ slice('/* 루브릭 영역·분량 기준·프롬프트·결과 정리는 shared/writing-rubric.js','async function analyzeWritingRubricAI(w){'),
-  slice('function _writingRubricAverages(rows){','function _renderWritingRubricMini(rows){'),
   slice('function _writingRubricExportText(rubric){','function _studentFriendSignals(')
 ].forEach(code=>vm.runInContext(code,ctx));
-const {normalizeWritingRubric,fallbackWritingRubric,_hydrateRubric,_writingRubricAverages,_writingRubricExportText}=ctx;
+const {normalizeWritingRubric,fallbackWritingRubric,_hydrateRubric,_writingRubricExportText}=ctx;
 // const 선언은 vm 컨텍스트의 속성이 되지 않아 식으로 꺼냅니다.
 const WRITING_RUBRIC_DOMAINS=vm.runInContext('WRITING_RUBRIC_DOMAINS',ctx);
 const RUBRIC_MIN_WRITING=vm.runInContext('RUBRIC_MIN_WRITING',ctx);
@@ -73,33 +72,6 @@ test('AI 실패 시 길이로 점수를 만들지 않고 미평가로 남긴다'
  assert.match(_writingRubricExportText(fb),/미산출/);
 });
 
-test('fallback은 평균에서 제외되고 제외 편수가 남는다', ()=>{
- const real=normalizeWritingRubric(full());
- const fb=fallbackWritingRubric({content:'짧다.'});
- const avg=_writingRubricAverages([{rubric:real},{rubric:fb}]);
- assert.equal(avg.count,1);
- assert.equal(avg.excluded,1);
- assert.equal(avg.total,real.total);
- const onlyFallback=_writingRubricAverages([{rubric:fb}]);
- assert.equal(onlyFallback.count,0);
- assert.equal(onlyFallback.total,null);
-});
-
-test('평균은 그 영역을 실제로 평가한 글만 세고, 평가가 없는 영역은 null이다', ()=>{
- const a=normalizeWritingRubric({domains:{purpose:{score:5},content:{score:3}}});
- const b=normalizeWritingRubric({domains:{purpose:{score:3}}});
- const avg=_writingRubricAverages([{rubric:a},{rubric:b}]);
- assert.equal(avg.domains.purpose.value,80);   // (100+60)/2
- assert.equal(avg.domains.purpose.count,2);
- assert.equal(avg.domains.content.count,1);
- assert.equal(avg.domains.evidence,null);
-});
-
-test('루브릭이 전혀 없으면 평균 자체를 만들지 않는다', ()=>{
- assert.equal(_writingRubricAverages([{rubric:null},{}]),null);
- assert.equal(_writingRubricAverages([]),null);
-});
-
 test('이전에 저장된 8영역 결과는 그대로 살아난다', ()=>{
  const legacy={total:72,level:'중',domains:{}};
  WRITING_RUBRIC_DOMAINS.forEach(d=>{legacy.domains[d.key]={key:d.key,label:d.label,score:3,score100:60,evidence:'e',advice:'a'};});
@@ -107,7 +79,6 @@ test('이전에 저장된 8영역 결과는 그대로 살아난다', ()=>{
  assert.equal(h.evaluatedCount,WRITING_RUBRIC_DOMAINS.length);
  assert.equal(h.legacy,true);
  assert.equal(h.total,72);
- assert.equal(_writingRubricAverages([{rubric:h}]).count,1);
  assert.equal(_hydrateRubric(null),null);
 });
 
@@ -225,18 +196,6 @@ test('요청한 영역을 다 채우면 부분 평가 안내를 붙이지 않는
  assert.equal(r.evaluatedCount,sc.assessable.length);
  assert.equal(r.evaluatedCount,r.askedCount);
  assert.match(r.scopeNote,/4개 영역은 평가하지 않았어요/);   // 분량 안내는 남음
-});
-
-test('막힌 글과 임시 산출은 평균에서 각각 따로 제외된다', ()=>{
- const good=normalizeWritingRubric(full());
- const blocked=blockedWritingRubric(writingRubricScope(SHORT));
- const fb=fallbackWritingRubric({content:'짧다.'});
- const avg=_writingRubricAverages([{rubric:good},{rubric:blocked},{rubric:fb}]);
- assert.equal(avg.count,1);
- assert.equal(avg.excluded,2);
- assert.equal(avg.excludedShort,1);
- assert.equal(avg.excludedFallback,1);
- assert.equal(avg.total,good.total);
 });
 
 test('내보내기 텍스트가 분량 때문에 평가하지 않았음을 밝힌다', ()=>{

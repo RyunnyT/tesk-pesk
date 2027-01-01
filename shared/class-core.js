@@ -156,22 +156,12 @@ function finish({roster,items=[],rounds=[],texts=[],records={},fields=[]}){
  });
 }
 
-/* ── 학부모 상담 자료 ── 다른 학생의 이름은 '친구'로 바꾼다. 학생이 상담에서 한 말은 넣지 않는다 */
+/* ── 학부모 상담 자료 ── 다른 학생의 이름은 '친구'로 바꾼다. 자료의 글은 watch-core.js 의 parent */
 function hideOthers(text,roster,num){
  let t=String(text||'');const me=roster.find(s=>s.num===num),mine=String(me?.name||''),given=n=>n.length>=3?n.slice(1):'';
  roster.filter(s=>s.num!==num&&s.name&&s.name!==mine).map(s=>s.name).sort((a,b)=>b.length-a.length).forEach(n=>{t=t.split(n).join('친구');});
  roster.filter(s=>s.num!==num).map(s=>given(s.name)).filter(g=>g&&g!==given(mine)&&!mine.includes(g)).forEach(g=>{t=t.replace(new RegExp('(^|[^가-힣])'+g+'(?=이?(?:가|는|를|와|랑|의|에게|한테|도|야|아|,|·|\\s|$))','g'),'$1친구');});
  return t.replace(/친구(?:이)(?=[가는를와랑의도])/g,'친구').replace(/친구(과|은|을)(?![가-힣])/g,(_,p)=>'친구'+({과:'와',은:'는',을:'를'})[p]);
 }
-/* {student, roster, evals:[{subj,text}], good:[{date,text}], talk:[{date,text}], exams:[{date,name,score}], writes, checks:{done,all}} */
-function meetingText({student,roster,evals=[],good=[],talk=[],exams=[],writes=0,checks=null,today}){
- const hide=t=>hideOthers(String(t||'').replace(/\s+/g,' ').trim(),roster,student.num),md=d=>Number(d.slice(5,7))+'월 '+Number(d.slice(8,10))+'일',L=[`${student.num}번 ${student.name} 학부모 상담 자료 (${today})`,'','1. 학교생활에서 좋았던 점'];
- good.length?good.slice(0,5).forEach(x=>L.push(`  - ${md(x.date)}: ${hide(x.text)}`)):L.push('  - [확인 필요: 좋았던 점]');
- L.push('','2. 배움');evals.length?evals.forEach(x=>L.push(`  - ${x.subj}: ${hide(x.text)}`)):L.push('  - [확인 필요: 과목별 배움]');
- if(exams.length)L.push('  - 시험: '+exams.slice(0,5).map(x=>`${x.name} ${x.score}점`).join(', '));if(writes)L.push(`  - 글쓰기: ${writes}편 제출`);
- L.push('','3. 생활 습관');L.push(checks&&checks.all?`  - 생활 체크 ${checks.all}번 가운데 ${checks.done}번 실천`:'  - [확인 필요: 생활 습관]');
- L.push('','4. 함께 이야기할 점');talk.length?talk.slice(0,5).forEach(x=>L.push(`  - ${md(x.date)}: ${hide(x.text)}`)):L.push('  - [확인 필요: 가정과 함께 도울 점]');
- L.push('','5. 가정에 여쭐 것','  - 집에서 요즘 즐겨 하는 것과 걱정되는 점','  - 학교에 바라는 점');return L.join('\n');
-}
-return {SCALES,METRICS,metric,whenRange,evalsToday,checkDays,missedChecks,timeline,checkWeeks,weekReview,measure,suggestGoals,judge,show,planText,resultText,finish,hideOthers,meetingText,monday,day};
+return {SCALES,METRICS,metric,whenRange,evalsToday,checkDays,missedChecks,timeline,checkWeeks,weekReview,measure,suggestGoals,judge,show,planText,resultText,finish,hideOthers,monday,day};
 });

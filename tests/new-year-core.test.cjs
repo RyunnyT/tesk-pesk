@@ -24,7 +24,7 @@ test('과정평가 묶음과 반 목록',()=>{
 });
 test('반마다 다른 자료는 빠짐없이 비운다',()=>{
  const t=fs.readFileSync(__dirname+'/../tesk_teacher_v2.html','utf8'),cut=(a,b)=>{const i=t.indexOf(a);return [...t.slice(i,t.indexOf(b,i)).matchAll(/'((?:tesk|pesk)-[\w-]+)'/g)].map(m=>m[1]);};
- const own=['pesk-econ-archive-index','pesk-checklist-archive-index','tesk-evals'];   // 이 컴퓨터에 남지 않거나 반 이름으로 따로 둔다
+ const own=['pesk-econ-archive-index','pesk-checklist-archive-index','tesk-evals','tesk-watch'];   // 이 컴퓨터에 남지 않거나 반 이름으로 따로 둔다
  for(const k of [...cut('const SYNC_KEYS=','];'),...cut('const BACKUP_DOC_KEYS','])];')])if(!own.includes(k))assert.ok(N.CLASS_KEYS.includes(k),k+' 가 비울 목록에 없다');
  for(const k of Object.keys(N.EMPTY))assert.ok(N.CLASS_KEYS.includes(k),k);assert.ok(!N.CLASS_KEYS.some(k=>/api-key|teacher-uid|room-id|school/.test(k)));
 });

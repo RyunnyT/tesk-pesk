@@ -46,6 +46,4 @@ test('학기말: 문장과 생활기록부에서 빈 곳을 찾는다',()=>{
 });
 test('학부모 상담 자료에 다른 학생 이름이 남지 않는다',()=>{
  assert.equal(C.hideOthers('박다온을 도와주고 서준이와 놀았음. 하늘이는 웃음.',R,1),'친구를 도와주고 친구와 놀았음. 하늘이는 웃음.');
- const t=C.meetingText({student:R[0],roster:R,good:[{date:'2026-10-01',text:'이서준에게 양보함'}],talk:[{date:'2026-10-02',text:'정수아와 다툼'}],evals:[{subj:'수학',text:'분수를 잘함.'}],today:T,checks:{done:3,all:4}});
- assert.match(t,/친구에게 양보함/);assert.match(t,/친구와 다툼/);assert.match(t,/4번 가운데 3번/);assert.doesNotMatch(t,/이서준|정수아/);
 });

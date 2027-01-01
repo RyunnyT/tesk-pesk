@@ -25,8 +25,8 @@ const PORT=process.env.PORT||8765,OUT='output/student-record';fs.mkdirSync(OUT,{
  // 1) 옛 메뉴 이름으로 와도 새 자리로 간다
  for(const [old,tab] of [['records','one'],['friends','friends']]){await ev(x=>goPage(x),old);assert.equal(await ev(k=>repTabOpen(k),tab),true,old);}
  await ev(()=>goPage('ai-assist'));assert.equal(await f.locator('#page-work.active #work-write').isVisible(),true);
- assert.deepEqual(await ev(()=>[...document.querySelectorAll('.sidebar .nav-item[data-page]')].map(n=>n.dataset.page)),['home','students','checklist','links','economy','adventure','writing','exam','literacy','evals','counsel','report','work','workspace']);
- assert.equal(await ev(()=>['page-records','page-friends','page-ai-assist'].filter(i=>document.getElementById(i)).length),0);ok('옛 메뉴 이름과 새 메뉴 14개');
+ assert.deepEqual(await ev(()=>[...document.querySelectorAll('.sidebar .nav-item[data-page]')].map(n=>n.dataset.page)),['home','students','checklist','links','economy','curriculum','adventure','writing','exam','literacy','evals','counsel','report','work','workspace']);
+ assert.equal(await ev(()=>['page-records','page-friends','page-ai-assist'].filter(i=>document.getElementById(i)).length),0);ok('옛 메뉴 이름과 새 메뉴 15개');
 
  // 2) 한 화면에 기록과 문장이 함께 있다
  await ev(()=>openStudentRecord(1));
@@ -82,18 +82,13 @@ const PORT=process.env.PORT||8765,OUT='output/student-record';fs.mkdirSync(OUT,{
  await f.click('[data-ftab=finish]');assert.match(await txt('#cl-finish'),/과목 문장 끝/);const row=f.locator('.cl-table tbody tr').first();assert.match(await row.innerText(),/1\/2/);assert.equal(await row.locator('.cl-cell').first().innerText(),'◐');
  await f.check('[data-cl-open]');assert.equal(await f.locator('.cl-table tbody tr').count(),24);await shot('5-finish');await f.locator('[data-cl-rec="1:comprehensive"]').click();assert.equal(await ev(()=>document.activeElement.id),'rf-comprehensive');ok('넘기기, 반 전체, 학기말 정리');
 
- // 9) 기간 고르기는 「2026. 1. 2.」 모양의 글 날짜도 거른다
- await ev(()=>{writings=[{id:'w9',studentNum:1,studentName:students[0].name,title:'아주 옛 글',content:'옛날 글',date:'2026. 1. 2.'}];openStudentRecord(1);});assert.match(await txt('#report-detail'),/글쓰기 2편/);
- await f.selectOption('#report-period','d28');assert.match(await txt('#report-detail'),/글쓰기 1편/);await f.selectOption('#report-period','all');ok('기간 고르기');
- // 9-1) 글쓰기는 한 줄, 날짜순 기록에는 없고, 「이 글 쓰기」를 누른 글만 AI가 읽는다
+ // 9) 글쓰기와 생활 체크는 학생 기록에서 보지 않고, AI 에도 보내지 않는다
  const now=await ev(()=>TeskWork.api.today());
- await ev(d=>{writings.push({id:'w10',studentNum:1,studentName:students[0].name,title:'나의 꿈',content:'나는 수의사가 되어 다친 동물을 돕고 싶다.',date:d});openStudentRecord(1);},now);
- assert.doesNotMatch(await txt('#cl-timeline'),/글쓰기|나의 꿈/);assert.match(await txt('#rp-writing summary >> nth=0'),/글쓰기 \d편[\s\S]*최근 「/);assert.equal(await f.getByText('✏️ 글쓰기').count(),1);
- assert.equal(await ev(()=>collectStudentSignals(1).fullCtx.join().includes('수의사')||JSON.stringify(buildReportOpinionInput(students[0])).includes('수의사')||TeskInsights.evidenceOf(1).some(i=>i.kind==='writing'&&i.on)),false);
- await f.locator('#rp-writing > summary').click();await f.locator('#rp-writing li',{hasText:'나의 꿈'}).getByRole('button',{name:'이 글 쓰기'}).click();
- assert.equal(await f.locator('#rp-writing li',{hasText:'나의 꿈'}).getByRole('button',{name:'✓ 쓰는 글'}).count(),1);await f.locator('#rp-writing').scrollIntoViewIfNeeded();await shot('6-writing');
- assert.equal(await ev(()=>collectStudentSignals(1).fullCtx.join().includes('수의사')&&JSON.stringify(buildReportOpinionInput(students[0])).includes('수의사')&&records[1].evidencePicks['writing:w10']),true);
- await f.locator('#rp-writing li',{hasText:'나의 꿈'}).getByRole('button',{name:'✓ 쓰는 글'}).click();assert.equal(await ev(()=>!!records[1].evidencePicks),false);ok('글쓰기 한 줄과 고른 글');
+ await ev(d=>{writings=[{id:'w10',studentNum:1,studentName:students[0].name,title:'나의 꿈',content:'나는 수의사가 되어 다친 동물을 돕고 싶다.',date:d}];checklistRecords={[d]:{morning:Object.fromEntries(students.map(s=>[s.num,{checked:true}]))}};records[1].evidencePicks={'writing:w10':true};openStudentRecord(1);},now);
+ assert.doesNotMatch(await txt('#page-report'),/글쓰기|나의 꿈|생활 체크/);
+ assert.equal(await ev(()=>{const s=collectStudentSignals(1).fullCtx.join()+JSON.stringify(buildReportOpinionInput(students[0]))+JSON.stringify(TeskInsights.evidenceOf(1));return /수의사|생활 체크/.test(s);}),false);
+ await ev(()=>{examResults=[{id:'e1',name:'옛 시험',subject:'수학',date:'2026-01-02',totalQ:20,results:[{num:1,score:80,took:true}]}];openStudentRecord(1);});assert.match(await txt('#report-detail'),/1회 응시/);
+ await f.selectOption('#report-period','d28');assert.doesNotMatch(await txt('#report-detail'),/1회 응시/);await f.selectOption('#report-period','all');ok('글쓰기와 생활은 없고, 기간 고르기');
 
  // 10) 문서 쓰기: 쓰던 글이 다른 탭을 다녀와도 남고, 작은 화면에서 넘치지 않는다
  await ev(()=>{goPage('ai-assist');switchAiTab(0);});await f.fill('#gm-title','쓰던 제목');await ev(()=>TeskWork.show('jobs'));assert.equal(await f.locator('#work-write').isVisible(),false);await ev(()=>TeskWork.write());assert.equal(await val('#gm-title'),'쓰던 제목');await shot('6-write');

@@ -11,11 +11,11 @@
 <link rel="stylesheet" href="shared/tesk-teaching.css?v=20261229nc2">
 <script src="shared/peer-survey.js?v=20261230ps5"></script>
 <script src="shared/peer-analysis.js?v=20260920"></script>
-<script src="shared/peer-relations.js?v=20261230fr1"></script>
+<script src="shared/peer-relations.js?v=20270101wt1"></script>
 <script src="shared/peer-answers.js?v=20261230fr1"></script>
 <script src="shared/peer-ai.js?v=20260930voice"></script>
 <script src="shared/class-tools-core.js?v=20261230fr1"></script>
-<script src="shared/peer-map.js?v=20261230fr1"></script>
+<script src="shared/peer-map.js?v=20270101wt1"></script>
 <script src="shared/report-opinion.js?v=20261229nc2"></script>
 <script src="shared/record-check.js?v=20261230st2"></script>
 <script src="shared/ai-models.js?v=20261230a1"></script>
@@ -31,17 +31,19 @@
 <script src="shared/safety-signals.js?v=20261117a"></script>
 <script src="shared/record-evidence.js?v=20261230st2"></script>
 <script src="shared/record-phrases-data.js?v=20261230a1"></script>
-<script src="shared/record-phrases.js?v=20261230st2"></script>
+<script src="shared/record-phrases.js?v=20270101cu1"></script>
 <script src="shared/writing-topics.js?v=20261222a"></script>
 <script src="shared/writing-material.js?v=20261230wm2"></script>
 <script src="shared/writing-dilemmas.js?v=20261230wm2"></script>
 <link rel="stylesheet" href="shared/tesk-peer-analysis.css?v=20261230fr1">
-<link rel="stylesheet" href="shared/tesk-friends.css?v=20261230gr1">
+<link rel="stylesheet" href="shared/tesk-friends.css?v=20270101wt1">
 <link rel="stylesheet" href="shared/tesk-understanding.css?v=20261230gr1">
 <link rel="stylesheet" href="shared/tesk-evals.css?v=20261228cl1">
 <link rel="stylesheet" href="shared/tesk-work.css?v=20261230sf1">
 <link rel="stylesheet" href="shared/tesk-flow.css?v=20261229nc2">
+<link rel="stylesheet" href="shared/tesk-curriculum.css?v=20270101cr1">
 <link rel="stylesheet" href="shared/tesk-class.css?v=20261230gr1">
+<link rel="stylesheet" href="shared/tesk-watch.css?v=20270101wt1">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 아바타 스프라이트 (Universal LPC Spritesheet, CC-BY-SA 3.0 / GPL 3.0) -->
@@ -1009,6 +1011,7 @@ window.addEventListener('error', function(e){
     <button type="button" class="nav-item" onclick="goPage('links')" data-page="links"><span class="ni" data-icon="link" aria-hidden="true"></span><span>링크판</span></button>
     <button type="button" class="nav-item" onclick="goPage('economy')" data-page="economy"><span class="ni" data-icon="bank" aria-hidden="true"></span><span>학급 경제</span></button>
     <div class="nav-section-label">수업</div>
+    <button type="button" class="nav-item" onclick="goPage('curriculum')" data-page="curriculum"><span class="ni" data-icon="calendar" aria-hidden="true"></span><span>교육과정</span></button>
     <button type="button" class="nav-item" onclick="goPage('adventure')" data-page="adventure"><span class="ni" data-icon="compass" aria-hidden="true"></span><span>용사 학습</span></button>
     <button type="button" class="nav-item" onclick="goPage('writing')" data-page="writing"><span class="ni" data-icon="pen" aria-hidden="true"></span><span>글쓰기 지도</span><span class="badge" id="writing-badge" style="display:none;">0</span></button>
     <button type="button" class="nav-item" onclick="goPage('exam')" data-page="exam"><span class="ni" data-icon="file" aria-hidden="true"></span><span>시험지 분석기</span></button>
@@ -1185,6 +1188,10 @@ window.addEventListener('error', function(e){
     </div>
 
     <!-- ── 시험지 분석기 ── -->
+    <div class="page" id="page-curriculum">
+      <div class="page-header"><div class="page-title">교육과정</div><div class="page-desc">한 해 일정과 시수, 기초시간표를 한 번 넣으면 1년 시간표가 만들어져요.</div></div>
+      <div id="curriculum-host" class="ev-host"></div>
+    </div>
     <div class="page" id="page-evals">
       <div class="page-header"><div class="page-title">과정평가</div><div class="page-desc">수업 중에 누른 체크가 학기 말에 통지표 문장이 돼요. 학생 화면에는 보이지 않아요.</div></div>
       <div id="evals-host"></div>
@@ -1223,7 +1230,7 @@ window.addEventListener('error', function(e){
 
     <!-- ── 학생 기록 ── 종합 보고서 · 친구관계 분석 · 생활기록부를 2026-12-29 에 하나로 합쳤다 -->
     <div class="page" id="page-report">
-      <div class="page-header"><div class="page-title">학생 기록</div><div class="page-desc">적어 둔 기록을 학생 한 명씩 모아 보고, 그 옆에서 바로 문장을 써요.</div></div>
+      <div class="page-header"><div class="page-title">학생 기록</div><div class="page-desc">친구 관계와 눈에 띈 모습을 학생 한 명씩 적고 모아서, 학부모 상담 자료와 학생부 문장까지 써요.</div></div>
       <div class="file-tabs" role="tablist" aria-label="학생 기록 메뉴" data-ftabs="rep">
         <button type="button" class="file-tab active" role="tab" aria-selected="true" data-ftab="one" onclick="showFileTab('rep','one')">👤 학생 한 명</button>
         <button type="button" class="file-tab" role="tab" aria-selected="false" data-ftab="all" data-ftab-also="observe week" onclick="showFileTab('rep',_repClassTab)">📋 반 전체</button>
@@ -2818,7 +2825,7 @@ const BACKUP_DOC_KEYS = [...new Set([
   'pesk-writings','pesk-purchases','pesk-purchase-log','pesk-portfolios',
   'pesk-peer-survey','tesk-teacher-notif','tesk-stock-raw-prices',
   'pesk-avatars','pesk-avatar-prices','pesk-writing-topic','pesk-writing-duty','pesk-practice','pesk-memo','pesk-class-boss','pesk-quiz-config','pesk-quiz-progress',
-  'pesk-class-fund','pesk-auctions','pesk-econ-archive-index','pesk-checklist-archive-index','tesk-evals'
+  'pesk-class-fund','pesk-auctions','pesk-econ-archive-index','pesk-checklist-archive-index','tesk-evals','tesk-watch'
 ])];
 // 백업: 한 항목이라도 읽지 못하면 파일을 만들지 않습니다(빠진 백업을 성공으로 알리지 않기 위해).
 async function exportClassBackup(opts={}){
@@ -2853,6 +2860,7 @@ async function readClassBackupDocs(){
       try{
         if(k==='pesk-writings'){ docs[k]=await writingStore().load(); continue; }
         if(k==='tesk-evals'){ const all=await window.TeskEvals.exportAll(); if(Object.keys(all).length) docs[k]=all; continue; }   // 과정평가 (classrooms/…/evals 문서들)
+        if(k==='tesk-watch'){ const all=await window.TeskWatch.exportAll(); if(Object.keys(all).length) docs[k]=all; continue; }   // 관찰 항목 (classrooms/…/peer-support/watch 문서들)
         if(k==='pesk-quiz-progress'){ docs[k]=await quizStoreT().loadAllFull(); continue; }   // 학생별 문서를 합친 전체 기록
         if(k==='pesk-checklist-archive-index'){   // 보관된 생활 체크 기록(월 단위 문서)도 함께 담는다
           const snap=await window._fsGetDoc(window._fsDoc(window._db,'classrooms',TESK_ROOM,'data',k));
@@ -2915,7 +2923,7 @@ async function importClassBackup(file){
   const st=document.getElementById('backup-status');
   if(st) st.textContent='복원 중...';
   try{
-    const docKeys=keys.filter(k=>k!=='pesk-writings' && k!=='pesk-quiz-progress' && k!=='tesk-evals');
+    const docKeys=keys.filter(k=>k!=='pesk-writings' && k!=='pesk-quiz-progress' && k!=='tesk-evals' && k!=='tesk-watch');
     const at=new Date().toISOString();
     await window._fsRunTxn(window._db, async (txn)=>{
       const refs = docKeys.map(k=>window._fsDoc(window._db,'classrooms',TESK_ROOM,'data',k));
@@ -2934,6 +2942,10 @@ async function importClassBackup(file){
     if(keys.includes('tesk-evals')){
       try{ await window.TeskEvals.restoreAll(payload.docs['tesk-evals']); }
       catch(e){ writingNote+=' (과정평가 기록은 복원하지 못했어요: '+e.message+')'; }
+    }
+    if(keys.includes('tesk-watch')){
+      try{ await window.TeskWatch.restoreAll(payload.docs['tesk-watch']); }
+      catch(e){ writingNote+=' (관찰 항목은 복원하지 못했어요: '+e.message+')'; }
     }
     addActivity('♻️ 백업 파일로 학급 데이터 복원');
     showToast('✅ 복원 완료 ('+keys.length+'개 항목)'+writingNote+' — 잠시 후 새로고침해요');
@@ -4595,7 +4607,7 @@ function addActivity(msg){
 /* ══════════════════════════════════════
    페이지 전환
    ══════════════════════════════════════ */
-const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험지 분석기',literacy:'오늘의 지문',evals:'과정평가',work:'업무',writing:'글쓰기 지도',
+const PAGE_TITLES={home:'오늘의 학급',students:'학생 관리',exam:'시험지 분석기',literacy:'오늘의 지문',evals:'과정평가',curriculum:'교육과정',work:'업무',writing:'글쓰기 지도',
   counsel:'상담 기록',report:'학생 기록',
   points:'포인트 지급',economy:'학급 경제',missions:'미션 & 배지',stats:'학급 통계',
   checklist:'생활 체크리스트',links:'링크판',adventure:'용사 학습',workspace:'설정 · 연동'};
@@ -4679,7 +4691,7 @@ function renderPage(id){
   const r={home:renderHome,students:()=>_fileTabHooks.people(_fileTabNow.people||'list'),points:renderPoints,economy:renderEconomy,
     missions:renderMissions,stats:renderStats,
     exam:renderExam,writing:renderWriting,counsel:renderCounsel,report:()=>_fileTabHooks.rep(_fileTabNow.rep||'one'),
-    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();},links:renderClassLinksT,adventure:()=>_fileTabHooks.adv(_fileTabNow.adv||'hero'),literacy:renderLiteracy,work:()=>window.TeskWork?.open(),evals:()=>window.TeskEvals?.open(),workspace:()=>{renderHome();renderPeskFeaturesT();}};
+    checklist:()=>{renderTeacherChecklistPanel();renderChallengePanel();},links:renderClassLinksT,adventure:()=>_fileTabHooks.adv(_fileTabNow.adv||'hero'),literacy:renderLiteracy,work:()=>window.TeskWork?.open(),evals:()=>window.TeskEvals?.open(),curriculum:()=>window.TeskCurriculum?.open(),workspace:()=>{renderHome();renderPeskFeaturesT();}};
   if(r[id]) r[id]();
   // 학생 기록과 통계는 학년 전체 글이 필요하다 — 이번 학기만 받은 상태면 전체를 받은 뒤 다시 그린다
   if(['report','stats'].includes(id) && writingsScope !== 'all'){
@@ -10623,16 +10635,11 @@ function renderRecordContextPreview(){
   window.TeskInsights?.renderEvidence(wrap);
 }
 
-// ── 학생 데이터 신호 수집 (글쓰기·상담·미션·경제 등) ──
+// ── 학생 데이터 신호 수집 (평가·상담·적은 기록) ──
 function _maskForAi(text, student){ return aiMasker(student?.num, {selfAlias:RecordCheck.MASK}).mask(text); }
 // AI 프롬프트의 영역별 한도 줄 — RECORD_FIELDS에서 만들어 한도·개수가 한 곳에서만 정해지게 합니다.
 function _recordLimitLines(){
   return RECORD_FIELDS.map(f=>`- ${f.key} (${f.label}): ${f.limitChars}자 안팎`).join('\n');
-}
-/* AI가 읽을 학생 글: 학생 기록에서 「이 글 쓰기」를 누른 글만 */
-function pickedWritings(num, list){
-  const on=new Set(TeskInsights.writingItems(num).filter(i=>i.on).map(i=>i.uid));
-  return (list||[]).filter(w=>on.has('writing:'+w.id));
 }
 function collectStudentSignals(stuNum){
   const num=Number(stuNum), student=students.find(s=>Number(s.num)===num), lines=[],fullCtx=[];
@@ -10640,14 +10647,10 @@ function collectStudentSignals(stuNum){
   const r=getStudentReport(student),rec=_ensureRecord(num);
   fullCtx.push(`학생 번호: ${num}`,'학생 이름: 개인정보 보호를 위해 AI에는 보내지 않음. 자료 속 이름은 ○○로 가렸으니 문장에 이름·호칭·○○를 쓰지 말 것.');
   if(r.examCount){lines.push(`평가 ${r.examCount}회 · 평균 ${r.avgExamScore}점`);fullCtx.push('[평가 기록]',...r.examList.filter(e=>e.took).map(e=>`- ${e.date||''} ${e.subject||''} ${e.examName||''}: ${e.score}점`));}
-  const picked=pickedWritings(num,r.writeList);
-  if(picked.length){lines.push(`고른 글 ${picked.length}편`);fullCtx.push('[학생 글쓰기]',...picked.slice(-8).map(w=>`- ${w.title||'제목 없음'}: ${(w.content||'').slice(0,600)}${w.feedback?' / 교사 피드백: '+w.feedback:''}`));}
   const counsels=(counselRecords||[]).filter(c=>_recordBelongsToStudent(c,student));
   // 상담 내용은 생활기록부 초안에 보내지 않는다(가정사·갈등이 문장에 스며들지 않게). 쓰고 싶은 사실은 누가 기록에 옮겨 적는다.
   if(counsels.length){lines.push(`상담 기록 ${counsels.length}회 (내용은 AI에 보내지 않아요 — 기록에 쓰려면 누가 기록에 옮겨 적어 주세요)`);fullCtx.push(`[상담] ${counsels.length}회 있었음. 내용은 보내지 않음. 상담을 근거로 문장을 만들지 말 것.`);}
   if(rec.notes.length){lines.push(`관찰 메모 ${rec.notes.length}개`);fullCtx.push('[교사 관찰 메모]',...rec.notes.map(n=>`- ${n.date||''} [${(n.areaTags||[]).join(',')}] ${n.text}`));}
-  let checked=0;Object.values(checklistHistory()).forEach(items=>Object.values(items||{}).forEach(students=>{if(students?.[num]?.checked)checked++;}));
-  if(checked){lines.push(`생활 체크 ${checked}회`);fullCtx.push(`생활 체크리스트에서 확인된 활동 ${checked}회. 이것만으로 성격이나 태도를 단정하지 말 것.`);}
   // AI로 나가는 자료에서 학생 이름을 가립니다.
   return {lines,fullCtx:fullCtx.map(t=>_maskForAi(t,student)),student};
 }
@@ -13363,81 +13366,6 @@ function _groupWritingsByDate(rows){
   return Object.keys(grouped).sort((a,b)=>String(b).localeCompare(String(a))).map(key=>({key, date:/^\d{4}-\d{2}-\d{2}$/.test(key)?formatPeskWritingDateLabel(key):key, rows:grouped[key]}));
 }
 /* 길이 기준 임시 산출(fallback)은 평균에서 제외합니다. */
-function _writingRubricAverages(rows){
-  const all=(rows||[]).map(w=>w.rubricStale?{...w.rubric,blocked:true}:w.rubric).filter(Boolean);
-  const rubricRows=all.filter(r=>!r.fallback && !r.blocked);
-  if(!rubricRows.length) return all.length
-    ? {count:0,excluded:all.length,excludedFallback:all.filter(r=>r.fallback).length,excludedShort:all.filter(r=>r.blocked).length,total:null,domains:{}}
-    : null;
-  const domains={};
-  WRITING_RUBRIC_DOMAINS.forEach(d=>{
-    const vals=rubricRows.map(r=>Number(r.domains?.[d.key]?.score100)).filter(v=>Number.isFinite(v)&&v>0);
-    domains[d.key]=vals.length ? {value:Math.round(vals.reduce((a,b)=>a+b,0)/vals.length),count:vals.length} : null;
-  });
-  const totalVals=rubricRows.map(r=>Number(r.total)).filter(v=>Number.isFinite(v)&&v>0);
-  return {
-    count:rubricRows.length,
-    excluded:all.length-rubricRows.length,
-    excludedFallback:all.filter(r=>r.fallback).length,
-    excludedShort:all.filter(r=>r.blocked).length,
-    total:totalVals.length?Math.round(totalVals.reduce((a,b)=>a+b,0)/totalVals.length):null,
-    domains
-  };
-}
-function _renderWritingRubricMini(rows){
-  const avg=_writingRubricAverages(rows);
-  if(!avg) return '';
-  const reasons=[];
-  if(avg.excludedShort) reasons.push(`분량이 짧아 평가하지 않은 ${avg.excludedShort}편`);
-  if(avg.excludedFallback) reasons.push(`평가 실패·이전 임시 산출 ${avg.excludedFallback}편`);
-  const excluded=reasons.length?`<div style="font-size:10.5px;color:var(--gold);margin-top:5px;">${escHtml(reasons.join(', '))}은 평균에서 제외했어요.</div>`:'';
-  if(!avg.count) return `<div style="margin-top:8px;padding:9px 10px;background:#fff;border-radius:8px;border:1px solid #ede9fe;font-size:11px;color:var(--sub);">AI 루브릭 평가 결과가 아직 없어요.${excluded}</div>`;
-  return `<div style="margin-top:8px;padding:9px 10px;background:#fff;border-radius:8px;border:1px solid #ede9fe;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-      <div style="font-size:11px;font-weight:900;color:var(--purple);">루브릭 평균</div>
-      <div style="font-size:11px;color:var(--sub);">${avg.count}편 평가 · ${avg.total!=null?`<b class="num" style="color:var(--purple);font-size:14px;">${avg.total}</b>점`:'총점 미산출'}</div>
-    </div>
-    <div class="bar-chart" style="gap:5px;">
-      ${WRITING_RUBRIC_DOMAINS.map((d,i)=>{
-        const cell=avg.domains[d.key];
-        const label=`<div class="bar-label" title="${escHtml(d.desc)}">${escHtml(d.label.replace('·','/'))}</div>`;
-        if(!cell) return `<div class="bar-row" style="grid-template-columns:95px 1fr 34px;font-size:10px;opacity:.5;">${label}<div class="bar-track" style="height:6px;"></div><div class="bar-val" style="font-size:9px;">미평가</div></div>`;
-        return `<div class="bar-row" style="grid-template-columns:95px 1fr 34px;font-size:10px;">${label}<div class="bar-track" style="height:6px;"><div class="bar-fill" style="width:${cell.value}%;background:${['var(--purple)','var(--tesk-m)','var(--coral)','var(--blue)','var(--gold)'][i%5]}"></div></div><div class="bar-val"><span class="num">${cell.value}</span></div></div>`;
-      }).join('')}
-    </div>${excluded}
-  </div>`;
-}
-function _renderWritingRubricCompact(rubric){
-  if(!rubric) return '';
-  const domains = WRITING_RUBRIC_DOMAINS.map(d=>rubric.domains?.[d.key]).filter(Boolean);
-  return `<div style="margin-top:7px;padding:8px 9px;border-top:1px dashed #ddd;background:#fff;border-radius:8px;">
-    <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;">
-      <b style="font-size:11px;color:var(--purple);">${rubric.failed?'평가 미완료':rubric.fallback?'이전 임시 산출 결과':'AI 루브릭 결과'}</b>
-      <span style="font-size:11px;color:var(--sub);">${rubric.total!=null?`<b class="num" style="color:var(--purple);">${rubric.total}</b>점${rubric.level?' · '+escHtml(rubric.level):''}`:'총점 미산출'}</span>
-    </div>
-    ${_rubricNoticeHtml(rubric)}
-    ${rubric.oneLineSummary?`<div style="font-size:10.5px;color:var(--sub);line-height:1.55;margin-bottom:5px;">${escHtml(rubric.oneLineSummary)}</div>`:''}
-    <div class="bar-chart" style="gap:4px;">
-      ${domains.map(r=>{
-        const label=`<div class="bar-label">${escHtml(String(r.label||'').replace('·','/'))}</div>`;
-        if(r.score==null) return `<div class="bar-row" style="grid-template-columns:92px 1fr 32px;font-size:10px;opacity:.5;">${label}<div class="bar-track" style="height:5px;"></div><div class="bar-val" style="font-size:9px;">미평가</div></div>`;
-        return `<div class="bar-row" style="grid-template-columns:92px 1fr 32px;font-size:10px;">${label}<div class="bar-track" style="height:5px;"><div class="bar-fill" style="width:${Number(r.score100||0)}%;background:var(--purple);"></div></div><div class="bar-val"><span class="num">${r.score}</span>/5</div></div>`;
-      }).join('')}
-    </div>
-  </div>`;
-}
-function _renderStudentCumulativeRubric(student, rows){
-  const saved = writingRubricReports?.[String(student.num)] || writingRubricReports?.[student.num];
-  if(!saved?.rubric) return '';
-  saved.rubric = _hydrateRubric(saved.rubric);
-  return `<div style="margin-top:8px;padding:10px;background:#fff;border:1px solid #ede9fe;border-radius:8px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-      <div style="font-size:11px;font-weight:900;color:var(--purple);">AI 누적 루브릭 결과표</div>
-      <div style="font-size:11px;color:var(--sub);">${Number(saved.count||rows.length)}편 기준${saved.droppedShort?` · 짧은 글 ${saved.droppedShort}편 제외`:''} · ${saved.rubric.total!=null?`<b class="num" style="color:var(--purple);font-size:14px;">${saved.rubric.total}</b>점${saved.rubric.level?' · '+escHtml(saved.rubric.level):''}`:'총점 미산출'}</div>
-    </div>
-    ${_renderWritingRubricCompact(saved.rubric)}
-  </div>`;
-}
 function _writingRubricExportText(rubric){
   if(!rubric) return '';
   return [
@@ -13529,84 +13457,6 @@ async function _downloadStudentWritingFile(student, rows, format, opt={}){
     }
   }catch(e){ console.warn('학생 글 내보내기 실패', e); showToast('❌ 내려받기 실패: ' + (e?.message||e)); }
 }
-function downloadStudentReportWritings(stuNum, format){
-  const student = students.find(s=>Number(s.num)===Number(stuNum));
-  if(!student) return showToast('⚠️ 학생을 찾을 수 없어요');
-  return _downloadStudentWritingFile(student, getStudentWritingRows(student), format);
-}
-async function saveReportWritingRubric(row, rubric){
-  if(!row?.id) throw new Error('글 ID를 찾을 수 없어요');
-  if(row.sourceType === 'teacher'){
-    const idx = writings.findIndex(w=>String(w.id)===String(row.id));
-    if(idx < 0) throw new Error('교사 등록 글을 찾을 수 없어요');
-    writings[idx].rubric = rubric;
-    writings[idx].eval = {...(writings[idx].eval||{}), rubric, total:rubric.total, level:rubric.level, feedback:writings[idx].eval?.feedback || rubric.studentFeedback};
-    save('tesk-writings', writings);
-    return;
-  }
-  await savePeskWritingRubric(row.id, rubric, TeachingCore.signature(row));
-}
-async function generateReportWritingRubric(stuNum, sourceType, writingId, btn){
-  const student = students.find(s=>Number(s.num)===Number(stuNum));
-  if(!student) return showToast('⚠️ 학생을 찾을 수 없어요');
-  const row = getStudentWritingRows(student).find(w=>w.sourceType===sourceType && String(w.id)===String(writingId));
-  if(!row) return showToast('⚠️ 글을 찾을 수 없어요');
-  const scope = writingRubricScope(row.content);
-  if(scope.blocked){ await saveReportWritingRubric(row, blockedWritingRubric(scope)); renderRecordFacts(); return showToast('📏 '+scope.reason); }
-  if(btn){ btn.disabled=true; btn.textContent='분석 중...'; }
-  try{
-    const rubric = await analyzeWritingRubricAI({
-      studentName:student.name,
-      title:row.title,
-      genre:row.genre||'일반',
-      content:row.content||'',teachingContext:row.teachingContext||{}
-    });
-    await saveReportWritingRubric(row, rubric);
-    showToast(rubric.skipped || rubric.scopeNote ? '📊 루브릭을 만들었어요. '+rubric.scopeNote : '📊 이 글의 AI 루브릭 결과표를 만들었어요');
-    renderRecordFacts();
-  }catch(e){
-    showToast('⚠️ 루브릭 생성 실패: '+e.message);
-    if(btn){ btn.disabled=false; btn.textContent='AI 루브릭'; }
-  }
-}
-async function generateStudentCumulativeWritingRubric(stuNum, btn){
-  const student = students.find(s=>Number(s.num)===Number(stuNum));
-  if(!student) return showToast('⚠️ 학생을 찾을 수 없어요');
-  const all = getStudentWritingRows(student).filter(w=>String(w.content||'').trim());
-  if(!all.length) return showToast('⚠️ 분석할 글이 없어요');
-  // 너무 짧은 글은 누적 포트폴리오에서도 빼고, 몇 편을 뺐는지 알려줍니다.
-  const rows = all.filter(w=>!writingRubricScope(w.content).blocked);
-  const dropped = all.length - rows.length;
-  if(!rows.length) return showToast(`📏 글이 모두 짧아 누적 루브릭을 만들지 않았어요. 최소 ${RUBRIC_MIN_WRITING.chars}자(공백 제외) · ${RUBRIC_MIN_WRITING.sentences}문장이 필요해요.`);
-  if(btn){ btn.disabled=true; btn.textContent='누적 분석 중...'; }
-  try{
-    const content = rows.map((w,i)=>[
-      `#${i+1} ${w.date||''} / ${w.source} / ${w.genre||'일반'} / ${w.title||'(제목 없음)'}`,
-      w.content||''
-    ].join('\n')).join('\n\n---\n\n');
-    const rubric = await analyzeWritingRubricAI({
-      studentName:student.name,
-      title:'누적 글쓰기 포트폴리오',
-      genre:'누적 글쓰기',
-      content
-    });
-    writingRubricReports[String(student.num)] = {
-      studentNum:student.num,
-      studentName:student.name,
-      count:rows.length,
-      droppedShort:dropped,
-      writingIds:rows.map(w=>w.sourceType+':'+w.id),
-      rubric,
-      generatedAt:new Date().toISOString()
-    };
-    save('tesk-writing-rubric-reports', writingRubricReports);
-    showToast(dropped ? `📊 누적 루브릭을 만들었어요. 짧은 글 ${dropped}편은 제외했어요.` : '📊 누적 글쓰기 AI 루브릭 결과표를 만들었어요');
-    renderRecordFacts();
-  }catch(e){
-    showToast('⚠️ 누적 루브릭 생성 실패: '+e.message);
-    if(btn){ btn.disabled=false; btn.textContent='AI 누적 루브릭'; }
-  }
-}
 /* ── 학생 기록: 「반 전체」 표와 「학생 한 명」의 기록 쪽 ──
    표에서 줄을 누르면 그 학생의 「학생 한 명」 화면으로 갑니다. */
 let reportSort   = {key:'num', dir:1};
@@ -13656,11 +13506,10 @@ function reportDomainStatus(r){
   const missedExam = r.examList.filter(e=>e.took===false).length;
   return {
     exam:   !r.examList.length ? 'none' : missedExam ? 'watch' : 'ok',
-    write:  !r.writeCount ? 'none' : 'ok',
     counsel:!r.counselCount ? 'none' : r.hasRisk ? 'warn' : 'ok',
     peer:   r.socialLevel==='자료 없음' ? 'none' : r.socialLevel==='주의' ? 'warn'
             : r.socialLevel==='미응답' ? 'watch' : 'ok',
-    life:   (r.checklistCount||0) > 0 ? 'ok' : 'none',
+    watch:  !(r.seen.n+r.teen.n) ? 'none' : r.seen.help+r.teen.help ? 'watch' : 'ok',
     missedExam
   };
 }
@@ -13669,43 +13518,44 @@ function reportRowMatches(r, key){
   if(key==='all')      return true;
   if(key==='counsel')  return st.counsel==='warn';
   if(key==='peer')     return st.peer==='warn';
-  if(key==='thin')     return ['exam','write','counsel','peer','life'].filter(k=>st[k]==='none').length >= 3;
+  if(key==='watch')    return st.watch==='watch';
+  if(key==='thin')     return ['exam','counsel','peer','watch'].filter(k=>st[k]==='none').length >= 3 && !r.noteCount;
   return true;
 }
 const REPORT_FILTERS = [
   {key:'all',      label:'전체',      tone:''},
   {key:'counsel',  label:'상담 확인',  tone:'warn'},
   {key:'peer',     label:'교우 확인',  tone:'watch'},
+  {key:'watch',    label:'관찰에서 살펴볼 것', tone:'watch'},
   {key:'thin',     label:'자료 부족',  tone:''}
 ];
 const REPORT_COLUMNS = [
   {key:'num',     label:'학생',      width:'150px', sort:r=>r.num},
-  {key:'exam',    label:'시험 평균',  width:'104px', sort:r=>r.avgExamScore ?? -1},
-  {key:'write',   label:'글쓰기',    width:'116px', sort:r=>r.writeCount},
+  {key:'peer',    label:'친구 조사',  width:'112px', sort:r=>r.receivedBest - r.receivedAvoid},
+  {key:'seen',    label:'교우·모습 관찰', width:'128px', sort:r=>r.seen.help*100+r.seen.n},
+  {key:'teen',    label:'사춘기 관찰', width:'112px', sort:r=>r.teen.help*100+r.teen.n},
   {key:'counsel', label:'상담',      width:'92px',  sort:r=>r.counselCount},
-  {key:'peer',    label:'교우',      width:'100px', sort:r=>r.receivedBest - r.receivedAvoid},
-  {key:'life',    label:'생활',      width:'72px',  sort:r=>r.checklistCount||0},
+  {key:'exam',    label:'시험 평균',  width:'104px', sort:r=>r.avgExamScore ?? -1},
   {key:'notes',   label:'적은 기록',  width:'92px',  sort:r=>r.noteCount},
   {key:'status',  label:'확인할 점',  width:'92px',  sort:null},
   {key:'recent',  label:'최근 기록',  width:'',      sort:r=>r.recentDate||''}
 ];
 
-/* 가장 최근 자료: [날짜, 종류]. 글의 date 는 '2026. 12. 29.' 모양이라 dateKey 를 먼저 본다 */
+/* 가장 최근 자료: [날짜, 종류] */
 function _reportRecent(r){
   return [
-    ...r.examList.map(e=>[e.date,'시험']), ...r.writeList.map(w=>[w.dateKey||w.date,'글쓰기']),
+    ...r.examList.map(e=>[e.date,'시험']), ...Object.keys(window.TeskWatch?.daysOf(r.num)||{}).map(d=>[d,'관찰']),
     ...(r.counselList||[]).map(c=>[c.date,'상담']), ...(records[r.num]?.notes||[]).map(n=>[n.date,'기록'])
   ].map(([d,k])=>[String(d||'').slice(0,10),k]).filter(([d])=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).pop() || ['',''];
 }
 
 /* 학생 한 명의 자료 묶음. 표와 한 명 화면이 같은 것을 쓴다 */
 function _reportContext(){
-  const checks={};
-  Object.values(checklistHistory()).forEach(byItem=>Object.values(byItem||{}).forEach(byStu=>Object.entries(byStu||{}).forEach(([k,v])=>{ if(v&&v.checked){ const n=Number(k); checks[n]=(checks[n]||0)+1; } })));
-  return {checks, friend:analyzeFriends(), rounds:[{id:'all',label:'누적'},..._friendRoundOptions()].map(r=>({...r,analysis:analyzeFriends(r.id)}))};
+  return {friend:analyzeFriends(), rounds:[{id:'all',label:'누적'},..._friendRoundOptions()].map(r=>({...r,analysis:analyzeFriends(r.id)}))};
 }
 function _studentReportRow(s, context){
-  const r=_applyReportPeriod({...getStudentReport(s,context), checklistCount:context.checks[s.num]||0});
+  const r=_applyReportPeriod(getStudentReport(s,context)), none={n:0,help:0,names:[]};
+  r.seen=window.TeskWatch?.mark(s.num,['peer','look'])||none; r.teen=window.TeskWatch?.mark(s.num,['teen'])||none;
   r.status=reportDomainStatus(r);
   [r.recentDate,r.recentKind]=_reportRecent(r);
   const from=_reportPeriodFrom();
@@ -13718,7 +13568,9 @@ const _reportPeriodSelect = () => `<label class="sr-period">기간 <select class
 function renderReportList(){
   const el=document.getElementById('report-content');
   if(!el) return;
+  if(window.TeskWatch && !TeskWatch.ready()) TeskWatch.load().then(()=>{ if(TeskWatch.ready() && repTabOpen('all')) renderReportList(); });
   const context=_reportContext(), reports=students.map(s=>_studentReportRow(s,context));
+  const watchCell=w=>!w.n?'<span class="rp-mut">—</span>':w.help?`<span class="rp-tag watch" title="${escHtml(w.names.join(', '))}">살펴볼 것 ${w.help}</span>`:`${w.n}가지`;
   const counts=Object.fromEntries(REPORT_FILTERS.map(f=>[f.key, reports.filter(r=>reportRowMatches(r,f.key)).length]));
 
   const q=reportQuery.trim().toLowerCase();
@@ -13755,13 +13607,13 @@ function renderReportList(){
             const st=r.status;
             return `<tr class="rp-row" data-report-row="${r.num}" tabindex="0" role="button" aria-label="${r.num}번 ${escHtml(r.name)} 기록 열기">
               <td><span class="rp-no">${r.num}</span><span class="rp-name">${escHtml(r.name)}</span></td>
-              <td>${r.avgExamScore!=null?`<span class="num" style="font-weight:800;">${r.avgExamScore}</span>`:'<span class="rp-mut">—</span>'}${st.missedExam?` <span class="rp-tag watch">미응시${st.missedExam}</span>`:''}</td>
-              <td>${r.writeCount?`${r.writeCount}편`:'<span class="rp-mut">—</span>'}</td>
-              <td>${r.counselCount?`<span class="num">${r.counselCount}</span>회${r.hasRisk?' <span class="rp-tag warn">확인</span>':''}`:'<span class="rp-mut">—</span>'}</td>
               <td>${st.peer==='none'?'<span class="rp-mut">—</span>':st.peer==='watch'?'<span class="rp-mut">미응답</span>':`선호 <span class="num">${r.receivedBest}</span>${r.receivedAvoid?` · 조정 <span class="num">${r.receivedAvoid}</span>`:''}`}</td>
-              <td>${r.checklistCount?`<span class="num">${r.checklistCount}</span>회`:'<span class="rp-mut">—</span>'}</td>
+              <td>${watchCell(r.seen)}</td>
+              <td>${watchCell(r.teen)}</td>
+              <td>${r.counselCount?`<span class="num">${r.counselCount}</span>회${r.hasRisk?' <span class="rp-tag warn">확인</span>':''}`:'<span class="rp-mut">—</span>'}</td>
+              <td>${r.avgExamScore!=null?`<span class="num" style="font-weight:800;">${r.avgExamScore}</span>`:'<span class="rp-mut">—</span>'}${st.missedExam?` <span class="rp-tag watch">미응시${st.missedExam}</span>`:''}</td>
               <td>${r.noteCount?`<span class="num">${r.noteCount}</span>개`:'<span class="rp-mut">—</span>'}</td>
-              <td><span class="rp-dots">${dot(st.exam,'시험')}${dot(st.write,'글쓰기')}${dot(st.counsel,'상담')}${dot(st.peer,'교우')}${dot(st.life,'생활')}</span></td>
+              <td><span class="rp-dots">${dot(st.peer,'친구 조사')}${dot(st.watch,'관찰')}${dot(st.counsel,'상담')}${dot(st.exam,'시험')}</span></td>
               <td class="rp-mut">${r.recentDate?`${Number(r.recentDate.slice(5,7))}월 ${Number(r.recentDate.slice(8))}일 ${r.recentKind}`:'자료 없음'}</td>
             </tr>`;
           }).join('')}
@@ -13773,7 +13625,7 @@ function renderReportList(){
           <span><i class="rp-dot watch"></i> 살펴볼 점</span>
           <span><i class="rp-dot warn"></i> 확인 필요</span>
           <span><i class="rp-dot"></i> 자료 없음</span>
-          <span class="rp-spacer" style="text-align:right;">점 순서: 시험 · 글쓰기 · 상담 · 교우 · 생활 &nbsp;|&nbsp; ${visible.length}/${reports.length}명</span>
+          <span class="rp-spacer" style="text-align:right;">점 순서: 친구 조사 · 관찰 · 상담 · 시험 &nbsp;|&nbsp; ${visible.length}/${reports.length}명</span>
         </div>
       </div>
 `;
@@ -13794,6 +13646,7 @@ function renderRecordFacts(){
     <span class="rp-spacer"></span>
     ${_reportPeriodSelect()}
     ${_reportCounselButton(r)}
+    <button class="btn btn-sm btn-primary" onclick="TeskClass.meeting(${r.num})">학부모 상담 자료</button>
     <button class="btn btn-sm btn-secondary" data-report-action="copy">요약 복사</button>
     <button class="btn btn-sm btn-secondary" id="report-print">인쇄</button>`;
   el.innerHTML=renderReportDetail(r, context);
@@ -13809,29 +13662,8 @@ function _reportCounselButton(r){
   return `<button class="btn btn-sm btn-secondary" disabled title="이 학생은 상담 기록과 상담 신청이 없어요">상담 기록 없음</button>`;
 }
 
-/* 상담과 친구관계는 펴 두고 시험·글쓰기·생활은 접어 둡니다. 자료가 없는 영역은 맨 아래 한 줄로 모읍니다. */
-/* 글쓰기는 한 줄만: 「글쓰기 3편 · 최근 「나의 꿈」 12월 18일」. 펴면 글마다 「이 글 쓰기」가 있고, 글 지도 자체는 글쓰기 지도에서 한다 */
-function _reportWritingLine(r){
-  const list=r.writeList.slice().sort((a,b)=>String(b.dateKey||b.date||'').localeCompare(String(a.dateKey||a.date||''))), last=list[0]||{};
-  const md=w=>{ const m=String(w.dateKey||w.date||'').match(/\d{4}\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/); return m?Number(m[1])+'월 '+Number(m[2])+'일':''; };
-  const use=new Map(TeskInsights.writingItems(r.num).map(i=>[i.uid,i])), n=[...use.values()].filter(i=>i.on).length;
-  const row=w=>{ const uid='writing:'+w.id, it=use.get(uid);
-    return `<li><details><summary><b>${escHtml(w.title||'제목 없음')}</b> <small>${md(w)}</small></summary><div class="rw-text">${escHtml(w.content||'')}</div>
-      ${w.feedback?`<div class="rw-text rw-fb">선생님 피드백: ${escHtml(w.feedback)}</div>`:''}${w.rubricStale?'':_renderWritingRubricCompact(w.rubric)}
-      <button class="btn btn-sm btn-purple" onclick="generateReportWritingRubric(${r.num},'${_jsString(w.sourceType)}','${_jsString(w.id)}',this)">${w.rubric?'AI 루브릭 재평가':'AI 루브릭'}</button></details>
-      ${it?`<button type="button" class="btn btn-sm ${it.on?'btn-primary':'btn-secondary'}" aria-pressed="${it.on}" ${it.sensitive?`title="조심할 내용: ${escHtml(it.sensitive)}"`:''} onclick="toggleReportWriting(${r.num},'${_jsString(uid)}')">${it.on?'✓ 쓰는 글':'이 글 쓰기'}</button>`:''}</li>`; };
-  return `<details class="rp-sec rp-fold rw-line ${r.status?.write||''}" id="rp-writing"><summary class="rp-sec-head"><span class="rp-sec-label">✏️ 글쓰기 ${r.writeCount}편</span><span class="rp-sec-value">최근 「${escHtml(String(last.title||'제목 없음').slice(0,18))}」 ${md(last)}${n?` · 쓰는 글 ${n}편`:''} · 보기</span></summary>
-    <p class="rp-note">「이 글 쓰기」를 누른 글만 AI가 읽고 문장에 써요. 누르지 않은 글은 보내지 않아요.</p>
-    <ul class="rw-list">${list.slice(0,8).map(row).join('')}</ul>
-    ${list.length>8?`<p class="rp-note">최근 8편이에요. 모두 보려면 글쓰기 지도로 가세요.</p>`:''}
-    <details class="rw-more"><summary>글 모음 받기 · 누적 루브릭</summary>${_renderWritingRubricMini(r.writeList)}
-      <div class="rw-tools"><button class="btn btn-sm btn-secondary" onclick="downloadStudentReportWritings(${r.num},'excel')">📊 Excel</button><button class="btn btn-sm btn-secondary" onclick="downloadStudentReportWritings(${r.num},'hwpx')">⬇ HWPX</button><button class="btn btn-sm btn-purple" onclick="generateStudentCumulativeWritingRubric(${r.num},this)">AI 누적 루브릭</button></div>
-      ${_renderStudentCumulativeRubric({num:r.num,name:r.name}, r.writeList)}</details></details>`;
-}
-function toggleReportWriting(num, uid){
-  TeskInsights.useWriting(num, uid); renderRecordFacts();
-  const box=document.getElementById('rp-writing'); if(box) box.open=true;
-}
+/* 친구 관계와 관찰을 맨 위에 두고, 시험은 접어 둔다. 자료가 없는 영역은 맨 아래 한 줄로 모은다.
+   글쓰기와 생활 체크는 여기서 보지 않는다(2027-01-01 선생님 뜻). 각각 글쓰기 지도와 생활 체크리스트에 있다. */
 function renderReportDetail(r, context){
   const st=r.status;
   const sec=(state,label,value,body)=>`
@@ -13846,6 +13678,11 @@ function renderReportDetail(r, context){
     </details>`;
   const line=(left,right)=>`<div class="rp-line"><span>${left}</span><span>${right}</span></div>`;
 
+  const friends=st.peer==='none' ? sec('none','👫 친구 관계','',`<p class="rp-note">친구 관계 조사에 답한 것이 아직 없어요. <button type="button" class="ev-link" onclick="showFileTab('rep','friends')">친구 관계로 가기</button></p>`) : sec(st.peer,
+    `<span style="color:${st.peer==='warn'?'var(--coral)':st.peer==='watch'?'var(--gold)':'var(--tesk)'};">👫 친구 관계</span>`,
+    st.peer==='watch'?'설문 미응답':'',
+    window.TeskFriends?.brief(r.num) || `<button type="button" class="ev-link" onclick="PeerTeacher.open(${r.num})">친구 관계 자세히 보기</button>`);
+
   const counselList=(r.counselList||[]).slice(-4).reverse();
   const empties=[];
   const blocks=[];
@@ -13856,11 +13693,6 @@ function renderReportDetail(r, context){
     counselList.map(c=>`<div class="rp-line rp-link" role="button" tabindex="0" title="이 상담 기록 열기" onclick="openStudentCounsel(${r.num},'${_jsString(c.id||'')}')"><span>${escHtml(String(c.date||'').slice(5)+' '+(c.type||'')+(c.mood?' '+c.mood:'')+(c.sessionCount?' · 누적 '+c.sessionCount+'회':''))}</span><span>${c.schemaVersion===2 && c.state==='followup'?'<span class="rp-tag warn">확인</span>':''}</span></div>`).join('')
     + `<p class="rp-note">줄을 누르면 그 상담 기록으로 이동해요.</p>`));
 
-  if(st.peer==='none') empties.push('친구 관계'); else blocks.push(sec(st.peer,
-    `<span style="color:${st.peer==='warn'?'var(--coral)':st.peer==='watch'?'var(--gold)':'var(--tesk)'};">👫 친구 관계</span>`,
-    st.peer==='watch'?'설문 미응답':'',
-    window.TeskFriends?.brief(r.num) || `<button type="button" class="ev-link" onclick="PeerTeacher.open(${r.num})">친구 관계 자세히 보기</button>`));
-
   if(st.exam==='none') empties.push('시험'); else blocks.push(fold(st.exam,
     `<span style="color:var(--tesk);">📝 시험 ${r.avgExamScore!=null?`평균 <span class="num">${r.avgExamScore}</span>점`:''}</span>`,
     `${r.examCount}회 응시${st.missedExam?` · 미응시 ${st.missedExam}`:''}`,
@@ -13868,13 +13700,9 @@ function renderReportDetail(r, context){
       escHtml(`${e.subject||''} · ${e.examName||'(이름없음)'} ${String(e.date||'').slice(5)}`),
       e.took===false?'<span class="rp-tag watch">미응시</span>':`<b class="num">${e.score}</b>점${e.wrongs?.length?` · 오답 ${e.wrongs.length}`:''}`)).join('')));
 
-  if(st.write==='none') empties.push('글쓰기'); else blocks.push(_reportWritingLine(r));
-
-  if(st.life==='none') empties.push('생활 체크리스트'); else blocks.push(fold('ok',
-    '<span style="color:var(--tesk);">✅ 생활 체크리스트</span>', `${r.checklistCount}회`,
-    '<p class="rp-note">확인된 활동 횟수입니다. 성격이나 태도의 근거가 아닙니다.</p>'));
-
   return `
+    ${friends}
+    ${window.TeskWatch?.html(r.num)||''}
     <div class="rp-opinion">
       <div class="rp-opinion-head"><span>살펴볼 점</span>
         <button type="button" class="btn btn-sm btn-secondary" onclick="generateAiRecommendation(this,${r.num})">AI 소견 만들기</button>
@@ -13958,7 +13786,7 @@ function getStudentReport(s,context){
   const recommendation=hasRisk?'다시 확인하기로 한 상담이 있습니다. 학생과 정한 지원 계획과 후속 약속을 확인해주세요.':
     socialLevel==='주의'?'설문에서 조정이 필요하다는 지명이 있습니다. 학생의 이야기와 실제 활동을 추가로 확인해주세요.':
     (avgExam!==null&&avgExam<60)?'입력된 시험 결과에서 다시 살펴볼 문항을 확인하고, 풀이 과정을 물어보세요.':
-    !tookExams.length&&!writeList.length&&!counselData.length&&!friendSignals.totalResponses?'아직 종합할 자료가 없습니다. 관찰 메모와 평가·글쓰기 기록을 추가해주세요.':'확인된 자료를 바탕으로 강점과 다음 지원 방향을 관찰 메모에 기록해주세요.';
+    !tookExams.length&&!counselData.length&&!friendSignals.totalResponses?'아직 종합할 자료가 없습니다. 눈에 띈 모습을 관찰에 적어 주세요.':'확인된 자료를 바탕으로 강점과 다음 지원 방향을 관찰 메모에 기록해주세요.';
 
   return {
     num: s.num,
@@ -13988,11 +13816,6 @@ function getStudentReport(s,context){
 /* 소견 근거 묶음: 숫자 요약이 아니라 교사가 남긴 실제 기록을 넘깁니다. */
 function buildReportOpinionInput(student, report){
   const r = report || getStudentReport(student);
-  let checklistCount = 0;
-  Object.values(checklistHistory()).forEach(byItem=>Object.values(byItem||{}).forEach(byStu=>{
-    const rec = byStu?.[student.num] ?? byStu?.[String(student.num)];
-    if(rec && rec.checked) checklistCount++;
-  }));
   const analysis = (typeof analyzeFriends==='function') ? analyzeFriends() : null;
   const stat = analysis?.statsList?.find(x=>Number(x.num)===Number(student.num));
   return {
@@ -14000,11 +13823,7 @@ function buildReportOpinionInput(student, report){
     exams: r.examList.filter(e=>e.took && Number.isFinite(Number(e.score)))
       .map(e=>({date:e.date, subject:e.subject, name:e.examName, score:e.score, wrongs:e.wrongs})),
     examAvg: r.avgExamScore, examCount: r.examCount, examLevel: r.examLevel,
-    writings: pickedWritings(student.num, r.writeList).map(w=>({
-      date:w.date, title:w.title, genre:w.genre, source:w.source,
-      content:w.content, feedback:w.feedback,
-      rubric: w.rubric ? {total:w.rubric.total, level:w.rubric.level, fallback:!!(w.rubricStale||w.rubric.fallback||w.rubric.aiError)} : null
-    })),
+    writings: [],
     counsels: (counselRecords||[]).filter(c=>_recordBelongsToStudent(c, student))
       .map(c=>({date:c.date, type:c.type, risk:c.schemaVersion===2&&c.state==='followup'?'주의':null, content:c.content||c.summary||''})),
     peer: stat ? {
@@ -14017,7 +13836,7 @@ function buildReportOpinionInput(student, report){
       classSize: students.length,
       responseRate: analysis?.responseRate ?? null
     } : null,
-    checklistCount,
+    checklistCount: 0,
     notes: (_ensureRecord(student.num).notes||[]).map(n=>({date:n.date, areaTags:n.areaTags, text:n.text}))
   };
 }
@@ -14032,7 +13851,7 @@ async function generateAiRecommendation(btn, studentNum){
     const r = getStudentReport(s);
     const packet = ReportOpinion.build(buildReportOpinionInput(s, r));
     const evidenced = packet.facts.filter(f=>f.status!=='missing');
-    if(!evidenced.length) throw new Error('작성 근거가 없어요. 관찰 메모나 평가·글쓰기 기록을 먼저 추가해주세요.');
+    if(!evidenced.length) throw new Error('작성 근거가 없어요. 관찰 메모나 평가 기록을 먼저 추가해주세요.');
     const m = aiMasker(s.num), mp = m.maskDeep(packet);   // 다른 학생 이름까지 가린 자료로 묻는다
     const ask = async note => {
       const raw = await callTeachAIJson(ReportOpinion.prompt(mp, note),
@@ -15304,6 +15123,7 @@ async function deleteStudent(num){
   await step('교사 등록 글쓰기', ()=>{ const n=writings.length; writings=writings.filter(keep); if(writings.length!==n) save('tesk-writings', writings); });
   await step('교우관계', ()=>{ const n=friendData.length; friendData=friendData.filter(keep); if(friendData.length!==n) save('tesk-friends', friendData); });
   await step('관찰 기록', ()=>{ if(window.TeskObservations) TeskObservations.removeStudent(num); });
+  await step('관찰 항목', async ()=>{ if(window.TeskWatch) await TeskWatch.removeStudent(num); });
   await step('과정평가', async ()=>{ if(window.TeskEvals) await TeskEvals.removeStudent(num); });
   await step('상담 약속', ()=>{ window.TeskClass?.removeStudent(num); });
   await step('생활기록부', ()=>{
@@ -15709,13 +15529,6 @@ function saveApiSettings(){
 .mr-sell input{margin:0;cursor:pointer;}
 
 /* ── 학생 기록의 글쓰기 한 줄 ── */
-.rw-line .rp-sec-label{white-space:nowrap;}
-.rw-list{list-style:none;margin:8px 0 0;padding:0;}
-.rw-list>li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border);}
-.rw-list>li>details{flex:1;min-width:0;font-size:14px;}.rw-list summary{cursor:pointer;line-height:1.6;}.rw-list small{color:var(--sub);font-size:13px;}
-.rw-list>li>.btn{flex-shrink:0;}
-.rw-text{white-space:pre-wrap;font-size:14px;line-height:1.75;margin:8px 0;}.rw-fb{color:var(--sub);border-top:1px dashed var(--border);padding-top:8px;}
-.rw-more{margin-top:8px;font-size:13px;}.rw-more>summary{cursor:pointer;color:var(--sub);padding:6px 0;}.rw-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;}
 /* ── 🎓 문제 설정 칸 (교사용) ── */
 .qz-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
 .qz-field{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--sub);}
@@ -15746,10 +15559,10 @@ function saveApiSettings(){
 .qz-unit span i{display:block;font-style:normal;font-size:10px;color:var(--hint);font-weight:700;margin-top:2px;}
 </style>
 <link rel="stylesheet" href="shared/tesk-workspace.css?v=20261230sf1">
-<script src="shared/tesk-workspace.js?v=20261230gr1"></script>
+<script src="shared/tesk-workspace.js?v=20270101cu1"></script>
 <script src="shared/tesk-hwpx.js?v=20261230sf1"></script>
 <script src="shared/tesk-form-editor.js?v=20261230sf1"></script>
-<script src="shared/tesk-student-insights.js?v=20261230st2"></script>
+<script src="shared/tesk-student-insights.js?v=20270101wt1"></script>
 <script src="shared/observation-core.js?v=20261230st2"></script>
 <script src="shared/note-core.js?v=20261230gr1"></script>
 <script src="shared/mind-distance.js?v=20261001su1"></script>
@@ -15757,7 +15570,7 @@ function saveApiSettings(){
 <script src="shared/student-understanding-ai.js?v=20261230fr1"></script>
 <script src="shared/tesk-observations.js?v=20261230gr1"></script>
 <script src="shared/tesk-notes.js?v=20261230gr1"></script>
-<script src="shared/growth-core.js?v=20261230gr1"></script>
+<script src="shared/growth-core.js?v=20270101wt1"></script>
 <script src="shared/tesk-growth.js?v=20261230gr1"></script>
 <script src="shared/tesk-understanding.js?v=20261230fr1"></script>
 <script src="shared/eval-core.js?v=20261228ev1"></script>
@@ -15771,21 +15584,30 @@ function saveApiSettings(){
 <script src="shared/work-core.js?v=20261228cl1"></script>
 <script src="shared/sheet-read.js?v=20261228fl1"></script>
 <script src="shared/hwpx-slim.js?v=20261230a1"></script>
-<script src="shared/work-files.js?v=20261230sf1"></script>
+<script src="shared/work-files.js?v=20270101cr1"></script>
 <script src="shared/budget-core.js?v=20261228bg1"></script>
-<script src="shared/tesk-work.js?v=20261230sf1"></script>
+<script src="shared/tesk-work.js?v=20270101cu1"></script>
 <script src="shared/tesk-budget.js?v=20261229nc2"></script>
 <script src="shared/doc-flow.js?v=20261229fl3"></script>
 <script src="shared/tesk-docs.js?v=20261230sf1"></script>
 <script src="shared/flow-core.js?v=20261230sf1"></script>
 <script src="shared/flow-remind.js?v=20261229fr1"></script>
-<script src="shared/tesk-flow.js?v=20261229nc2"></script>
+<script src="shared/tesk-flow.js?v=20270101cu1"></script>
+<script src="shared/curriculum-core.js?v=20270101cr1"></script>
+<script src="shared/progress-core.js?v=20270101cr1"></script>
+<script src="shared/cross-core.js?v=20270101cr1"></script>
+<script src="shared/hwpx-table.js?v=20270101pg1"></script>
+<script src="shared/tesk-progress.js?v=20270101cr1"></script>
+<script src="shared/tesk-cross.js?v=20270101cr1"></script>
+<script src="shared/tesk-curriculum.js?v=20270101cr1"></script>
 <script src="shared/tesk-yearly.js?v=20261230sf1"></script>
 <script src="shared/school-forms.js?v=20261230sf1"></script>
 <script src="shared/tesk-writing-topic.js?v=20261230wm2"></script>
-<script src="shared/class-core.js?v=20261228cl1"></script>
-<script src="shared/tesk-class.js?v=20261230st2"></script>
-<script src="shared/tesk-phrases.js?v=20261230st2"></script>
+<script src="shared/class-core.js?v=20270101wt1"></script>
+<script src="shared/watch-core.js?v=20270101wt1"></script>
+<script src="shared/tesk-watch.js?v=20270101wt1"></script>
+<script src="shared/tesk-class.js?v=20270101wt1"></script>
+<script src="shared/tesk-phrases.js?v=20270101cr1"></script>
 <script src="shared/tesk-quick.js?v=20261230st2"></script>
 <script src="shared/tesk-newyear.js?v=20261229ny2"></script>
 <script src="shared/tesk-tools.js?v=20261230fr1"></script>
@@ -15795,7 +15617,7 @@ function saveApiSettings(){
 <script src="shared/hero-team.js?v=20261228ht1"></script>
 <script src="shared/tesk-peer-relations.js?v=20261230fr1"></script>
 <script src="shared/tesk-peer-analysis.js?v=20261230fr1"></script>
-<script src="shared/tesk-friends.js?v=20261230gr1"></script>
+<script src="shared/tesk-friends.js?v=20270101wt1"></script>
 <script src="shared/tesk-history.js?v=20260914f2"></script>
 <script src="shared/tesk-teaching.js?v=20261229nc2"></script>
 <link rel="stylesheet" href="shared/tesk-writing-review.css?v=20261229nc2">

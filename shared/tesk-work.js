@@ -26,7 +26,7 @@ function db(){
 const active=()=>host&&document.getElementById('page-work')?.classList.contains('active');
 const typing=()=>host&&host.contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
 function changed(what){
- drawStatus();if(what!=='data')return;
+ drawStatus();root.TeskCurriculum?.changed(what);if(what!=='data')return;
  clearTimeout(timer);timer=setTimeout(()=>{if(document.getElementById('page-home')?.classList.contains('active'))root.renderHome?.();},300);
  if(!silent&&active()&&ui.tab!=='write'&&!ui.scan&&!typing())render();
 }
@@ -307,6 +307,6 @@ function calendar(){
  try{jobs().filter(j=>!j.doneAt).forEach(j=>{const l=(j.tasks||[]).filter(t=>!t.done&&t.due);l.forEach(t=>add(t.due,j.title+' · '+t.t,j.id));if(j.due&&!l.some(t=>t.due===j.due))add(j.due,j.title+' · 마감',j.id);});}catch(_e){}
  return out;
 }
-const api={ui,rows,put,render,jobs,today,saveJob,editJob,saveLog,logs,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db(),years:()=>db().list('flow').map(d=>d.year)};
+const api={ui,rows,put,render,jobs,today,saveJob,editJob,saveLog,logs,allFiles,addFile,openJob,text:id=>texts.get(id)||'',ready:()=>!!db(),pull,years:()=>db().list('flow').map(d=>d.year)};
 root.TeskWork={api,openJob,calendar,open,show,write,render,homeRows,store:db,files:()=>{db();return files;}};
 })(window);
