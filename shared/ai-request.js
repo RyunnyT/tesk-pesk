@@ -38,11 +38,12 @@ function geminiConfig(model,o){
     ...(model.startsWith('gemini-2.5-')&&Number.isInteger(o.thinkingBudget)?{thinkingConfig:{thinkingBudget:o.thinkingBudget}}:{})};
 }
 /* opts = {maxTokens, temperature, json, responseSchema, thinkingBudget, urlContext} — maxTokens 는 이미 maxTokens()로 맞춘 값
+   videos: 함께 볼 공개 유튜브 주소들(제미나이만)
    urlContext: 글 속 주소를 구글이 대신 열어 읽는다(제미나이만). JSON 모드와 함께 쓸 수 있다는 안내가 없어 같이 보내지 않는다. */
 function build(provider,key,prompt,opts){
   const o=opts||{},p=parts(prompt),kind=kindOf(provider);
   if(kind==='gemini'){
-    const body={contents:[{parts:[{text:p.user}]}],generationConfig:geminiConfig(provider,o.urlContext?{...o,json:false,responseSchema:null}:o)};
+    const body={contents:[{parts:[{text:p.user},...(o.videos||[]).map(u=>({file_data:{file_uri:u}}))]}],generationConfig:geminiConfig(provider,o.urlContext?{...o,json:false,responseSchema:null}:o)};
     if(o.urlContext)body.tools=[{url_context:{}}];
     if(p.system)body.systemInstruction={parts:[{text:p.system}]};
     return {label:'Gemini',timeoutMs:150000,url:`https://generativelanguage.googleapis.com/v1beta/models/${provider}:generateContent`,

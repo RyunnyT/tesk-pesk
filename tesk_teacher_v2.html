@@ -19,7 +19,7 @@
 <script src="shared/report-opinion.js?v=20261229nc2"></script>
 <script src="shared/record-check.js?v=20261230st2"></script>
 <script src="shared/ai-models.js?v=20261230a1"></script>
-<script src="shared/ai-request.js?v=20261230wm2"></script>
+<script src="shared/ai-request.js?v=20270101ls1"></script>
 <script src="shared/ai-privacy.js?v=20261223count"></script>
 <script src="shared/record-prompts.js?v=20261230st2"></script>
 <script src="shared/writing-rubric-anchors.js?v=20261117a"></script>
@@ -41,7 +41,7 @@
 <link rel="stylesheet" href="shared/tesk-evals.css?v=20261228cl1">
 <link rel="stylesheet" href="shared/tesk-work.css?v=20261230sf1">
 <link rel="stylesheet" href="shared/tesk-flow.css?v=20261229nc2">
-<link rel="stylesheet" href="shared/tesk-curriculum.css?v=20270101cr1">
+<link rel="stylesheet" href="shared/tesk-curriculum.css?v=20270101ls1">
 <link rel="stylesheet" href="shared/tesk-class.css?v=20261230gr1">
 <link rel="stylesheet" href="shared/tesk-watch.css?v=20270101wt1">
 <meta charset="UTF-8">
@@ -2074,6 +2074,20 @@ window.addEventListener('error', function(e){
     <input class="form-input" type="password" id="settings-api-key" placeholder="sk-... 또는 AIza...">
     <div style="font-size:11px;color:var(--sub);margin-top:5px;">💡 API 키는 이 기기에만 저장돼요. 서버로 전송되지 않아요.</div>
   </div>
+  <div class="form-group">
+    <label class="form-label" for="settings-youtube-key">유튜브 열쇠 (없어도 돼요)</label>
+    <input class="form-input" type="password" id="settings-youtube-key" autocomplete="off" placeholder="AIza...">
+    <div style="font-size:13px;color:var(--sub);margin-top:6px;line-height:1.65;">교육과정의 「수업 제안」이 수업에 맞는 영상을 찾을 때 써요. 이 기기에만 저장돼요.</div>
+    <details style="font-size:13px;line-height:1.75;margin-top:4px;"><summary style="cursor:pointer;color:var(--tesk);font-weight:600;padding:4px 0;">열쇠 만드는 방법</summary>
+      <ol style="margin:4px 0 0;padding-left:20px;">
+        <li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">구글 클라우드의 YouTube Data API v3</a>를 열고 로그인해요. 프로젝트가 없으면 이름을 아무거나 적어 하나 만들어요.</li>
+        <li>「사용」을 눌러요.</li>
+        <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">사용자 인증 정보</a>에서 「사용자 인증 정보 만들기」, 「API 키」를 차례로 눌러요.</li>
+        <li>API 제한사항에서 「YouTube Data API v3」만 골라요.</li>
+        <li>만들어진 열쇠를 복사해 위 칸에 붙여 넣고 저장해요.</li>
+      </ol>
+    </details>
+  </div>
 </div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-settings')">취소</button><button class="btn btn-primary" onclick="saveSettings()">저장</button></div></div></div>
 
 <!-- 세금 항목 추가/수정 모달 -->
@@ -3545,6 +3559,8 @@ function saveSettings(){
   const apiKey=(document.getElementById('settings-api-key').value||'').trim();
   if(apiProv) localStorage.setItem('tesk-api-provider',apiProv);
   if(apiKey) localStorage.setItem('tesk-api-key',apiKey);
+  const ytKey=(document.getElementById('settings-youtube-key').value||'').trim();
+  if(ytKey) localStorage.setItem('tesk-youtube-key',ytKey); else localStorage.removeItem('tesk-youtube-key');
   closeModal('modal-settings');
   showToast('⚙️ 설정이 저장됐어요!');
 }
@@ -3555,6 +3571,7 @@ function openSettings(){
   // API 설정 로드
   renderAiModelSelect();
   document.getElementById('settings-api-key').value=localStorage.getItem('tesk-api-key')||'';
+  document.getElementById('settings-youtube-key').value=localStorage.getItem('tesk-youtube-key')||'';
   openModal('modal-settings');
 }
 async function regenClassCode(){
@@ -14657,7 +14674,7 @@ async function callTeachAI(prompt, opts={}){
   }
   const temperature = Number(opts.temperature ?? 0.18);
   const retries = Number(opts.retries ?? 2);
-  const make = model => AiRequest.build(model, key, prompt, {maxTokens:_aiMaxOutputTokens(model, opts.maxTokens), temperature, json:opts.json, responseSchema:opts.responseSchema, thinkingBudget:opts.thinkingBudget, urlContext:opts.urlContext});
+  const make = model => AiRequest.build(model, key, prompt, {maxTokens:_aiMaxOutputTokens(model, opts.maxTokens), temperature, json:opts.json, responseSchema:opts.responseSchema, thinkingBudget:opts.thinkingBudget, urlContext:opts.urlContext, videos:opts.videos});
   const req = make(provider), wrap = r => ({url:r.url, options:{method:'POST', headers:r.headers, body:r.body}});
   const data = provider.startsWith('gemini')
     ? await _geminiChain(provider, model=>wrap(make(model)), req.label, retries, opts.timeoutMs || req.timeoutMs)
@@ -15597,9 +15614,11 @@ function saveApiSettings(){
 <script src="shared/progress-core.js?v=20270101cr1"></script>
 <script src="shared/cross-core.js?v=20270101cr1"></script>
 <script src="shared/hwpx-table.js?v=20270101pg1"></script>
-<script src="shared/tesk-progress.js?v=20270101cr1"></script>
+<script src="shared/tesk-progress.js?v=20270101ls1"></script>
 <script src="shared/tesk-cross.js?v=20270101cr1"></script>
-<script src="shared/tesk-curriculum.js?v=20270101cr1"></script>
+<script src="shared/lesson-core.js?v=20270101ls1"></script>
+<script src="shared/tesk-lesson.js?v=20270101ls1"></script>
+<script src="shared/tesk-curriculum.js?v=20270101ls1"></script>
 <script src="shared/tesk-yearly.js?v=20261230sf1"></script>
 <script src="shared/school-forms.js?v=20261230sf1"></script>
 <script src="shared/tesk-writing-topic.js?v=20261230wm2"></script>

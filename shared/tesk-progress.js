@@ -44,7 +44,7 @@ function subHtml(d){
  const day=x=>!on?'':!x.days.length?'<em>날짜 없음</em>':h(+x.days[0].slice(5,7)+'.'+ +x.days[0].slice(8)+(x.days.length>1?' ~ '+ +x.days.at(-1).slice(5,7)+'.'+ +x.days.at(-1).slice(8):''));
  return `<section class="cu-card"><h3>${h(s)} <small>${sem}학기</small></h3>${note?`<p class="wk-dim">${note}</p>`:''}${ui.undo&&ui.undo.y===d.y&&ui.undo.s===s&&ui.undo.sem===sem?`<div class="cu-row">${btn('cu-pgundo','','되돌리기')}</div>`:''}
  ${l.length?`<div class="cu-scroll"><table class="cu-t cu-pg"><thead><tr><th>날짜</th><th>단원</th><th>배울 내용</th><th>쪽</th><th>시간</th><th>비고</th><th></th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${day(x)}</td><td class="u">${i&&rows[i-1].u===x.u?'':h(x.u)}${x.a?`<small>${h(x.a)}</small>`:''}</td><td><input data-cu-pgt="${i}" value="${h(x.t)}" maxlength="120" aria-label="${i+1}번째 배울 내용"></td><td>${h(x.p)}</td><td><input type="number" inputmode="numeric" min="1" max="20" data-cu-pgn="${i}" value="${x.n}" aria-label="${i+1}번째 시간 수"></td><td class="note">${X().noteCell(d,x,i)}</td><td class="act">${i?btn('cu-pgjoin',i,'위와 합치기','ev-link'):''}${btn('cu-pgdel',i,'빼기','ev-link')}</td></tr>${X().noteRow(d,x,i)}`).join('')}</tbody></table></div>`:'<p class="wk-dim">아직 진도표가 없어요. 위에서 파일을 넣거나 아래에 직접 적어 주세요.</p>'}
- ${ui.add?`<form data-cu-form="pgadd"><textarea name="t" rows="5" aria-label="배울 내용" placeholder="한 줄에 한 차시씩 적어 주세요.&#10;예: 온도를 재는 까닭 알아보기&#10;예: 단원 마무리 (2시간)" required></textarea><div class="cu-row"><button class="btn btn-primary">더하기</button>${btn('cu-pgadd','','그만두기')}</div></form>`:`<div class="ev-actions">${btn('cu-pgadd','',l.length?'끝에 더 적기':'직접 적기')}${l.length?btn('cu-pgclear','','이 진도표 비우기'):''}</div>`}</section>`;
+ ${ui.add?`<form data-cu-form="pgadd"><textarea name="t" rows="5" aria-label="배울 내용" placeholder="한 줄에 한 차시씩 적어 주세요.&#10;예: 온도를 재는 까닭 알아보기&#10;예: 단원 마무리 (2시간)" required></textarea><div class="cu-row"><button class="btn btn-primary">더하기</button>${btn('cu-pgadd','','그만두기')}</div></form>`:`<div class="ev-actions">${l.length?btn('cu-idhere','','수업 제안 받기'):''}${btn('cu-pgadd','',l.length?'끝에 더 적기':'직접 적기')}${l.length?btn('cu-pgclear','','이 진도표 비우기'):''}</div>`}</section>`;
 }
 
 /* ── ⑦ 주간학습안내 ── */
@@ -136,7 +136,7 @@ function change(x){
  else if(d.cuPgnote){const t=v.trim();put({['w-'+d.cuPgnote]:t?{k:'w',d:d.cuPgnote,t}:{del:true}});}
  else if(d.cuPgtext){const p=+d.cuPgtext,o=of(K().data()).at.get(C.key(day,p)),t=P.line(v);put({['t-'+day+'-'+p]:t&&t!==o?.was?{k:'t',d:day,p,t}:{del:true}});draw('[data-cu-pgtext="'+p+'"]');}
  else if(d.cuPgrest){const p=+d.cuPgrest;put({['s-'+day+'-'+p]:x.checked?{k:'s',d:day,p}:{del:true}});draw('[data-cu-pgrest="'+p+'"]');}
- else return X().change(x);return true;
+ else return X().change(x)||!!root.TeskLesson?.change(x);return true;
 }
-root.TeskProgress={TABS:{prog:progHtml,week:weekHtml},CLICK,FORM,change,cellHtml,of,docs,ui,stuck,ready,edit,put,pid,pack,unpack,reset(){Object.assign(ui,{s:'',sem:0,week:'',pick:null,add:false,undo:null});X()?.reset();}};
+root.TeskProgress={TABS:{prog:progHtml,week:weekHtml},CLICK,FORM,change,cellHtml,of,docs,ui,stuck,ready,edit,put,pid,pack,unpack,reset(){Object.assign(ui,{s:'',sem:0,week:'',pick:null,add:false,undo:null});X()?.reset();root.TeskLesson?.reset();}};
 })(window);

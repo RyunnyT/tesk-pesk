@@ -1,4 +1,4 @@
-/* 교육과정 화면: 한 해 일정 · 시수 · 기초시간표 · 1년 시간표 · 창체 활동 (진도표와 주간학습안내 = tesk-progress.js, 범교과 = tesk-cross.js)
+/* 교육과정 화면: 한 해 일정 · 시수 · 기초시간표 · 1년 시간표 · 창체 활동 (진도표와 주간학습안내 = tesk-progress.js, 범교과 = tesk-cross.js, 수업 제안 = tesk-lesson.js)
    계산 = curriculum-core.js. 저장은 업무와 같은 자리(users/{선생님}/work, tesk-work.js)를 쓴다.
      cur-<학년도>  opt(학년, 전담 과목, 목표 수업일수, 동아리 이름) plan(과목별 학기 시수) b1·b2(기초시간표와 요일별 교시) l…(단축·연장) e…(수업에 넣은 행사) c…(손으로 고친 칸) fit(시수 맞추기로 옮긴 칸)
    개학·방학, 쉬는 날, 학교 행사는 여기에 따로 두지 않고 1년 흐름도(TeskFlow.school)의 것을 함께 쓴다.
@@ -6,7 +6,7 @@
 (function(root){
 'use strict';
 const C=root.CurriculumCore,F=root.FlowCore,W=root.WorkCore,A=()=>root.TeskWork.api,S=()=>root.TeskFlow.school,h=v=>escHtml(String(v??''));
-const TABS=[['days','① 한 해 일정'],['plan','② 시수'],['base','③ 기초시간표'],['year','④ 1년 시간표'],['ch','⑤ 창체 활동'],['prog','⑥ 진도표'],['cross','⑦ 범교과'],['week','⑧ 주간학습안내']],HOURS={1:[5,5,4,5,4],3:[5,6,5,5,5],5:[6,6,5,6,6]};
+const TABS=[['days','① 한 해 일정'],['plan','② 시수'],['base','③ 기초시간표'],['year','④ 1년 시간표'],['ch','⑤ 창체 활동'],['prog','⑥ 진도표'],['cross','⑦ 범교과'],['week','⑧ 주간학습안내'],['idea','⑨ 수업 제안']],HOURS={1:[5,5,4,5,4],3:[5,6,5,5,5],5:[6,6,5,6,6]};
 const ui={year:0,tab:'',month:'',day:'',brush:'',ev:null,from:'',undo:null,planUndo:null,more:false,ai:'',open:''},DAYS_GOAL=190;
 let host=null,memo=null,timer=0,made=new Map();
 const thisYear=()=>W.schoolYear(A().today()),docOf=y=>'cur-'+y,rows=(y=ui.year)=>A().rows(docOf(y)),row=(id,y)=>rows(y).find(r=>r.id===id);
